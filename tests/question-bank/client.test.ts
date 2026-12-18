@@ -37,6 +37,43 @@ test('resolves retired IDs and canonicalizes the question query without losing f
   assert.deepEqual(parseQuestionBankQuery(result.params, aliases).roles, ['hardware', 'fpga'])
 })
 
+test('parses and serializes page and pageSize with clamped defaults', () => {
+  const parsed = parseQuestionBankQuery('?page=3&pageSize=24&question=q1')
+  assert.equal(parsed.page, 3)
+  assert.equal(parsed.pageSize, 24)
+  assert.equal(parsed.questionId, 'q1')
+
+  const serialized = serializeQuestionBankQuery('?custom=kept&question=q1&page=3&pageSize=24', {
+    roles: ['fpga'],
+    page: 2,
+    pageSize: 24
+  })
+  assert.equal(serialized.get('page'), '2')
+  assert.equal(serialized.get('pageSize'), '24')
+  assert.equal(serialized.get('custom'), 'kept')
+  assert.equal(serialized.get('question'), 'q1')
+
+  const defaults = serializeQuestionBankQuery('?page=4&pageSize=48&custom=kept', {
+    page: 1,
+    pageSize: 12
+  })
+  assert.equal(defaults.has('page'), false)
+  assert.equal(defaults.has('pageSize'), false)
+  assert.equal(defaults.get('custom'), 'kept')
+
+  const clamped = parseQuestionBankQuery('?page=2.9&pageSize=999')
+  assert.equal(clamped.page, 2)
+  assert.equal(clamped.pageSize, 100)
+
+  const invalid = parseQuestionBankQuery('?page=0&pageSize=-3')
+  assert.equal(invalid.page, null)
+  assert.equal(invalid.pageSize, null)
+
+  const garbage = parseQuestionBankQuery('?page=abc&pageSize=')
+  assert.equal(garbage.page, null)
+  assert.equal(garbage.pageSize, null)
+})
+
 test('serializes legacy tag and Phase 3 filters while preserving unknown query keys', () => {
   const params = serializeQuestionBankQuery('?question=q1&custom=kept', {
     roles: ['hardware', 'fpga'],

@@ -1,10 +1,13 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type InjectionKey } from 'vue'
 import { questionBankClient } from '../lib/question-bank-data'
 import {
+  DEFAULT_QUESTION_PAGE_SIZE,
   QUESTION_ROLE_KEYS,
   QUESTION_ROLE_LABELS,
   filterQuestions,
   migrateQuestionRatings,
+  normalizeQuestionPage,
+  normalizeQuestionPageSize,
   normalizeQuestionQuery,
   parseQuestionBankQuery,
   serializeQuestionBankQuery,
@@ -21,6 +24,44 @@ type QuestionBankStats = QuestionBankIndex['stats']
 
 export type QuestionBankContext = ReturnType<typeof useQuestionBank>
 export const QUESTION_BANK_KEY: InjectionKey<QuestionBankContext> = Symbol('question-bank')
+
+// VitePress 在 popstate 时会从 lean 页面模块切换到完整页面模块并重建页面组件，
+// 展开状态属于同一会话内的浏览习惯，写入 sessionStorage 避免随重建丢失。
+const EXPANDED_STORAGE_KEY = 'question-bank-expanded'
+
+function readExpandedState(): { tags: boolean; topics: boolean } {
+  if (typeof window === 'undefined') return { tags: false, topics: false }
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(EXPANDED_STORAGE_KEY) || 'null') as unknown
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { tags: false, topics: false }
+    const value = saved as Record<string, unknown>
+    return { tags: value.tags === true, topics: value.topics === true }
+  } catch {
+    return { tags: false, topics: false }
+  }
+}
+
+function saveExpandedState(tags: boolean, topics: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify({ tags, topics }))
+  } catch {
+    // 隐私模式或存储已满时忽略，展开状态仅影响当前页面实例。
+  }
+}
+
+function filterSnapshot(filters: QuestionBankFilters): string {
+  return JSON.stringify([
+    filters.query || '',
+    filters.roles,
+    filters.company || '',
+    filters.topic || '',
+    filters.tag || '',
+    filters.tagSlug || '',
+    filters.cluster || '',
+    filters.hardwareModules || []
+  ])
+}
 
 export function useQuestionBank() {
   const questions = ref<QuestionIndexItem[]>([])
@@ -44,21 +85,23 @@ export function useQuestionBank() {
   const answerError = ref('')
   const view = ref<QuestionRole | null>(null)
   const page = ref(1)
-  const pageSize = ref(12)
-  const tagsExpanded = ref(false)
-  const topicsExpanded = ref(false)
+  const pageSize = ref(DEFAULT_QUESTION_PAGE_SIZE)
+  const expandedState = readExpandedState()
+  const tagsExpanded = ref(expandedState.tags)
+  const topicsExpanded = ref(expandedState.topics)
   const ratings = ref<Record<string, QuestionRating>>({})
 
   const opener = ref<HTMLElement | null>(null)
   let worker: Worker | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
+  let applyingUrl = false
 
   const lookup = computed(() => new Map(questions.value.map((question) => [question.id, question])))
   const items = computed(() => ids.value
     .map((id) => lookup.value.get(id))
     .filter((question): question is QuestionIndexItem => Boolean(question)))
-  const normalizedPageSize = computed(() => Math.min(100, Math.max(1, Number(pageSize.value) || 12)))
+  const normalizedPageSize = computed(() => Math.min(100, Math.max(1, Number(pageSize.value) || DEFAULT_QUESTION_PAGE_SIZE)))
   const pageCount = computed(() => Math.max(1, Math.ceil(items.value.length / normalizedPageSize.value)))
   const pagedItems = computed(() => items.value.slice(
     (page.value - 1) * normalizedPageSize.value,
@@ -230,6 +273,8 @@ export function useQuestionBank() {
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
     }
     const parsed = parseQuestionBankQuery(normalized.params, aliases.value)
+    const previousFilters = filterSnapshot(currentFilters())
+    applyingUrl = true
     roles.value = normalizeRoles(parsed.roles || [])
     company.value = parsed.company || null
     topic.value = parsed.topic || null
@@ -242,13 +287,27 @@ export function useQuestionBank() {
     query.value = parsed.query || ''
     cluster.value = parsed.cluster || null
     hardwareModules.value = [...(parsed.hardwareModules || [])]
+    pageSize.value = normalizeQuestionPageSize(parsed.pageSize) ?? DEFAULT_QUESTION_PAGE_SIZE
+    page.value = Math.min(
+      normalizeQuestionPage(parsed.page) ?? 1,
+      Math.max(1, pageCount.value)
+    )
     applyQuestionFromUrl(parsed.questionId)
+    // 必须在所有响应式赋值之后再注册：nextTick 回调要排在本轮 watcher 队列之后，
+    // 否则守卫会被提前清除，watcher 仍会把页码重置回第 1 页。
+    nextTick(() => { applyingUrl = false })
+    if (filterSnapshot(currentFilters()) !== previousFilters) search()
+    syncUrl()
   }
 
   function syncUrl() {
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
-    const params = serializeQuestionBankQuery(url.search, currentFilters())
+    const params = serializeQuestionBankQuery(url.search, {
+      ...currentFilters(),
+      page: page.value,
+      pageSize: pageSize.value
+    })
     url.search = params.toString()
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
     window.dispatchEvent(new CustomEvent('question-bank-filter-change'))
@@ -457,8 +516,9 @@ export function useQuestionBank() {
   }
 
   watch([query, roles, company, topic, tag, tagSlug, cluster, hardwareModules], () => {
-    syncUrl()
+    if (applyingUrl) return
     page.value = 1
+    syncUrl()
     clearTimeout(timer)
     timer = setTimeout(search, 120)
   })
@@ -474,14 +534,25 @@ export function useQuestionBank() {
     if (page.value > pageCount.value) page.value = pageCount.value
   })
 
+  watch([tagsExpanded, topicsExpanded], ([tags, topics]) => {
+    saveExpandedState(tags, topics)
+  })
+
   watch(page, () => {
+    if (applyingUrl) return
+    syncUrl()
     scrollToQuestionList('smooth')
   })
 
   watch(pageSize, () => {
-    if (pageSize.value > 100) pageSize.value = 100
-    if (pageSize.value < 1 || !Number.isFinite(pageSize.value)) pageSize.value = 12
+    if (applyingUrl) return
+    const normalized = normalizeQuestionPageSize(pageSize.value) ?? DEFAULT_QUESTION_PAGE_SIZE
+    if (normalized !== pageSize.value) {
+      pageSize.value = normalized
+      return
+    }
     page.value = 1
+    syncUrl()
     scrollToQuestionList('smooth')
   })
 
@@ -495,7 +566,6 @@ export function useQuestionBank() {
       loadRatings()
       applyUrlState()
       startWorker()
-      syncUrl()
       window.addEventListener('popstate', applyUrlState)
       loading.value = false
     } catch (error) {

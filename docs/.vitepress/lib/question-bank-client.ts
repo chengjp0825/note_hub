@@ -22,6 +22,8 @@ export const CLASSIFICATION_LABELS: Record<SourceClassification, string> = {
   PROJECT: '项目追问题',
   BEHAVIORAL: '经历与行为题'
 }
+export const DEFAULT_QUESTION_PAGE_SIZE = 12
+export const MAX_QUESTION_PAGE_SIZE = 100
 
 export interface QuestionSource {
   rawQuestion: string
@@ -120,7 +122,12 @@ export interface QuestionBankFilters {
   hardwareModules?: string[]
 }
 
-export interface ParsedQuestionBankQuery extends QuestionBankFilters {
+export interface QuestionBankQueryState extends QuestionBankFilters {
+  page?: number | null
+  pageSize?: number | null
+}
+
+export interface ParsedQuestionBankQuery extends QuestionBankQueryState {
   questionId: string | null
 }
 
@@ -213,13 +220,15 @@ export function parseQuestionBankQuery(
     query: params.get('q'),
     cluster: params.get('cluster'),
     hardwareModules: params.getAll('hardware_module').flatMap(splitValues),
+    page: normalizeQuestionPage(params.get('page')),
+    pageSize: normalizeQuestionPageSize(params.get('pageSize')),
     questionId
   }
 }
 
 export function serializeQuestionBankQuery(
   search: string | URLSearchParams,
-  filters: QuestionBankFilters
+  filters: QuestionBankQueryState
 ): URLSearchParams {
   const params = toSearchParams(search)
   setOrDelete(params, 'role', filters.roles?.length ? filters.roles.join(',') : null)
@@ -229,9 +238,28 @@ export function serializeQuestionBankQuery(
   setOrDelete(params, 'tagSlug', filters.tagSlug || null)
   setOrDelete(params, 'q', filters.query?.trim() || null)
   setOrDelete(params, 'cluster', filters.cluster || null)
+  const page = normalizeQuestionPage(filters.page)
+  setOrDelete(params, 'page', page && page > 1 ? String(page) : null)
+  const pageSize = normalizeQuestionPageSize(filters.pageSize) ?? DEFAULT_QUESTION_PAGE_SIZE
+  setOrDelete(params, 'pageSize', pageSize !== DEFAULT_QUESTION_PAGE_SIZE ? String(pageSize) : null)
   params.delete('hardware_module')
   for (const module of filters.hardwareModules || []) params.append('hardware_module', module)
   return params
+}
+
+export function normalizeQuestionPage(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return null
+  const page = Math.floor(parsed)
+  return page >= 1 ? page : null
+}
+
+export function normalizeQuestionPageSize(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed) || parsed < 1) return null
+  return Math.min(MAX_QUESTION_PAGE_SIZE, Math.floor(parsed))
 }
 
 export function normalizeQuestionQuery(
