@@ -290,6 +290,19 @@ export function useQuestionBank() {
     const url = new URL(window.location.href)
     if (id) url.searchParams.set('question', id)
     else url.searchParams.delete('question')
+    if (id && mode === 'push') {
+      // VitePress 的 popstate 处理器会按 history.state.scrollPosition 恢复滚动位置。
+      // 在把抽屉压入新历史记录前，先为当前列表记录保存打开前的滚动位置。
+      const currentState = window.history.state
+      const current = currentState && typeof currentState === 'object' && !Array.isArray(currentState)
+        ? currentState
+        : {}
+      window.history.replaceState(
+        { ...current, scrollPosition: Math.round(window.scrollY) },
+        '',
+        window.location.href
+      )
+    }
     const state = withQuestionDrawerState(window.history.state, Boolean(id), mode)
     window.history[mode === 'push' ? 'pushState' : 'replaceState'](
       state,
@@ -344,7 +357,7 @@ export function useQuestionBank() {
     active.value = null
     detail.value = null
     answerError.value = ''
-    nextTick(() => opener.value?.focus())
+    nextTick(() => opener.value?.focus({ preventScroll: true }))
   }
 
   function close() {
@@ -362,12 +375,24 @@ export function useQuestionBank() {
     localStorage.setItem('question-bank-ratings', JSON.stringify(ratings.value))
   }
 
-  function openNext() {
+  function selectRelative(step: number) {
     if (!active.value || !items.value.length) return
-    const nextIndex = (activeIndex.value + 1) % items.value.length
+    const current = activeIndex.value
+    const nextIndex = current < 0
+      ? (step > 0 ? 0 : items.value.length - 1)
+      : (current + step + items.value.length) % items.value.length
     const next = items.value[nextIndex]
+    if (!next || next.id === active.value.id) return
     activate(next)
     setQuestionUrl(next.id)
+  }
+
+  function openNext() {
+    selectRelative(1)
+  }
+
+  function openPrev() {
+    selectRelative(-1)
   }
 
   function onTabKeydown(event: KeyboardEvent, current: QuestionRole) {
@@ -548,6 +573,7 @@ export function useQuestionBank() {
     close,
     rate,
     openNext,
+    openPrev,
     onTabKeydown,
     scrollToQuestionList
   }
