@@ -102,19 +102,22 @@ export function useQuestionBank() {
   })
   const availableTags = computed(() => sortTags(availableTagCounts.value))
   const availableTagSet = computed(() => new Set(tagFrequency(upstreamQuestions.value).keys()))
+  const activeTagLabel = computed(() => tag.value || (
+    tagSlug.value ? resolveTagLabel(tagSlug.value) || tagSlug.value : null
+  ))
   const collapsedTags = computed(() => availableTags.value.slice(0, 6))
   const visibleTags = computed(() => {
     if (tagsExpanded.value) return availableTags.value
     const base = collapsedTags.value
-    if (tag.value && availableTags.value.includes(tag.value) && !base.includes(tag.value)) {
-      return [...base, tag.value]
+    if (activeTagLabel.value && availableTags.value.includes(activeTagLabel.value) && !base.includes(activeTagLabel.value)) {
+      return [...base, activeTagLabel.value]
     }
     return base
   })
   const remainingTagCount = computed(() => Math.max(
     0,
     availableTags.value.length - (
-      tag.value && availableTags.value.includes(tag.value) && !collapsedTags.value.includes(tag.value)
+      activeTagLabel.value && availableTags.value.includes(activeTagLabel.value) && !collapsedTags.value.includes(activeTagLabel.value)
         ? collapsedTags.value.length + 1
         : collapsedTags.value.length
     )
@@ -123,9 +126,6 @@ export function useQuestionBank() {
 
   const activeFilterRoles = computed(() => roles.value)
   const activeFilterQuery = computed(() => query.value.trim())
-  const activeTagLabel = computed(() => tag.value || (
-    tagSlug.value ? resolveTagLabel(tagSlug.value) || tagSlug.value : null
-  ))
   const hasActiveFilters = computed(() => Boolean(
     activeFilterQuery.value ||
     roles.value.length ||
