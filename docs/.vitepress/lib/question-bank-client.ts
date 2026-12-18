@@ -255,6 +255,18 @@ export interface QuestionFilterFields {
   hardware_modules: readonly string[]
 }
 
+export interface QuestionSearchFields {
+  question: string
+  roles: readonly string[]
+  companies: readonly string[]
+  topic: string
+  tags: readonly string[]
+  tagSlugs: readonly string[]
+  hardware_modules: readonly string[]
+}
+
+export type QuestionMatchFields = QuestionFilterFields & QuestionSearchFields
+
 export function matchesQuestionFilters(
   question: QuestionFilterFields,
   filters: QuestionBankFilters
@@ -271,24 +283,52 @@ export function matchesQuestionFilters(
     (!modules.length || modules.some((module) => question.hardware_modules.includes(module)))
 }
 
+export function questionSearchText(question: QuestionSearchFields): string {
+  return normalizeSearchText([
+    question.question,
+    ...roleSearchTerms(question.roles),
+    ...question.companies,
+    question.topic,
+    ...question.tags,
+    ...question.tagSlugs,
+    ...question.hardware_modules
+  ].join(' '))
+}
+
+export function matchesQuestionKeyword(question: QuestionSearchFields, keyword: string): boolean {
+  const terms = normalizeSearchText(keyword).split(/\s+/).filter(Boolean)
+  if (!terms.length) return true
+  const text = questionSearchText(question)
+  return terms.every((term) => text.includes(term))
+}
+
+export function matchesQuestion(
+  question: QuestionMatchFields,
+  filters: QuestionBankFilters
+): boolean {
+  return matchesQuestionKeyword(question, filters.query || '') &&
+    matchesQuestionFilters(question, filters)
+}
+
 export function filterQuestions<T extends QuestionIndexItem>(
   questions: T[],
   filters: QuestionBankFilters
 ): T[] {
-  const keyword = filters.query?.trim().toLocaleLowerCase() || ''
+  return questions.filter((question) => matchesQuestion(question, filters))
+}
 
-  return questions.filter((question) => {
-    const matchesText = !keyword || [
-      question.question,
-      ...roleSearchTerms(question.roles),
-      ...question.companies,
-      question.topic,
-      ...question.tags,
-      ...question.tagSlugs,
-      ...question.hardware_modules
-    ].join(' ').toLocaleLowerCase().includes(keyword)
-    return matchesText && matchesQuestionFilters(question, filters)
-  })
+export function withQuestionDrawerState(
+  state: unknown,
+  open: boolean,
+  mode: 'push' | 'replace'
+): Record<string, unknown> {
+  const next = isObjectRecord(state) ? { ...state } : {}
+  if (!open) {
+    delete next.questionBankDrawer
+    return next
+  }
+  if (mode === 'push') next.questionBankDrawer = true
+  return next
 }
 
 export function migrateQuestionRatings(
@@ -337,6 +377,116 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+function normalizeSearchText(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase()
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function isQuestionRole(value: unknown): value is QuestionRole {
+  return typeof value === 'string' && QUESTION_ROLE_KEYS.includes(value as QuestionRole)
+}
+
+function isRoleArray(value: unknown): value is QuestionRole[] {
+  return Array.isArray(value) && value.every(isQuestionRole)
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string'
+}
+
+function isQuestionSource(value: unknown): value is QuestionSource {
+  if (!isObjectRecord(value)) return false
+  return typeof value.rawQuestion === 'string' &&
+    typeof value.classification === 'string' &&
+    typeof value.company === 'string' &&
+    typeof value.role === 'string' &&
+    isStringArray(value.rounds) &&
+    (value.year === null || typeof value.year === 'number') &&
+    isNullableString(value.location) &&
+    typeof value.platform === 'string' &&
+    isNullableString(value.url) &&
+    typeof value.author === 'string' &&
+    typeof value.sourceType === 'string' &&
+    typeof value.transcription === 'string' &&
+    isStringArray(value.questionBankIds) &&
+    isStringArray(value.probeIds)
+}
+
+function isIndexQuestion(value: unknown): value is QuestionIndexItem {
+  if (!isObjectRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.question === 'string' &&
+    isRoleArray(value.roles) &&
+    isStringArray(value.companies) &&
+    typeof value.topic === 'string' &&
+    isStringArray(value.tags) &&
+    isStringArray(value.tagSlugs) &&
+    isRoleArray(value.answerViews) &&
+    Array.isArray(value.sources) && value.sources.every(isQuestionSource) &&
+    isStringArray(value.hardware_modules) &&
+    isStringArray(value.design_stages) &&
+    typeof value.interview_role === 'string' &&
+    typeof value.depth === 'string' &&
+    isNullableString(value.cluster) &&
+    isStringArray(value.aliases) &&
+    Number.isInteger(value.shard) && (value.shard as number) >= 0
+}
+
+function isQuestionBankStats(value: unknown): value is QuestionBankIndex['stats'] {
+  if (!isObjectRecord(value)) return false
+  const isNamedCounts = (entries: unknown) => Array.isArray(entries) && entries.every((entry) =>
+    isObjectRecord(entry) && typeof entry.name === 'string' && typeof entry.count === 'number'
+  )
+  const isSlugCounts = (entries: unknown) => Array.isArray(entries) && entries.every((entry) =>
+    isObjectRecord(entry) && typeof entry.slug === 'string' && typeof entry.count === 'number'
+  )
+  return typeof value.totalQuestions === 'number' &&
+    isNamedCounts(value.companies) &&
+    isNamedCounts(value.roles) &&
+    isNamedCounts(value.topics) &&
+    Array.isArray(value.tags) && value.tags.every((entry) =>
+      isObjectRecord(entry) && typeof entry.slug === 'string' &&
+      typeof entry.label === 'string' && typeof entry.count === 'number'
+    ) &&
+    isSlugCounts(value.hardwareModules) &&
+    isSlugCounts(value.clusters)
+}
+
+function isInterviewProbe(value: unknown): value is InterviewProbe {
+  if (!isObjectRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.prompt === 'string' &&
+    isStringArray(value.hardware_modules) &&
+    isRoleArray(value.roles) &&
+    isStringArray(value.required_evidence) &&
+    isStringArray(value.followups) &&
+    (value.topics === undefined || isStringArray(value.topics)) &&
+    (value.tags === undefined || isStringArray(value.tags))
+}
+
+function isQuestionDetail(value: unknown): value is QuestionDetail {
+  if (!isObjectRecord(value)) return false
+  const answers = value.answers
+  const answerPoints = value.answerPoints
+  if (!isObjectRecord(answers) || !isObjectRecord(answerPoints)) return false
+  const answerRoles = Object.keys(answers)
+  const pointRoles = Object.keys(answerPoints)
+  if (answerRoles.length !== pointRoles.length ||
+    answerRoles.some((role) => !Object.hasOwn(answerPoints, role))) return false
+  return answerRoles.every((role) => isQuestionRole(role) &&
+    typeof answers[role] === 'string' &&
+    isStringArray(answerPoints[role])) &&
+    isStringArray(value.hardware_modules) &&
+    isStringArray(value.design_stages) &&
+    typeof value.interview_role === 'string' &&
+    typeof value.depth === 'string' &&
+    isNullableString(value.cluster) &&
+    isStringArray(value.aliases)
+}
+
 function roleSearchTerms(roles: readonly string[]): string[] {
   return roles.flatMap((role) => {
     const label = (QUESTION_ROLE_LABELS as Record<string, string>)[role]
@@ -344,28 +494,37 @@ function roleSearchTerms(roles: readonly string[]): string[] {
   })
 }
 
-function validateIndex(value: QuestionBankIndex): QuestionBankIndex {
-  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
-    !Array.isArray(value.questions) || !isObjectRecord(value.aliases) || !isObjectRecord(value.stats)) {
+function validateIndex(value: unknown): QuestionBankIndex {
+  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2) {
     throw new Error('Invalid question-bank index payload')
   }
-  return value
+  const questions = value.questions
+  if (!Array.isArray(questions) || !questions.every(isIndexQuestion) ||
+    !isObjectRecord(value.aliases) ||
+    !Object.values(value.aliases).every((alias) => typeof alias === 'string') ||
+    !isQuestionBankStats(value.stats) ||
+    value.stats.totalQuestions !== questions.length ||
+    new Set(questions.map((question) => question.id)).size !== questions.length) {
+    throw new Error('Invalid question-bank index payload')
+  }
+  return value as unknown as QuestionBankIndex
 }
 
-function validateProbes(value: InterviewProbes): InterviewProbes {
+function validateProbes(value: unknown): InterviewProbes {
   if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
-    !Array.isArray(value.probes)) {
+    !Array.isArray(value.probes) || !value.probes.every(isInterviewProbe)) {
     throw new Error('Invalid interview probes payload')
   }
-  return value
+  return value as unknown as InterviewProbes
 }
 
-function validateDetails(value: QuestionDetailShard): QuestionDetailShard {
+function validateDetails(value: unknown): QuestionDetailShard {
   if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
-    !isObjectRecord(value.questions)) {
+    !isObjectRecord(value.questions) ||
+    !Object.values(value.questions).every(isQuestionDetail)) {
     throw new Error('Invalid question detail shard')
   }
-  return value
+  return value as unknown as QuestionDetailShard
 }
 
 function toSearchParams(search: string | URLSearchParams): URLSearchParams {

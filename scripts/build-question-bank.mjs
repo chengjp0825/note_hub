@@ -121,6 +121,10 @@ function normalizeAnswer(value, field, file) {
   if (points.length < 3 || points.length > 6 || points.some((point) => !point)) {
     fail(file, `${field} must contain three to six non-empty flat list items`)
   }
+  const substantivePoints = extractAnswerPoints(`## 作答要点\n${points.map((point) => `- ${point}`).join('\n')}`)
+  if (substantivePoints.length < 3 || substantivePoints.length > 6) {
+    fail(file, `${field} must contain three to six substantive answer points excluding the trailing reference bullet`)
+  }
   if (points.some((point) => /\b(?:TODO|TBD|PLACEHOLDER|待补充|待填写|占位)\b/i.test(point))) {
     fail(file, `${field} contains placeholder content`)
   }

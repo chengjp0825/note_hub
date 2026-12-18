@@ -42,7 +42,7 @@ aliases: []
 - `topic`、全局唯一标签注册表和元数据枚举以 `content/question-bank-taxonomy.yaml` 为单一事实来源。正式题源 YAML 只保存 `tagSlugs`；构建器从 taxonomy 派生中文 `tags` 写入索引，保持页面兼容。
 - 每题必须提供 `hardware_modules`、`design_stages`、`interview_role`、`depth`、`cluster`。模块允许 `[]`；无递进追问关系时 `cluster: null`。非空 cluster 至少关联两道正式题。
 - 语义重复检查按题干 NFKC 规范化、去空白并转小写后执行。
-- `aliases` 记录合并退役的旧题目 ID，不得与正式 ID 或其他 alias 冲突。生成器输出 alias 映射；旧 URL 与 localStorage 状态的前端兼容处理留待 Phase 2。
+- `aliases` 记录合并退役的旧题目 ID，不得与正式 ID 或其他 alias 冲突。生成器输出 alias 映射；前端会规范化旧 `?question=` 地址，并在读取 localStorage 评分时迁移旧 ID 评分，且不覆盖规范 ID 已有评分。
 - 每个岗位答案必须以 `## 作答要点` 开始，含 3–6 条平铺、非空、具体的工程要点。不得使用旧版 `参考回答：` 前缀、占位答案或嵌套列表。
 - 答案中的 Markdown URL 必须是格式合法的 HTTPS 链接。离线门禁拒绝泛首页/裸域名，不进行 HTTP 请求；目标页面可达性和引用是否直接支撑答案，须由维护者另行核验。不要凭记忆编造深层链接；无法核验时省略参考链接并标记待补充。
 

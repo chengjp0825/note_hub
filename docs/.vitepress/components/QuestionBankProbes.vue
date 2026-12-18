@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { questionBankClient } from '../lib/question-bank-data'
-import type { InterviewProbe } from '../lib/question-bank-client'
-
-const roleLabels: Record<string, string> = {
-  hardware: '硬件工程师',
-  'embedded-linux': '嵌入式 Linux',
-  'embedded-mcu': '嵌入式 MCU',
-  fpga: 'FPGA 工程师'
-}
+import { QUESTION_ROLE_LABELS, type InterviewProbe } from '../lib/question-bank-client'
 
 const probes = ref<InterviewProbe[]>([])
 const errorMessage = ref('')
@@ -42,7 +35,7 @@ onMounted(async () => {
         <h3>{{ probe.prompt }}</h3>
         <div class="probe-meta">
           <span v-for="module in probe.hardware_modules" :key="module">{{ module }}</span>
-          <span v-for="role in probe.roles" :key="role">{{ roleLabels[role] || role }}</span>
+          <span v-for="role in probe.roles" :key="role">{{ QUESTION_ROLE_LABELS[role] || role }}</span>
         </div>
         <div v-if="probe.topics?.length" class="probe-topics">
           <b>适用专题</b>

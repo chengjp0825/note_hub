@@ -8,6 +8,7 @@ import {
   normalizeQuestionQuery,
   parseQuestionBankQuery,
   serializeQuestionBankQuery,
+  withQuestionDrawerState,
   type QuestionBankFilters,
   type QuestionBankIndex,
   type QuestionDetail,
@@ -234,7 +235,10 @@ export function useQuestionBank() {
     topic.value = parsed.topic || null
     tag.value = parsed.tag || null
     tagSlug.value = parsed.tagSlug || null
-    if (tagSlug.value && !tag.value) tag.value = resolveTagLabel(tagSlug.value)
+    if (tagSlug.value) {
+      const label = resolveTagLabel(tagSlug.value)
+      if (label) tag.value = label
+    }
     query.value = parsed.query || ''
     cluster.value = parsed.cluster || null
     hardwareModules.value = [...(parsed.hardwareModules || [])]
@@ -286,7 +290,7 @@ export function useQuestionBank() {
     const url = new URL(window.location.href)
     if (id) url.searchParams.set('question', id)
     else url.searchParams.delete('question')
-    const state = id ? { ...window.history.state, questionBankDrawer: true } : window.history.state
+    const state = withQuestionDrawerState(window.history.state, Boolean(id), mode)
     window.history[mode === 'push' ? 'pushState' : 'replaceState'](
       state,
       '',

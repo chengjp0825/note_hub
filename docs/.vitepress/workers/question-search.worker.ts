@@ -1,5 +1,8 @@
 import MiniSearch from 'minisearch'
-import { matchesQuestionFilters } from '../lib/question-bank-client'
+import {
+  matchesQuestion,
+  type QuestionBankFilters
+} from '../lib/question-bank-client'
 
 interface QuestionIndex {
   id: string
@@ -57,12 +60,19 @@ self.onmessage = (event: MessageEvent) => {
     const hardwareModules: string[] = event.data.hardwareModules || []
     const matches = query ? search.search(query, { prefix: true, fuzzy: 0.15 }) : []
     const rank = new Map(matches.map((result, index) => [result.id, index]))
-    const filters = { roles, company, topic, tag, tagSlug, cluster, hardwareModules }
+    const filters: QuestionBankFilters = {
+      roles, company, topic, tag, tagSlug, cluster, hardwareModules, query: query || null
+    }
     const results = questions
-      .filter((item) => (!query || rank.has(item.id)) && matchesQuestionFilters(item, filters))
-      .sort((a, b) => query
-        ? (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER)
-        : 0)
+      .filter((item) => matchesQuestion(item, filters))
+      .sort((a, b) => {
+        const aRank = rank.get(a.id)
+        const bRank = rank.get(b.id)
+        if (aRank === undefined && bRank === undefined) return 0
+        if (aRank === undefined) return 1
+        if (bRank === undefined) return -1
+        return aRank - bRank
+      })
       .map((item) => item.id)
     self.postMessage({ type: 'results', requestId: event.data.requestId, ids: results })
   }

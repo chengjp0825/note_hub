@@ -4,12 +4,15 @@ import {
   createQuestionBankClient,
   extractAnswerPoints,
   filterQuestions,
+  matchesQuestion,
   matchesQuestionFilters,
+  matchesQuestionKeyword,
   migrateQuestionRatings,
   normalizeQuestionQuery,
   parseQuestionBankQuery,
   resolveQuestionId,
   serializeQuestionBankQuery,
+  withQuestionDrawerState,
   type InterviewProbes,
   type QuestionBankIndex,
   type QuestionDetailShard,
@@ -194,6 +197,64 @@ test('matches topic, hardware module, and role slug or label in structured and t
   assert.equal(matchesQuestionFilters(questions[0], { tag: 'power-design' }), false)
 })
 
+test('matches Chinese and multi-term keywords with worker/main-thread parity', () => {
+  const questions = [
+    makeQuestion({
+      id: 'eth',
+      question: '千兆以太网 PHY 的时钟与复位应如何设计？',
+      roles: ['hardware', 'fpga'],
+      companies: ['诺瓦星云'],
+      topic: '通信与网络',
+      tags: ['高速接口'],
+      tagSlugs: ['high-speed-interface'],
+      hardware_modules: ['ethernet']
+    }),
+    makeQuestion({
+      id: 'ddr',
+      question: 'DDR4 写均衡训练如何排查？',
+      roles: ['fpga'],
+      companies: ['全志科技'],
+      topic: '高速接口与 FPGA',
+      tags: ['高速接口'],
+      tagSlugs: ['high-speed-interface'],
+      hardware_modules: ['ddr']
+    })
+  ]
+
+  assert.deepEqual(filterQuestions(questions, { query: '以太网' }).map((q) => q.id), ['eth'])
+  assert.deepEqual(filterQuestions(questions, { query: '训练' }).map((q) => q.id), ['ddr'])
+  assert.deepEqual(filterQuestions(questions, { query: 'DDR 训练' }).map((q) => q.id), ['ddr'])
+  assert.deepEqual(filterQuestions(questions, { query: '工程师' }).map((q) => q.id), ['eth', 'ddr'])
+  assert.equal(matchesQuestionKeyword(questions[0], '以太网'), true)
+  assert.equal(matchesQuestionKeyword(questions[0], 'ddr'), false)
+
+  for (const query of ['以太网', '训练', 'DDR 训练', '高速接口', 'fpga', '工程师', '　']) {
+    const filters = { query }
+    assert.deepEqual(
+      questions.filter((question) => matchesQuestion(question, filters)).map((question) => question.id),
+      filterQuestions(questions, filters).map((question) => question.id),
+      `query: ${query}`
+    )
+  }
+})
+
+test('only marks drawer history state for pushed entries and clears it on close', () => {
+  assert.deepEqual(withQuestionDrawerState(null, true, 'push'), { questionBankDrawer: true })
+  assert.deepEqual(withQuestionDrawerState({ scroll: 10 }, true, 'push'), {
+    scroll: 10,
+    questionBankDrawer: true
+  })
+  assert.deepEqual(withQuestionDrawerState({ scroll: 10 }, true, 'replace'), { scroll: 10 })
+  assert.deepEqual(withQuestionDrawerState({ scroll: 10, questionBankDrawer: true }, true, 'replace'), {
+    scroll: 10,
+    questionBankDrawer: true
+  })
+  assert.deepEqual(withQuestionDrawerState({ scroll: 10, questionBankDrawer: true }, false, 'replace'), {
+    scroll: 10
+  })
+  assert.deepEqual(withQuestionDrawerState('stale', true, 'replace'), {})
+})
+
 test('caches index, probes, and detail shard requests in memory', async () => {
   const counts = { index: 0, probes: 0, details: 0 }
   const index = {
@@ -201,7 +262,15 @@ test('caches index, probes, and detail shard requests in memory', async () => {
     schemaVersion: 2,
     questions: [],
     aliases: {},
-    stats: { totalQuestions: 0 }
+    stats: {
+      totalQuestions: 0,
+      companies: [],
+      roles: [],
+      topics: [],
+      tags: [],
+      hardwareModules: [],
+      clusters: []
+    }
   } as unknown as QuestionBankIndex
   const probes = { version: 1, schemaVersion: 2, probes: [] } as InterviewProbes
   const details = { version: 1, schemaVersion: 2, questions: {} } as QuestionDetailShard
@@ -222,6 +291,40 @@ test('rejects null index, probes, and detail payloads with validation errors', a
     loadIndex: () => null as unknown as QuestionBankIndex,
     loadProbes: () => null as unknown as InterviewProbes,
     loadDetails: () => null as unknown as QuestionDetailShard
+  })
+
+  await assert.rejects(client.loadIndex(), /Invalid question-bank index payload/)
+  await assert.rejects(client.loadProbes(), /Invalid interview probes payload/)
+  await assert.rejects(client.loadDetails(0), /Invalid question detail shard/)
+})
+
+test('rejects structurally malformed nested payloads', async () => {
+  const client = createQuestionBankClient({
+    loadIndex: () => ({
+      version: 1,
+      schemaVersion: 2,
+      questions: [{ id: 'broken' }],
+      aliases: {},
+      stats: {
+        totalQuestions: 1,
+        companies: [],
+        roles: [],
+        topics: [],
+        tags: [],
+        hardwareModules: [],
+        clusters: []
+      }
+    }) as unknown as QuestionBankIndex,
+    loadProbes: () => ({
+      version: 1,
+      schemaVersion: 2,
+      probes: [{ id: 'broken' }]
+    }) as unknown as InterviewProbes,
+    loadDetails: () => ({
+      version: 1,
+      schemaVersion: 2,
+      questions: { broken: { answers: {} } }
+    }) as unknown as QuestionDetailShard
   })
 
   await assert.rejects(client.loadIndex(), /Invalid question-bank index payload/)

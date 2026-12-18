@@ -14,6 +14,7 @@
     "build:question-bank": "node scripts/build-question-bank.mjs",
     "check:staged-doc-links": "node scripts/check-staged-doc-links.mjs",
     "check:build-output": "node scripts/check-build-output.mjs",
+    "precheck:deadlinks": "npm run build:question-bank",
     "check:deadlinks": "vitepress build docs",
     "pretypecheck": "npm run build:question-bank",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
@@ -28,7 +29,7 @@
   "dependencies": {
     "@tanstack/vue-virtual": "^3.13.39",
     "highlight.js": "^11.11.1",
-    "markdown-it": "^14.1.1",
+    "markdown-it": "^14.3.4",
     "markdown-it-mathjax3": "^4.3.2",
     "minisearch": "^7.2.0",
     "yaml": "^2.9.1"
@@ -47,9 +48,9 @@
   },
   "overrides": {
     "@xmldom/xmldom": "0.9.12",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "katex": "0.19.0",
     "source-map-js": "1.2.2",
-    "vite": "6.4.3"
+    "vite": "6.4.6"
   }
 }

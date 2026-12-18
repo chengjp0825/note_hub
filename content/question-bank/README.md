@@ -27,7 +27,7 @@ cluster: null
 - `roles` 与 `answers` 的键集合必须完全一致。岗位只允许 `hardware`、`embedded-linux`、`embedded-mcu`、`fpga`。
 - `topic` 与标签映射须来自 `content/question-bank-taxonomy.yaml`。源 YAML 只保存受控 `tagSlugs`；生成器按 taxonomy 派生中文 `tags` 写入索引，保持前端兼容。
 - `hardware_modules` 可为空数组；其余元数据使用 taxonomy 受控枚举。`cluster` 无递进追问链时必须为 `null`；非空簇至少包含两道正式题。
-- 合并题的 `aliases` 记录旧 ID。生成器输出 alias 映射，但当前页面尚未实现旧 URL/localStorage 状态迁移，见 Phase 2 对接项。
+- 合并题的 `aliases` 记录旧 ID。生成器输出 alias 映射；前端会把旧 `?question=` 地址规范化为规范 ID，并在读取 localStorage 评分时迁移旧 ID 评分（不覆盖规范 ID 已有评分）。
 - 每个答案必须以 `## 作答要点` 开始，含 3–6 条非空、平铺的工程要点。禁止 `参考回答：` 旧格式、占位文本、嵌套列表和不受支持的数学标记。
 - 答案中的参考链接只能使用 HTTPS Markdown 链接。生成门禁离线检查格式及泛首页黑名单，不发 HTTP 请求；链接是否可达及其结论支撑关系须另行人工核实。
 
