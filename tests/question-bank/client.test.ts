@@ -4,9 +4,11 @@ import {
   createQuestionBankClient,
   extractAnswerPoints,
   filterQuestions,
+  matchesQuestionFilters,
   migrateQuestionRatings,
   normalizeQuestionQuery,
   parseQuestionBankQuery,
+  resolveQuestionId,
   serializeQuestionBankQuery,
   type InterviewProbes,
   type QuestionBankIndex,
@@ -74,6 +76,40 @@ test('migrates retired ratings without overwriting current ratings and is idempo
   assert.equal(Object.hasOwn(conflict, 'nova-low-voltage-ripple-017'), false)
 })
 
+test('resolveQuestionId ignores prototype keys and follows alias chains', () => {
+  assert.equal(resolveQuestionId('constructor', {}), 'constructor')
+  assert.equal(resolveQuestionId('toString', {}), 'toString')
+  assert.equal(resolveQuestionId('retired', { retired: 'constructor' }), 'constructor')
+  assert.equal(resolveQuestionId('a', { a: 'b', b: 'c' }), 'c')
+})
+
+test('migrates ratings through multi-hop alias chains and keeps self-aliased ratings', () => {
+  const chainAliases = { B: 'C', A: 'B' }
+  const chainStorage = createMemoryStorage({
+    'question-bank-ratings': JSON.stringify({ A: 'review' })
+  })
+  const chained = migrateQuestionRatings(chainStorage, chainAliases, new Set(['C']))
+  assert.deepEqual(chained, { C: 'review' })
+  assert.equal(chainStorage.getItem('question-bank-ratings'), JSON.stringify({ C: 'review' }))
+
+  const selfStorage = createMemoryStorage({
+    'question-bank-ratings': JSON.stringify({ A: 'review' })
+  })
+  const selfMigrated = migrateQuestionRatings(selfStorage, { A: 'A' }, new Set(['A']))
+  assert.deepEqual(selfMigrated, { A: 'review' })
+  assert.equal(selfStorage.getItem('question-bank-ratings'), JSON.stringify({ A: 'review' }))
+})
+
+test('keeps throwing contract for malformed ratings payloads without overwriting storage', () => {
+  const invalidJson = createMemoryStorage({ 'question-bank-ratings': '{not-json' })
+  assert.throws(() => migrateQuestionRatings(invalidJson, {}, new Set()), /invalid JSON/)
+  assert.equal(invalidJson.getItem('question-bank-ratings'), '{not-json')
+
+  const nonObject = createMemoryStorage({ 'question-bank-ratings': '["mastered"]' })
+  assert.throws(() => migrateQuestionRatings(nonObject, {}, new Set()), /must be an object/)
+  assert.equal(nonObject.getItem('question-bank-ratings'), '["mastered"]')
+})
+
 test('extracts ordered answer points and excludes only a trailing reference bullet', () => {
   const points = extractAnswerPoints(`## 作答要点
 - 先检查 \`I²C\` 总线状态。
@@ -121,6 +157,39 @@ test('filters by OR roles, company, Chinese tag or slug, cluster, and hardware m
   assert.deepEqual(filterQuestions(questions, { company: '不存在' }), [])
 })
 
+test('matches topic, hardware module, and role slug or label in structured and text filters', () => {
+  const questions = [
+    makeQuestion({
+      id: 'a',
+      roles: ['hardware'],
+      topic: '电源与硬件设计',
+      tags: ['电源设计'],
+      tagSlugs: ['power-design'],
+      hardware_modules: ['power-conversion']
+    }),
+    makeQuestion({
+      id: 'b',
+      roles: ['fpga'],
+      topic: '高速接口设计',
+      tags: ['高速接口'],
+      tagSlugs: ['high-speed-interface'],
+      hardware_modules: ['high-speed-serial']
+    })
+  ]
+
+  assert.deepEqual(filterQuestions(questions, { topic: '高速接口设计' }).map((q) => q.id), ['b'])
+  assert.deepEqual(filterQuestions(questions, { query: '电源与硬件设计' }).map((q) => q.id), ['a'])
+  assert.deepEqual(filterQuestions(questions, { query: 'power-conversion' }).map((q) => q.id), ['a'])
+  assert.deepEqual(filterQuestions(questions, { query: '硬件工程师' }).map((q) => q.id), ['a'])
+  assert.deepEqual(filterQuestions(questions, { query: 'hardware' }).map((q) => q.id), ['a'])
+  assert.equal(matchesQuestionFilters(questions[1], {
+    topic: '高速接口设计',
+    hardwareModules: ['high-speed-serial']
+  }), true)
+  assert.equal(matchesQuestionFilters(questions[1], { topic: '电源与硬件设计' }), false)
+  assert.equal(matchesQuestionFilters(questions[1], { hardwareModules: ['power-conversion'] }), false)
+})
+
 test('caches index, probes, and detail shard requests in memory', async () => {
   const counts = { index: 0, probes: 0, details: 0 }
   const index = {
@@ -142,6 +211,18 @@ test('caches index, probes, and detail shard requests in memory', async () => {
   await Promise.all([client.loadProbes(), client.loadProbes()])
   await Promise.all([client.loadDetails(2), client.loadDetails(2)])
   assert.deepEqual(counts, { index: 1, probes: 1, details: 1 })
+})
+
+test('rejects null index, probes, and detail payloads with validation errors', async () => {
+  const client = createQuestionBankClient({
+    loadIndex: () => null as unknown as QuestionBankIndex,
+    loadProbes: () => null as unknown as InterviewProbes,
+    loadDetails: () => null as unknown as QuestionDetailShard
+  })
+
+  await assert.rejects(client.loadIndex(), /Invalid question-bank index payload/)
+  await assert.rejects(client.loadProbes(), /Invalid interview probes payload/)
+  await assert.rejects(client.loadDetails(0), /Invalid question detail shard/)
 })
 
 function createMemoryStorage(initial: Record<string, string>) {

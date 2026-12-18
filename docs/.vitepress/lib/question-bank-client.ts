@@ -189,7 +189,7 @@ export function createQuestionBankClient(loaders: QuestionBankLoaders): Question
 export function resolveQuestionId(id: string, aliases: Record<string, string>): string {
   const visited = new Set<string>()
   let resolved = id
-  while (aliases[resolved] && !visited.has(resolved)) {
+  while (Object.hasOwn(aliases, resolved) && aliases[resolved] && !visited.has(resolved)) {
     visited.add(resolved)
     resolved = aliases[resolved]
   }
@@ -245,32 +245,49 @@ export function normalizeQuestionQuery(
   return { params, questionId, changed: Boolean(previous && questionId && previous !== questionId) }
 }
 
+export interface QuestionFilterFields {
+  roles: readonly string[]
+  companies: readonly string[]
+  topic: string
+  tags: readonly string[]
+  tagSlugs: readonly string[]
+  cluster: string | null
+  hardware_modules: readonly string[]
+}
+
+export function matchesQuestionFilters(
+  question: QuestionFilterFields,
+  filters: QuestionBankFilters
+): boolean {
+  const roles = filters.roles || []
+  const modules = filters.hardwareModules || []
+  const matchesTag = (!filters.tag || question.tags.includes(filters.tag) || question.tagSlugs.includes(filters.tag)) &&
+    (!filters.tagSlug || question.tagSlugs.includes(filters.tagSlug))
+  return (!roles.length || roles.some((role) => question.roles.includes(role))) &&
+    (!filters.company || question.companies.includes(filters.company)) &&
+    (!filters.topic || question.topic === filters.topic) &&
+    matchesTag &&
+    (!filters.cluster || question.cluster === filters.cluster) &&
+    (!modules.length || modules.some((module) => question.hardware_modules.includes(module)))
+}
+
 export function filterQuestions<T extends QuestionIndexItem>(
   questions: T[],
   filters: QuestionBankFilters
 ): T[] {
   const keyword = filters.query?.trim().toLocaleLowerCase() || ''
-  const roles = filters.roles || []
-  const modules = filters.hardwareModules || []
 
   return questions.filter((question) => {
     const matchesText = !keyword || [
       question.question,
-      ...question.roles,
+      ...roleSearchTerms(question.roles),
       ...question.companies,
       question.topic,
       ...question.tags,
-      ...question.tagSlugs
+      ...question.tagSlugs,
+      ...question.hardware_modules
     ].join(' ').toLocaleLowerCase().includes(keyword)
-    const matchesTag = (!filters.tag || question.tags.includes(filters.tag) || question.tagSlugs.includes(filters.tag)) &&
-      (!filters.tagSlug || question.tagSlugs.includes(filters.tagSlug))
-    return matchesText &&
-      (!roles.length || roles.some((role) => question.roles.includes(role as QuestionRole))) &&
-      (!filters.company || question.companies.includes(filters.company)) &&
-      (!filters.topic || question.topic === filters.topic) &&
-      matchesTag &&
-      (!filters.cluster || question.cluster === filters.cluster) &&
-      (!modules.length || modules.some((module) => question.hardware_modules.includes(module)))
+    return matchesText && matchesQuestionFilters(question, filters)
   })
 }
 
@@ -294,8 +311,10 @@ export function migrateQuestionRatings(
 
   const ratings = { ...(parsed as Record<string, unknown>) }
   let changed = false
-  for (const [retiredId, targetId] of Object.entries(aliases)) {
-    if (!Object.hasOwn(ratings, retiredId)) continue
+  for (const retiredId of Object.keys(ratings)) {
+    if (!Object.hasOwn(aliases, retiredId)) continue
+    const targetId = resolveQuestionId(retiredId, aliases)
+    if (targetId === retiredId) continue
     const targetHasRating = Object.hasOwn(ratings, targetId) && isQuestionRating(ratings[targetId])
     if (!targetHasRating && isQuestionRating(ratings[retiredId])) {
       ratings[targetId] = ratings[retiredId]
@@ -314,24 +333,36 @@ export function migrateQuestionRatings(
 
 export { extractAnswerPoints }
 
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function roleSearchTerms(roles: readonly string[]): string[] {
+  return roles.flatMap((role) => {
+    const label = (QUESTION_ROLE_LABELS as Record<string, string>)[role]
+    return label && label !== role ? [role, label] : [role]
+  })
+}
+
 function validateIndex(value: QuestionBankIndex): QuestionBankIndex {
-  if (value.version !== 1 || value.schemaVersion !== 2 || !Array.isArray(value.questions) ||
-    !value.aliases || !value.stats) {
+  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
+    !Array.isArray(value.questions) || !isObjectRecord(value.aliases) || !isObjectRecord(value.stats)) {
     throw new Error('Invalid question-bank index payload')
   }
   return value
 }
 
 function validateProbes(value: InterviewProbes): InterviewProbes {
-  if (value.version !== 1 || value.schemaVersion !== 2 || !Array.isArray(value.probes)) {
+  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
+    !Array.isArray(value.probes)) {
     throw new Error('Invalid interview probes payload')
   }
   return value
 }
 
 function validateDetails(value: QuestionDetailShard): QuestionDetailShard {
-  if (value.version !== 1 || value.schemaVersion !== 2 || !value.questions ||
-    typeof value.questions !== 'object' || Array.isArray(value.questions)) {
+  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
+    !isObjectRecord(value.questions)) {
     throw new Error('Invalid question detail shard')
   }
   return value

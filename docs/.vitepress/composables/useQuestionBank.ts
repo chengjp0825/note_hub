@@ -434,10 +434,7 @@ export function useQuestionBank() {
   watch([roles, company, topic, questions], () => {
     if (!questions.value.length) return
     const availableSlugs = new Set(upstreamQuestions.value.flatMap((question) => question.tagSlugs))
-    if (tag.value && !availableTagSet.value.has(tag.value) &&
-      !(tagSlug.value && availableSlugs.has(tagSlug.value))) {
-      tag.value = null
-    }
+    if (tag.value && !availableTagSet.value.has(tag.value)) tag.value = null
     if (tagSlug.value && !availableSlugs.has(tagSlug.value)) tagSlug.value = null
   })
 

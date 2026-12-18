@@ -7,11 +7,11 @@ export function computeQuestionBankStats(questions, taxonomy) {
   const clusters = new Map()
 
   for (const question of questions) {
-    for (const company of question.companies) increment(companies, company)
-    for (const role of question.roles) increment(roles, role)
+    for (const company of new Set(question.companies)) increment(companies, company)
+    for (const role of new Set(question.roles)) increment(roles, role)
     increment(topics, question.topic)
-    for (const slug of question.tagSlugs) increment(tags, slug)
-    for (const module of question.hardware_modules) increment(hardwareModules, module)
+    for (const slug of new Set(question.tagSlugs)) increment(tags, slug)
+    for (const module of new Set(question.hardware_modules)) increment(hardwareModules, module)
     if (question.cluster) increment(clusters, question.cluster)
   }
 

@@ -1,4 +1,5 @@
 import MiniSearch from 'minisearch'
+import { matchesQuestionFilters } from '../lib/question-bank-client'
 
 interface QuestionIndex {
   id: string
@@ -30,15 +31,15 @@ self.onmessage = (event: MessageEvent) => {
     questions = event.data.questions as QuestionIndex[]
     roleLabels = (event.data.roleLabels || {}) as Record<string, string>
     search = new MiniSearch<SearchDocument>({
-      fields: ['question', 'rolesText', 'companiesText', 'tagsText', 'modulesText'],
+      fields: ['question', 'rolesText', 'companiesText', 'topic', 'tagsText', 'modulesText'],
       storeFields: ['id'],
       searchOptions: { prefix: true, fuzzy: 0.15 }
     })
     search.addAll(questions.map((item) => ({
       ...item,
-      rolesText: item.roles.map((role) => roleLabels[role] || role).join(' '),
+      rolesText: item.roles.flatMap((role) => roleLabels[role] ? [role, roleLabels[role]] : [role]).join(' '),
       companiesText: item.companies.join(' '),
-      tagsText: [...item.tags, ...item.tagSlugs, ...item.hardware_modules].join(' '),
+      tagsText: [...item.tags, ...item.tagSlugs].join(' '),
       modulesText: item.hardware_modules.join(' ')
     })))
     self.postMessage({ type: 'ready' })
@@ -56,17 +57,9 @@ self.onmessage = (event: MessageEvent) => {
     const hardwareModules: string[] = event.data.hardwareModules || []
     const matches = query ? search.search(query, { prefix: true, fuzzy: 0.15 }) : []
     const rank = new Map(matches.map((result, index) => [result.id, index]))
+    const filters = { roles, company, topic, tag, tagSlug, cluster, hardwareModules }
     const results = questions
-      .filter((item) =>
-        (!query || rank.has(item.id)) &&
-        (!roles.length || roles.some((role) => item.roles.includes(role))) &&
-        (!company || item.companies.includes(company)) &&
-        (!topic || item.topic === topic) &&
-        (!tag || item.tags.includes(tag) || item.tagSlugs.includes(tag)) &&
-        (!tagSlug || item.tagSlugs.includes(tagSlug)) &&
-        (!cluster || item.cluster === cluster) &&
-        (!hardwareModules.length || hardwareModules.some((module) => item.hardware_modules.includes(module)))
-      )
+      .filter((item) => (!query || rank.has(item.id)) && matchesQuestionFilters(item, filters))
       .sort((a, b) => query
         ? (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER)
         : 0)
