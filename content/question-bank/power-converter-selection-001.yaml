@@ -1,0 +1,25 @@
+id: power-converter-selection-001
+question: 电源轨选型时，何时采用 DCDC、LDO 或 DCDC 后级 LDO？
+roles:
+  - hardware
+companies:
+  - 华睿科技
+topic: 电源与硬件设计
+tagSlugs:
+  - component-selection
+  - power-design
+answers:
+  hardware: |-
+    ## 作答要点
+    - 依据输入输出压差、连续/峰值负载和效率目标比较 DCDC 与 LDO 的功耗、热和面积。
+    - 对噪声敏感负载评估 DCDC 后接 LDO 的 PSRR、压差、瞬态、静态电流及额外热耗。
+    - 核对稳定电容、负载范围、保护、启动时序、成本和器件可得性，再按最坏条件验证。
+    - LDO 损耗主要由压差和负载电流决定；结合封装热阻、压差裕量与负载变化确认热设计边界。
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - schematic
+interview_role: tradeoff
+depth: L2
+cluster: ldo-conversion-choice

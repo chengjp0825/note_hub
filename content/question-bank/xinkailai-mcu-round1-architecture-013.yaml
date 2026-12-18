@@ -1,13 +1,22 @@
 id: xinkailai-mcu-round1-architecture-013
-question: >-
-  半导体设备里的子控制板 MCU 和上位机如何配合？你是否做过类似的控制板？
-roles: [embedded-mcu]
-companies: [新凯来]
+question: 设备子控制板 MCU 与上位机的实时职责、通信状态和故障安全边界如何划分？
+roles:
+  - embedded-mcu
+companies:
+  - 新凯来
 topic: 测试与系统工程
-tags: [系统架构]
 answers:
   embedded-mcu: |-
     ## 作答要点
-    - 说明上位机负责配方、调度、界面和数据管理，MCU 负责实时采集、闭环控制、执行器和安全联锁。
-    - 讲清通信链路、命令/状态模型、时间戳、异常上报、升级和断线后的安全策略。
-    - 结合自己做过的板卡说明资源、实时性、可靠性和调试边界，避免只描述模块名称。
+    - 上位机负责配方、调度、界面与数据管理，子控制板 MCU 负责实时采集、闭环控制、执行器和安全联锁。
+    - 明确通信命令/状态模型、超时、时间戳、异常上报、断线策略和固件升级边界。
+    - 按实时性、故障安全和维护边界确定功能放置，接口定义需可诊断并支持版本兼容。
+    - 将硬件安全联锁、故障复位和人工恢复条件写入状态机与接口协议，明确通信中断期间的输出状态。
+tagSlugs:
+  - system-architecture
+hardware_modules: []
+design_stages:
+  - bringup-debug
+interview_role: flow
+depth: L3
+cluster: null

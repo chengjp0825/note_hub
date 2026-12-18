@@ -1,0 +1,36 @@
+id: ddr-training-validation-001
+question: DDR training 会校准哪些时序参数，如何验证结果在工作边界内可靠？
+roles:
+  - hardware
+  - embedded-linux
+  - fpga
+companies:
+  - 华睿科技
+topic: 高速接口与 FPGA
+tagSlugs:
+  - ddr-memory
+  - timing
+answers:
+  hardware: |-
+    ## 作答要点
+    - Training 会依据器件与控制器实现校准读写采样窗口、延迟/相位及相关阻抗或参考设置。
+    - 查看启动阶段训练日志、通过/失败状态和边界裕量，确认参数与目标速率、颗粒及板级拓扑对应。
+    - 通过内存压力测试、温度/电压边界和长期运行确认训练结果稳定，不把一次启动成功当成充分验证。
+  embedded-linux: |-
+    ## 作答要点
+    - 区分 BootROM、固件/引导程序与 OS 阶段的内存初始化，保留训练日志和最终时序配置。
+    - 检查训练错误、降频回退、容量识别和内存错误计数，并与颗粒型号及固件版本关联。
+    - 在温度和负载边界运行压力测试；Linux EDAC 只能辅助发现错误，不能代替 PHY training 资料或板级验证。
+  fpga: |-
+    ## 作答要点
+    - 确认 FPGA DDR 控制器/IP 的训练阶段、校准状态、数据眼窗口和失败码。
+    - 检查参考时钟、复位、PHY 参数、bank 电压及约束与目标器件和颗粒匹配。
+    - 用控制器状态、误码/内存测试和温度边界验证训练裕量，不能把训练解释成“自动修复所有布局问题”。
+hardware_modules:
+  - ddr
+design_stages:
+  - pcb-si-pi
+  - bringup-debug
+interview_role: debug
+depth: L3
+cluster: ddr-bringup

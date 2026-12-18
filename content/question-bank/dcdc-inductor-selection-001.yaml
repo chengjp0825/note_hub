@@ -1,0 +1,24 @@
+id: dcdc-inductor-selection-001
+question: DC-DC 电感如何依据纹波电流、饱和电流、DCR 与温升选型？
+roles:
+  - hardware
+companies:
+  - 全志科技
+topic: 电源与硬件设计
+tagSlugs:
+  - component-selection
+  - power-design
+answers:
+  hardware: |-
+    ## 作答要点
+    - 按拓扑、输入输出范围、开关频率和目标纹波计算电感值及纹波电流。
+    - 校核峰值/饱和电流、RMS 电流、DCR、磁芯损耗和温升，不以标称电感值单独选型。
+    - 依据控制器稳定性与负载瞬态要求检查电感容差，并使用实际布局和最坏工况验证。
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - schematic
+interview_role: tradeoff
+depth: L2
+cluster: dcdc-selection-efficiency

@@ -1,10 +1,27 @@
 id: allwinner-tps54331-017
-question: TPS54331 的最大输出电流是多少？峰值电流又该如何理解？
-roles: [hardware]
-companies: [全志科技]
+question: 如何区分稳压器额定连续输出电流、开关限流阈值与电感峰值电流，并据此校核负载能力？
+roles:
+  - hardware
+companies:
+  - 全志科技
 topic: 电源与硬件设计
-tags: [电源设计, 器件选型]
 answers:
-  hardware: |
-    参考回答：TPS54331 的额定最大连续输出电流为 3A，但实际可用电流受输入输出电压、开关频率、电感饱和/RMS 电流、散热和限流阈值限制。峰值电流不是“可以长期输出的电流”，而是电感瞬时峰值，近似为 `Ipk=Iout+ΔIL/2`，用于校核电感饱和、开关管和限流裕量。选型与验证要按 datasheet 的热降额、纹波和瞬态条件做最坏情况计算，再在样机上测温升和负载阶跃。
-    参考资料：[TI TPS54331 datasheet](https://www.ti.com/lit/ds/symlink/tps54331.pdf)。
+  hardware: |-
+    ## 作答要点
+    - 额定连续输出电流是器件在规定输入、输出、温度和散热条件下可持续供给的负载电流，不等于开关限流阈值。
+    - 开关限流通常约束电感/开关电流峰值，实际可用输出还受电感饱和与 RMS 电流、导通损耗、热阻和输出纹波影响。
+    - 按电感纹波计算峰值电流并留出容差与瞬态余量，结合数据手册的热降额和过流行为核算最坏工况。
+    - TPS54331 可作为案例：应以其数据手册规定条件解释额定连续电流与限流参数，不能把示例值泛化到所有稳压器。
+    - 用输入范围、负载阶跃、温升和保护动作验证设计。
+    - 参考：[TI TPS54331 数据手册](https://www.ti.com/lit/ds/symlink/tps54331.pdf)。
+tagSlugs:
+  - power-design
+  - component-selection
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - schematic
+interview_role: tradeoff
+depth: L1
+cluster: dcdc-selection-efficiency

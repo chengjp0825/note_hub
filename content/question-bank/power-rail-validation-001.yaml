@@ -1,0 +1,30 @@
+id: power-rail-validation-001
+question: 如何验证电源轨在输入和负载范围内满足稳压、效率与噪声预算？
+roles:
+  - hardware
+  - fpga
+companies:
+  - 华睿科技
+topic: 电源与硬件设计
+tagSlugs:
+  - power-design
+  - test-measurement
+answers:
+  hardware: |-
+    ## 作答要点
+    - 从负载器件规格定义输入范围、输出容差、连续/峰值电流、温度和允许噪声。
+    - 在轻载、典型、满载及输入边界测量稳压、效率和温升，并记录仪器精度与接线。
+    - 按预先制定的限值判断是否通过；纹波测量需固定探头带宽和接地方式，保护测试需记录触发阈值与恢复行为。
+  fpga: |-
+    ## 作答要点
+    - 依据器件电源表与速度等级为核心、辅助、IO、DDR 和 GT 电源建立电压/电流容限。
+    - 结合 XPE 或实现后功耗报告核对负载预算、稳压器余量、去耦与热条件。
+    - 覆盖上电、配置、资源切换和负载边界测试，分别记录稳态指标与失败条件。
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - bringup-debug
+interview_role: flow
+depth: L2
+cluster: power-rail-validation

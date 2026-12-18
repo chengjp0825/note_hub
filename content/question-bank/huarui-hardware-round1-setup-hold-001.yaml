@@ -1,9 +1,11 @@
 id: huarui-hardware-round1-setup-hold-001
 question: 建立时间和保持时间分别是什么？如何在时序分析中判断是否满足？
-roles: [hardware, fpga]
-companies: [华睿科技]
+roles:
+  - hardware
+  - fpga
+companies:
+  - 华睿科技
 topic: 高速接口与 FPGA
-tags: [时钟与时序]
 answers:
   hardware: |-
     ## 作答要点
@@ -18,3 +20,12 @@ answers:
     - 建立时间违例通常需要降低数据路径延迟、调整时钟相位或降低频率，保持时间违例还要检查过短路径和时钟偏斜。
     - 约束完成后查看每个时钟组的最差 slack，并在实现后的时序报告中覆盖不同速度级与温度电压条件。
     - 参考：[AMD Vivado Design Constraints](https://docs.amd.com/r/en-US/ug903-vivado-using-constraints)。
+tagSlugs:
+  - timing
+hardware_modules:
+  - clock
+design_stages:
+  - rtl-fw
+interview_role: principle
+depth: L1
+cluster: clock-timing

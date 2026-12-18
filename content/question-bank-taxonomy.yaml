@@ -1,7 +1,119 @@
+version: 2
 topics:
-  电源与硬件设计: [电源设计, 模拟电路, 器件选型, PCB, 信号完整性, DCDC, ZYNQ]
-  高速接口与 FPGA: [FPGA, DDR, MIPI, 高速串行接口, 时钟与时序, SATA, 以太网]
-  MCU 与嵌入式软件: [MCU, FreeRTOS, 中断与定时器, C 语言, 固件设计]
-  通信与网络: [板级总线, 工业总线, 以太网, USB, 通信协议, SPI, Modbus]
-  采集与控制: [数据采集, 传感器, 控制算法, 执行器, 工业模拟量]
-  测试与系统工程: [系统架构, 测试测量, 故障定位, 可靠性, 生产制造, ZYNQ]
+  电源与硬件设计:
+    tags:
+      - power-design
+      - analog-circuits
+      - component-selection
+      - pcb-si-pi
+      - fpga-platform
+      - test-measurement
+  高速接口与 FPGA:
+    tags:
+      - fpga-platform
+      - ddr-memory
+      - high-speed-interface
+      - timing
+      - pcb-si-pi
+  MCU 与嵌入式软件:
+    tags:
+      - embedded-firmware
+      - timing
+  通信与网络:
+    tags:
+      - communications
+      - high-speed-interface
+  采集与控制:
+    tags:
+      - data-acquisition
+      - control-actuation
+  测试与系统工程:
+    tags:
+      - system-architecture
+      - test-measurement
+      - debug-reliability
+      - manufacturing
+      - fpga-platform
+tags:
+  - slug: power-design
+    label: 电源设计
+  - slug: analog-circuits
+    label: 模拟电路
+  - slug: component-selection
+    label: 器件选型
+  - slug: pcb-si-pi
+    label: PCB 与信号完整性
+  - slug: fpga-platform
+    label: FPGA 平台
+  - slug: ddr-memory
+    label: DDR
+  - slug: high-speed-interface
+    label: 高速接口
+  - slug: timing
+    label: 时序与时钟
+  - slug: embedded-firmware
+    label: 嵌入式固件
+  - slug: communications
+    label: 通信与总线
+  - slug: data-acquisition
+    label: 数据采集
+  - slug: control-actuation
+    label: 控制与执行器
+  - slug: system-architecture
+    label: 系统架构
+  - slug: test-measurement
+    label: 测试测量
+  - slug: debug-reliability
+    label: 故障定位与可靠性
+  - slug: manufacturing
+    label: 生产制造
+hardware_modules:
+  - power-conversion
+  - pcb-si-pi
+  - ddr
+  - mipi
+  - high-speed-serial
+  - ethernet
+  - clock
+  - fpga-platform
+  - mcu-periph
+  - board-bus
+  - industrial-serial
+  - analog-acquisition
+  - control-actuator
+  - storage
+design_stages:
+  - selection
+  - schematic
+  - pcb-si-pi
+  - rtl-fw
+  - bringup-debug
+  - system-arch
+interview_roles:
+  - principle
+  - tradeoff
+  - debug
+  - flow
+depths:
+  - L1
+  - L2
+  - L3
+clusters:
+  - dcdc-selection-efficiency
+  - ldo-conversion-choice
+  - power-rail-validation
+  - power-dynamics-debug
+  - pcb-stackup-tradeoff
+  - ddr-bringup
+  - mipi-link
+  - clock-timing
+  - high-speed-interface
+  - ethernet-debug
+  - usb-stability
+  - freertos-mechanism
+  - rs485-modbus
+  - spi-protocol
+  - analog-input-conditioning
+  - actuator-design
+  - temperature-control
+  - board-bringup-debug
