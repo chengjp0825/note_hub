@@ -31,6 +31,7 @@ export default {
           const activeValues = {
             topic: current.searchParams.get('topic'),
             tag: current.searchParams.get('tag'),
+            tagSlug: current.searchParams.get('tagSlug'),
             company: current.searchParams.get('company')
           }
           const hasFilter = activeRoles.size > 0 || Object.values(activeValues).some(Boolean)
@@ -47,6 +48,7 @@ export default {
                 topic: target.searchParams.get('topic'),
                 role: target.searchParams.get('role'),
                 tag: target.searchParams.get('tag'),
+                tagSlug: target.searchParams.get('tagSlug'),
                 company: target.searchParams.get('company')
               }
               const isCurrent = hasFilter
@@ -54,7 +56,8 @@ export default {
                     (linkValues.role && activeRoles.has(linkValues.role)) ||
                     (linkValues.topic && linkValues.topic === activeValues.topic) ||
                     (linkValues.company && linkValues.company === activeValues.company) ||
-                    (linkValues.tag && linkValues.tag === activeValues.tag)
+                    (linkValues.tag && linkValues.tag === activeValues.tag) ||
+                    (linkValues.tagSlug && linkValues.tagSlug === activeValues.tagSlug)
                   )
                 : !linkValues.role && !linkValues.topic && !linkValues.company && !linkValues.tag
 

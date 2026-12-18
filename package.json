@@ -15,8 +15,10 @@
     "check:staged-doc-links": "node scripts/check-staged-doc-links.mjs",
     "check:build-output": "node scripts/check-build-output.mjs",
     "check:deadlinks": "vitepress build docs",
+    "pretypecheck": "npm run build:question-bank",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "check": "npm run typecheck && npm run build && npm run check:build-output",
+    "test:question-bank": "node --experimental-strip-types --test tests/question-bank/client.test.ts",
+    "check": "npm run test:question-bank && npm run typecheck && npm run build && npm run check:build-output",
     "preview": "vitepress preview docs",
     "prepare": "husky"
   },

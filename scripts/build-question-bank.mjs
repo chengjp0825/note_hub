@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
+import { extractAnswerPoints } from '../docs/.vitepress/lib/question-bank-markdown.mjs'
+import { computeQuestionBankStats } from '../docs/.vitepress/lib/question-bank-stats.mjs'
 
 const startedAt = process.hrtime.bigint()
 const repoRoot = process.cwd()
@@ -266,7 +268,9 @@ function loadSources(taxonomy, questionIds, probeIds) {
         url: raw.url ? new URL(raw.url).href : null,
         author: raw.author,
         sourceType: raw.source_type,
-        transcription: raw.transcription
+        transcription: raw.transcription,
+        questionBankIds: ids,
+        probeIds: probes
       }
       for (const id of ids) {
         if (!questionIds.has(id)) fail(file, `question_bank_ids references missing formal question "${id}"`)
@@ -374,7 +378,7 @@ function main() {
   const index = []
   const questionsPerShard = 16
   const shardCount = Math.ceil(files.length / questionsPerShard)
-  const shards = Array.from({ length: shardCount }, () => ({ version: 1, questions: {} }))
+  const shards = Array.from({ length: shardCount }, () => ({ version: 1, schemaVersion: 2, questions: {} }))
   for (const [questionIndex, { file, question }] of normalizedQuestions.entries()) {
     const questionSources = sources.get(question.id) || []
     if (questionSources.length === 0) fail(file, 'must have at least one matching raw question source')
@@ -390,6 +394,9 @@ function main() {
     })
     shards[shard].questions[question.id] = {
       answers: question.answers,
+      answerPoints: Object.fromEntries(
+        Object.entries(question.answers).map(([role, answer]) => [role, extractAnswerPoints(answer)])
+      ),
       hardware_modules: question.hardware_modules,
       design_stages: question.design_stages,
       interview_role: question.interview_role,
@@ -416,8 +423,15 @@ function main() {
   const aliasObject = Object.fromEntries([...aliases].sort(([a], [b]) => a.localeCompare(b)))
   writeJson(path.join(indexOutputDir, 'index.json'), {
     version: 1,
+    schemaVersion: 2,
     questions: index.sort((a, b) => a.id.localeCompare(b.id)),
-    aliases: aliasObject
+    aliases: aliasObject,
+    stats: computeQuestionBankStats(index, taxonomy.taxonomy)
+  })
+  writeJson(path.join(indexOutputDir, 'probes.json'), {
+    version: 1,
+    schemaVersion: 2,
+    probes: [...probes.values()]
   })
   shards.forEach((shard, index) => writeJson(path.join(detailsOutputDir, `details-${String(index).padStart(2, '0')}.json`), shard))
   const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6
