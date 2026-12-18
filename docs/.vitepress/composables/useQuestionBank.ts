@@ -123,6 +123,9 @@ export function useQuestionBank() {
 
   const activeFilterRoles = computed(() => roles.value)
   const activeFilterQuery = computed(() => query.value.trim())
+  const activeTagLabel = computed(() => tag.value || (
+    tagSlug.value ? resolveTagLabel(tagSlug.value) || tagSlug.value : null
+  ))
   const hasActiveFilters = computed(() => Boolean(
     activeFilterQuery.value ||
     roles.value.length ||
@@ -231,7 +234,7 @@ export function useQuestionBank() {
     topic.value = parsed.topic || null
     tag.value = parsed.tag || null
     tagSlug.value = parsed.tagSlug || null
-    if (tagSlug.value && !tag.value) tag.value = resolveTagLabel(tagSlug.value) || tagSlug.value
+    if (tagSlug.value && !tag.value) tag.value = resolveTagLabel(tagSlug.value)
     query.value = parsed.query || ''
     cluster.value = parsed.cluster || null
     hardwareModules.value = [...(parsed.hardwareModules || [])]
@@ -519,6 +522,7 @@ export function useQuestionBank() {
     totalTags,
     activeFilterRoles,
     activeFilterQuery,
+    activeTagLabel,
     hasActiveFilters,
     views,
     reviewedCount,

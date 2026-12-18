@@ -11,7 +11,7 @@ const {
   roles,
   company,
   topic,
-  tag,
+  activeTagLabel,
   companies,
   visibleTopics,
   remainingTopicCount,
@@ -118,13 +118,13 @@ const toggleTagsExpanded = () => {
     <div id="filters-tag" class="filter-group" role="group" aria-label="技术标签筛选">
       <b>技术标签</b>
       <div>
-        <button type="button" :aria-pressed="!tag" :class="{ on: !tag }" @click="selectAllTag">全部</button>
+        <button type="button" :aria-pressed="!activeTagLabel" :class="{ on: !activeTagLabel }" @click="selectAllTag">全部</button>
         <button
           v-for="name in visibleTags"
           :key="name"
           type="button"
-          :aria-pressed="tag === name"
-          :class="{ on: tag === name }"
+          :aria-pressed="activeTagLabel === name"
+          :class="{ on: activeTagLabel === name }"
           @click="toggleTag(name)"
         >{{ name }} <small>{{ tagCount(name) }}</small></button>
         <button

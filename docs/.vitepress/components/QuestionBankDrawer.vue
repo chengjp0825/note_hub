@@ -33,16 +33,21 @@ const labels = QUESTION_ROLE_LABELS
 const panel = ref<HTMLElement | null>(null)
 let previousBodyOverflow = ''
 let previousBodyPaddingRight = ''
+let scrollLocked = false
 
 function lockPageScroll(locked: boolean) {
   if (typeof document === 'undefined') return
   if (locked) {
+    if (scrollLocked) return
+    scrollLocked = true
     previousBodyOverflow = document.body.style.overflow
     previousBodyPaddingRight = document.body.style.paddingRight
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
     document.body.style.overflow = 'hidden'
     if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`
   } else {
+    if (!scrollLocked) return
+    scrollLocked = false
     document.body.style.overflow = previousBodyOverflow
     document.body.style.paddingRight = previousBodyPaddingRight
   }

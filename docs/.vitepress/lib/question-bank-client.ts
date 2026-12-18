@@ -261,7 +261,7 @@ export function matchesQuestionFilters(
 ): boolean {
   const roles = filters.roles || []
   const modules = filters.hardwareModules || []
-  const matchesTag = (!filters.tag || question.tags.includes(filters.tag) || question.tagSlugs.includes(filters.tag)) &&
+  const matchesTag = (!filters.tag || question.tags.includes(filters.tag)) &&
     (!filters.tagSlug || question.tagSlugs.includes(filters.tagSlug))
   return (!roles.length || roles.some((role) => question.roles.includes(role))) &&
     (!filters.company || question.companies.includes(filters.company)) &&

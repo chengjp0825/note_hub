@@ -16,7 +16,7 @@ const {
   activeFilterRoles,
   topic,
   company,
-  tag
+  activeTagLabel
 } = bank
 
 const labels = QUESTION_ROLE_LABELS
@@ -44,9 +44,9 @@ const labels = QUESTION_ROLE_LABELS
           <b>公司</b>
           <div class="context-tags"><span>{{ company }}</span></div>
         </div>
-        <div v-if="tag" class="context-filter-group">
+        <div v-if="activeTagLabel" class="context-filter-group">
           <b>技术标签</b>
-          <div class="context-tags"><span>#{{ tag }}</span></div>
+          <div class="context-tags"><span>#{{ activeTagLabel }}</span></div>
         </div>
       </div>
     </div>

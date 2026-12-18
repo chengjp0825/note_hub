@@ -148,7 +148,9 @@ test('filters by OR roles, company, Chinese tag or slug, cluster, and hardware m
 
   assert.deepEqual(filterQuestions(questions, { roles: ['hardware', 'fpga'] }).map((q) => q.id), ['a', 'b'])
   assert.deepEqual(filterQuestions(questions, { company: '华睿科技', tag: '电源设计' }).map((q) => q.id), ['a'])
-  assert.deepEqual(filterQuestions(questions, { tag: 'high-speed-interface' }).map((q) => q.id), ['b'])
+  assert.deepEqual(filterQuestions(questions, { tag: '高速接口' }).map((q) => q.id), ['b'])
+  assert.deepEqual(filterQuestions(questions, { tag: 'high-speed-interface' }), [])
+  assert.deepEqual(filterQuestions(questions, { tag: '电源设计', tagSlug: 'power-design' }).map((q) => q.id), ['a'])
   assert.deepEqual(filterQuestions(questions, { tagSlug: 'power-design' }).map((q) => q.id), ['a'])
   assert.deepEqual(filterQuestions(questions, {
     cluster: 'dcdc-selection-efficiency',
@@ -188,6 +190,8 @@ test('matches topic, hardware module, and role slug or label in structured and t
   }), true)
   assert.equal(matchesQuestionFilters(questions[1], { topic: '电源与硬件设计' }), false)
   assert.equal(matchesQuestionFilters(questions[1], { hardwareModules: ['power-conversion'] }), false)
+  assert.equal(matchesQuestionFilters(questions[0], { tag: '电源设计' }), true)
+  assert.equal(matchesQuestionFilters(questions[0], { tag: 'power-design' }), false)
 })
 
 test('caches index, probes, and detail shard requests in memory', async () => {
