@@ -1,0 +1,30 @@
+id: peripheral-debug-isolation-001
+question: 外设无法工作时，如何用分层测量和对照实验定位根因？
+roles:
+  - hardware
+  - embedded-linux
+companies:
+  - 华睿科技
+topic: 测试与系统工程
+tagSlugs:
+  - debug-reliability
+  - system-architecture
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把现象限定为不上电、不识别、链路不稳或性能异常，并固定板卡、软件和复现条件。
+    - 按供电、时钟、复位、引脚/接口电气、器件焊接顺序测量，使用已知正常板或模块做对照。
+    - 每次只改变一个变量并记录波形、错误计数和版本，区分设计问题与单板故障。
+    - 修复后覆盖启动、压力、温度及回归场景，保留根因证据。
+  embedded-linux: |-
+    ## 作答要点
+    - 先核对设备树、驱动匹配、时钟/复位和设备节点，再保存内核日志与错误计数。
+    - 用最小测试、已知正常配置和版本对比隔离软件因素，避免一次改动多个参数。
+    - 软件配置确认后再用总线工具、寄存器读回和电气测量定位硬件边界。
+    - 记录可复现步骤、板卡版本和修复验证结果，避免以偶然恢复作为结论。
+hardware_modules: []
+design_stages:
+  - bringup-debug
+interview_role: debug
+depth: L3
+cluster: board-bringup-debug

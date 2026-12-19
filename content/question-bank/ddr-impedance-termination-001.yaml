@@ -1,0 +1,24 @@
+id: ddr-impedance-termination-001
+question: DDR 阻抗和端接如何依据控制器、颗粒与叠层约束设计验证？
+roles:
+  - hardware
+companies:
+  - 全志科技
+topic: 高速接口与 FPGA
+tagSlugs:
+  - ddr-memory
+  - pcb-si-pi
+answers:
+  hardware: |-
+    ## 作答要点
+    - 以控制器、颗粒和板厂叠层资料确定拓扑、单端/差分阻抗及端接策略。
+    - 结合 DQ、DQS、CLK、地址/命令分组检查匹配、回流、过孔和参考平面连续性。
+    - 通过阻抗 coupon、仿真和目标速率下的眼图/错误测试验证，避免把阻抗或端接设为跨平台固定值。
+hardware_modules:
+  - ddr
+design_stages:
+  - pcb-si-pi
+  - bringup-debug
+interview_role: debug
+depth: L2
+cluster: ddr-bringup

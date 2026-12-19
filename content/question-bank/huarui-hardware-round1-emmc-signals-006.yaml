@@ -1,9 +1,11 @@
 id: huarui-hardware-round1-emmc-signals-006
 question: eMMC 主要有哪些信号线？各信号在启动和数据传输中承担什么作用？
-roles: [hardware, embedded-linux]
-companies: [华睿科技]
+roles:
+  - hardware
+  - embedded-linux
+companies:
+  - 华睿科技
 topic: 测试与系统工程
-tags: [系统架构]
 answers:
   hardware: |-
     ## 作答要点
@@ -18,3 +20,13 @@ answers:
     - 通过 dmesg、mmc extcsd read 和分区工具核对容量、速度模式、寿命信息与错误状态。
     - 出现启动失败或文件系统错误时，应同时检查电源、时钟、信号质量、设备树 bus-width 和 eMMC 本体，避免只修改软件参数。
     - 参考：[Linux MMC 子系统文档](https://docs.kernel.org/driver-api/mmc/mmc-dev-attrs.html)。
+tagSlugs:
+  - system-architecture
+hardware_modules:
+  - storage
+design_stages:
+  - schematic
+  - rtl-fw
+interview_role: principle
+depth: L2
+cluster: null

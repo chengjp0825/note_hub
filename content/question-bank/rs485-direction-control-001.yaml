@@ -1,0 +1,23 @@
+id: rs485-direction-control-001
+question: Modbus RTU 半双工发送后何时释放 DE，过早或过晚会造成什么异常？
+roles:
+  - embedded-mcu
+companies:
+  - 新凯来
+topic: 通信与网络
+tagSlugs:
+  - communications
+answers:
+  embedded-mcu: |-
+    ## 作答要点
+    - 发送结束应依据 UART 的 transmission-complete 状态，而非仅依据发送缓冲区空。
+    - 等待最后一个停止位及收发器规定的保持时间后撤销 DE，转入接收并遵守帧间隔。
+    - 切换过早会截断末字节/CRC，过晚会占用总线并覆盖从站响应；用逻辑分析仪和总线波形验证边界。
+hardware_modules:
+  - industrial-serial
+design_stages:
+  - rtl-fw
+  - bringup-debug
+interview_role: debug
+depth: L2
+cluster: rs485-modbus

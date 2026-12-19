@@ -1,9 +1,25 @@
 id: allwinner-ldo-selection-014
-question: 选用过哪些 LDO 型号？小封装 LDO 的印象、参数限制与适用边界是什么？
-roles: [hardware]
-companies: [全志科技]
+question: 小封装 LDO 选型应核查哪些电流、热、稳定性与噪声边界？
+roles:
+  - hardware
+companies:
+  - 全志科技
 topic: 电源与硬件设计
-tags: [电源设计, 器件选型]
 answers:
-  hardware: |
-    参考回答：回答具体型号时必须以项目 BOM 和 datasheet 为准。小封装 LDO 的优点是面积和寄生小，但受最大电流、热阻、输入输出电容、散热铜皮和封装引脚电流限制；“小封装”不等于不能带大电流，需按结温和降额计算。重点看 Vin/Vout、dropout@Iout、限流/短路保护、PSRR/噪声、静态电流、稳定性和可采购性，并在实际负载瞬态、温升和启动条件下验证。
+  hardware: |-
+    ## 作答要点
+    - 先确认输入范围、输出电压、连续与峰值负载、压差、静态电流和瞬态要求。
+    - 按封装热阻、铜皮散热和最坏功耗核算结温与降额，不以封装尺寸单独判断可带电流。
+    - 核对稳定电容及 ESR 范围、PSRR、噪声、启动行为、保护功能和上电时序。
+    - 实际项目料号与应用范围必须回查 BOM 和对应版本数据手册，答案不编造候选人的物料经历。
+tagSlugs:
+  - power-design
+  - component-selection
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - schematic
+interview_role: tradeoff
+depth: L2
+cluster: ldo-conversion-choice

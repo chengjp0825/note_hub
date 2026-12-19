@@ -1,0 +1,256 @@
+<script setup lang="ts">
+import { defineAsyncComponent, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
+import {
+  CLASSIFICATION_LABELS,
+  QUESTION_ROLE_LABELS,
+  RATING_LABELS,
+  type QuestionSource
+} from '../lib/question-bank-client'
+
+const QuestionAnswer = defineAsyncComponent(() => import('./QuestionAnswer.vue'))
+
+const bank = inject(QUESTION_BANK_KEY)
+if (!bank) throw new Error('QuestionBankDrawer must be used inside QuestionBank')
+
+const {
+  active,
+  answerShown,
+  answerLoading,
+  answerError,
+  view,
+  views,
+  activeAnswer,
+  ratings,
+  close,
+  show,
+  rate,
+  openNext,
+  openPrev,
+  onTabKeydown
+} = bank
+
+const labels = QUESTION_ROLE_LABELS
+const panel = ref<HTMLElement | null>(null)
+let previousBodyOverflow = ''
+let scrollLocked = false
+
+function lockPageScroll(locked: boolean) {
+  if (typeof document === 'undefined') return
+  if (locked) {
+    if (scrollLocked) return
+    scrollLocked = true
+    previousBodyOverflow = document.body.style.overflow
+    // 横向零抖动由 html:has(.bank) 的 scrollbar-gutter: stable 保证，不再额外补偿 padding-right。
+    document.body.style.overflow = 'hidden'
+  } else {
+    if (!scrollLocked) return
+    scrollLocked = false
+    document.body.style.overflow = previousBodyOverflow
+  }
+}
+
+function focusablePanelElements() {
+  return panel.value
+    ? [...panel.value.querySelectorAll<HTMLElement>('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+      .filter((element) => !element.hasAttribute('disabled') && element.getClientRects().length)
+    : []
+}
+
+function isEditableTarget(target: EventTarget | null) {
+  const element = target instanceof HTMLElement ? target : null
+  if (!element) return false
+  return element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (!active.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    close()
+    return
+  }
+  if (isEditableTarget(event.target)) return
+  if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !event.defaultPrevented) {
+    const role = (event.target as HTMLElement | null)?.getAttribute?.('role')
+    if (role === 'tab') return
+    event.preventDefault()
+    if (event.key === 'ArrowRight') openNext()
+    else openPrev()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const elements = focusablePanelElements()
+  if (!elements.length) return
+  const first = elements[0]
+  const last = elements[elements.length - 1]
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+function selectView(name: NonNullable<typeof view.value>) {
+  view.value = name
+}
+
+function sourceLabel(source: QuestionSource, field: 'classification') {
+  return CLASSIFICATION_LABELS[source[field]] || source[field]
+}
+
+function sourceRefs(source: QuestionSource) {
+  return {
+    questionBankIds: source.questionBankIds || [],
+    probeIds: source.probeIds || []
+  }
+}
+
+watch(active, (question, previous) => {
+  lockPageScroll(Boolean(question))
+  if (!question) return
+  nextTick(() => {
+    if (panel.value && previous && previous.id !== question.id) {
+      panel.value.scrollTo({ top: 0 })
+    }
+    panel.value?.focus({ preventScroll: true })
+  })
+}, { immediate: true })
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  lockPageScroll(false)
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <Transition name="drawer">
+      <div v-if="active" class="mask" @click.self="close">
+        <aside
+          ref="panel"
+          tabindex="-1"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="question-drawer-title"
+        >
+          <header class="drawer-bar">
+            <p>QUESTION / {{ active.id }}</p>
+            <div class="drawer-bar-actions">
+              <button type="button" class="nav-btn" aria-label="上一题" title="上一题（←）" @click="openPrev">←</button>
+              <button type="button" class="nav-btn" aria-label="下一题" title="下一题（→）" @click="openNext">→</button>
+              <button type="button" class="x" aria-label="关闭题目详情" title="关闭（Esc）" @click="close">×</button>
+            </div>
+          </header>
+          <div class="drawer-body">
+            <h2 id="question-drawer-title">{{ active.question }}</h2>
+            <div class="question-context">
+              <div><b>所属专题</b><span>{{ active.topic }}</span></div>
+              <div><b>适用岗位</b><span>{{ active.roles.map((role) => labels[role]).join('、') }}</span></div>
+              <div><b>技术标签</b><span>{{ active.tags.join('、') }}</span></div>
+              <div><b>难度 · 视角</b><span>{{ active.depth }} · {{ active.answerViews.length }} 个回答视角</span></div>
+            </div>
+            <section class="recall-section">
+              <p>{{ answerShown ? '参考回答' : '主动回忆' }}</p>
+              <template v-if="!answerShown">
+                <span>先给出直接结论，再说明判断依据、实施步骤和验证方法。</span>
+                <button class="primary" @click="show">查看参考回答</button>
+              </template>
+              <div v-else-if="answerLoading" class="answer-loading" aria-live="polite">
+                <span>正在加载答案…</span>
+                <i></i>
+                <i></i>
+                <i></i>
+              </div>
+              <template v-else-if="answerError">
+                <span class="answer-error">{{ answerError }}</span>
+                <button class="primary" @click="show">重新加载答案</button>
+              </template>
+              <template v-else>
+                <div class="tabs" role="tablist" aria-label="回答视角">
+                  <button
+                    v-for="name in views"
+                    :id="`question-answer-tab-${name}`"
+                    :key="name"
+                    role="tab"
+                    :aria-selected="view === name"
+                    aria-controls="question-answer-panel"
+                    :tabindex="view === name ? 0 : -1"
+                    :class="{ on: view === name }"
+                    @click="selectView(name)"
+                    @keydown="onTabKeydown($event, name)"
+                  >{{ labels[name] }}</button>
+                </div>
+                <QuestionAnswer
+                  v-if="activeAnswer"
+                  id="question-answer-panel"
+                  role="tabpanel"
+                  :aria-labelledby="`question-answer-tab-${view}`"
+                  :content="activeAnswer"
+                />
+                <div class="practice-actions">
+                  <b>这道题掌握得怎么样？</b>
+                  <div>
+                    <button
+                      v-for="(name, key) in RATING_LABELS"
+                      :key="key"
+                      type="button"
+                      :class="[{ on: ratings[active.id] === key }, `rating-${key}`]"
+                      :aria-pressed="ratings[active.id] === key"
+                      @click="rate(key)"
+                    >{{ name }}</button>
+                  </div>
+                  <button class="primary next" type="button" @click="openNext">下一题</button>
+                </div>
+              </template>
+            </section>
+            <details class="source-section">
+              <summary>面试来源 · {{ active.sources.length }} 条</summary>
+              <p class="source-notice">来源链接缺失时标记为“待核验”，公司和轮次信息仅供检索参考。</p>
+              <article
+                v-for="(source, index) in active.sources"
+                :key="`${source.company}-${source.rawQuestion}`"
+                class="source-card"
+              >
+                <header>
+                  <strong>来源 {{ index + 1 }} · {{ source.company }}</strong>
+                  <span>
+                    <em>{{ sourceLabel(source, 'classification') }}</em>
+                    <em :class="{ verified: source.url }">{{ source.url ? '已核验' : '待核验' }}</em>
+                  </span>
+                </header>
+                <div class="source-facts">
+                  <span>{{ source.role }}</span>
+                  <span v-for="round in source.rounds" :key="round">{{ round }}</span>
+                  <span v-if="source.year">{{ source.year }} 年</span>
+                  <span v-if="source.location">{{ source.location }}</span>
+                </div>
+                <b>采集到的原始问题</b>
+                <blockquote>{{ source.rawQuestion }}</blockquote>
+                <div
+                  v-if="sourceRefs(source).questionBankIds.length || sourceRefs(source).probeIds.length"
+                  class="source-facts source-refs"
+                >
+                  <span v-if="sourceRefs(source).questionBankIds.length">
+                    关联题目 · {{ sourceRefs(source).questionBankIds.join('、') }}
+                  </span>
+                  <span v-if="sourceRefs(source).probeIds.length">
+                    破冰卡 · {{ sourceRefs(source).probeIds.join('、') }}
+                  </span>
+                </div>
+                <footer>
+                  <span>{{ source.platform }} · {{ source.author }} · {{ source.sourceType }} · {{ source.transcription }}</span>
+                  <a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">查看原始来源</a>
+                  <span v-else>原始链接暂未收录</span>
+                </footer>
+              </article>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </Transition>
+  </Teleport>
+</template>

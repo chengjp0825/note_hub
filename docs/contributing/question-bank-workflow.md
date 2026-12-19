@@ -1,269 +1,80 @@
 ---
-title: 岗位题库网络采集 Workflow
-description: 从网络面经到正式岗位题库的来源验证、问题分类、有限抽象、语义去重与最终准入规范。
+title: 岗位题库数据维护 Workflow
+description: 维护岗位题库、原始来源与面试准备 Probe 的数据规范及离线校验流程。
 ---
 
-# 岗位题库网络采集 Workflow
+# 岗位题库数据维护 Workflow
 
-本规范适用于人工采集、Agent 批量采集与代码自动校验。采集过程分为原始面经层和正式题库层：原始面经层保存证据与追溯信息，正式题库层提供学习与练习内容。
+岗位题库由三类源数据组成：正式题 `content/question-bank/*.yaml`、原始来源 `content/question-bank-raw/*.yaml`、面试准备破冰卡 `content/interview-probes.yaml`。受控词表统一维护于 `content/question-bank-taxonomy.yaml`。不要直接编辑生成目录中的 JSON。
 
-## 1. 来源门禁
+## 1. 原始来源与分类
 
-每条面经至少必须包含：
+先保存原始题干，之后再形成规范题。`raw_question` 是原始证据，禁止改写或复制记录以表示拆题。每个 raw 题目对象包含 `raw_question`、`classification`、`question_bank_ids`，可选 `probe_ids`；来源文件还包含公司、岗位、轮次、平台、链接、作者、来源类型等字段。
 
-- 公司；
-- 岗位；
-- 来源平台；
-- 来源账号或者发布者标识。
+`classification` 使用 `GENERAL`、`GENERALIZABLE`、`PROJECT`、`BEHAVIORAL`。关联正式题的 raw 记录只能是 `GENERAL` 或 `GENERALIZABLE`。`question_bank_ids` 可为空或关联多个正式题；`probe_ids` 可将个人经历维度关联到 Prep 卡。同一 raw 来源可同时关联通用题和 Probe，不应创建派生 raw 副本。不要添加未实现的 `canonical_question` 字段；规范题干以正式题文件为准。
 
-建议同时补充：
+## 2. 正式题结构与答案要求
 
-- 年份或届次；
-- 面试轮次；
-- 原作者身份情况。
-- 原始链接。
-
-来源优先级：
-
-1. 原作者面经；
-2. 明确转载或授权整理；
-3. 可追溯二次整理；
-4. 培训号汇总。
-
-原始链接允许留空。原作者身份未知时，使用平台 UP 主作为发布者标识，并将来源类型记录为“平台 UP 主整理”。缺少公司、岗位、来源平台或者发布者标识的内容不能进入正式候选。
-
-## 2. 原题提取
-
-采集时先保存原始问题，完成证据留存后再加工题目。原始数据必须区分以下字段：
+每题一个小写 kebab-case YAML 文件。所有必填字段、可选字段及类型由 `scripts/build-question-bank.mjs` 严格校验，未知字段会报错。结构示例：
 
 ```yaml
-raw_question: 原始问题
-canonical_question: 标准化问题
-```
-
-> 先保存证据，再加工题目。
-
-## 3. 强制分类
-
-每道原题必须归入以下四类之一：
-
-| 分类 | 含义 | 处理方式 |
-| :--- | :--- | :--- |
-| `GENERAL` | 通用知识题 | 进入正式技术题库候选 |
-| `GENERALIZABLE` | 项目相关，并且可以安全抽象为通用知识 | 通过抽象门禁后进入候选 |
-| `PROJECT` | 强项目相关 | 丢弃 |
-| `BEHAVIORAL` | HR、行为、团队或职业规划题 | 分流至行为题库 |
-
-正式技术题库只处理 `GENERAL` 与 `GENERALIZABLE`。
-
-## 4. 项目题抽象门禁
-
-项目题只有同时满足以下条件才允许抽象：
-
-1. 去掉项目背景后，问题仍然成立；
-2. 抽象后的知识具有跨公司、跨项目和跨细分方向的复用价值。
-
-允许抽象的示例：
-
-```text
-原题：你项目中 MOSFET 为什么选这个型号？
-标准题：功率 MOSFET 选型需要关注哪些关键参数？
-```
-
-“你项目里的某三相拓扑为什么这样控制？”过度依赖具体项目，应当直接丢弃。
-
-::: danger 抽象边界
-只允许去除项目上下文，严禁扩大原题考察范围。
-:::
-
-## 5. 标准化
-
-统一专业术语、大小写、中英文名称和提问方式。
-
-| 原始表达 | 标准表达 |
-| :--- | :--- |
-| MOS 管 | MOSFET |
-| 压白率 | 压摆率 |
-| 反击变换器 | 反激变换器 |
-
-无法确认的语音识别内容必须标记为“待确认”，严禁猜测。
-
-## 6. 语义去重
-
-创建正式 YAML 前必须查询现有岗位题库。以下问题应当映射到同一道标准题：
-
-```text
-MOS 管选型看什么？
-MOSFET 选型有哪些参数？
-功率 MOSFET 应如何选型？
-```
-
-统一映射为：
-
-```text
-功率 MOSFET 选型需要关注哪些关键参数？
-```
-
-发现等价题时，不新增题目，只合并 `companies`、`roles` 和 `tags`，必要时补充答案。
-
-## 7. 正式 QuestionBank 数据规则
-
-正式题目 YAML 保持以下结构：
-
-```yaml
-id:
-question:
-roles:
-companies:
-topic:
-tags:
-answers:
-```
-
-字段语义固定如下：
-
-- `question`：标准化后的 canonical question；
-- `roles`：应当学习这道题的岗位，来源岗位和适用岗位需要分别判定；
-- `companies`：真实面试中验证过该题或等价知识点的公司；
-- `topic`：唯一的一级专题，必须使用受控专题表；
-- `tags`：一级专题下的一至三个知识分类，必须使用受控标签表；
-- `answers`：NoteHub 提供的不同岗位视角答案，与来源公司无关。
-
-大量采集元数据不得写入正式题目 YAML。
-
-### 参考回答格式
-
-每个岗位视角使用相同的 Markdown 结构：
-
-```yaml
+id: sample-question-001
+question: 如何根据负载范围和器件约束选择电源拓扑？
+roles: [hardware]
+companies: [示例公司]
+topic: 电源与硬件设计
+tagSlugs: [power-design, component-selection]
 answers:
   hardware: |-
     ## 作答要点
-    - 先给出直接结论，并说明成立条件。
-    - 再解释关键原理、判断依据或者设计取舍。
-    - 最后说明工程验证方法、边界条件和常见风险。
-    - 参考：[资料名称](https://example.com)。
+    - 先明确输入范围、输出要求和负载边界。
+    - 依据效率、热、噪声和保护要求进行器件权衡。
+    - 用最坏工况计算和可复现的样机测试验证结论。
+hardware_modules: [power-conversion]
+design_stages: [selection, schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null
+aliases: []
 ```
 
-格式要求如下：
+- `roles` 与 `answers` 键集合必须完全一致。岗位枚举为 `hardware`、`embedded-linux`、`embedded-mcu`、`fpga`。
+- `topic`、全局唯一标签注册表和元数据枚举以 `content/question-bank-taxonomy.yaml` 为单一事实来源。正式题源 YAML 只保存 `tagSlugs`；构建器从 taxonomy 派生中文 `tags` 写入索引，保持页面兼容。
+- 每题必须提供 `hardware_modules`、`design_stages`、`interview_role`、`depth`、`cluster`。模块允许 `[]`；无递进追问关系时 `cluster: null`。非空 cluster 至少关联两道正式题。
+- 语义重复检查按题干 NFKC 规范化、去空白并转小写后执行。
+- `aliases` 记录合并退役的旧题目 ID，不得与正式 ID 或其他 alias 冲突。生成器输出 alias 映射；前端会规范化旧 `?question=` 地址，并在读取 localStorage 评分时迁移旧 ID 评分，且不覆盖规范 ID 已有评分。
+- 每个岗位答案必须以 `## 作答要点` 开始，含 3–6 条平铺、非空、具体的工程要点。不得使用旧版 `参考回答：` 前缀、占位答案或嵌套列表。
+- 答案中的 Markdown URL 必须是格式合法的 HTTPS 链接。离线门禁拒绝泛首页/裸域名，不进行 HTTP 请求；目标页面可达性和引用是否直接支撑答案，须由维护者另行核验。不要凭记忆编造深层链接；无法核验时省略参考链接并标记待补充。
 
-1. 固定使用二级标题 `## 作答要点`，标题后直接使用无序列表；
-2. 每个回答包含一至六条要点，每条只表达一个完整结论；
-3. 要点按照“直接结论、关键原理、工程方法、验证与边界”的顺序组织；
-4. 命令、寄存器、API、信号名称和计算式使用行内代码；
-5. 参考资料放在最后一条，使用可访问的 Markdown 链接并写明资料名称；
-6. 不添加“参考回答：”“答案：”等正文前缀；
-7. 不使用更高层级标题、空标题、连续空行和嵌套列表；
-8. 不虚构项目参数、实测结果、器件型号和来源链接；
-9. 不同岗位视角分别回答该岗位负责的判断、操作和验证内容。
+## 3. 拆分、合并与 Prep Probe
 
-页面统一提供“参考回答”标题、岗位视角标签、正文间距、列表样式、代码样式和链接样式。答案正文只承载知识内容。
+- 拆分时保留主考点原 `id`，新题使用新 kebab-case ID；同一 raw 记录通过 `question_bank_ids` 同时关联拆分出的正式题。
+- 合并时保留主 ID，将退役 ID 写入主题 `aliases`，合并真实公司和来源关联；不要保留重复正式文件。
+- 个人项目经历、特定板卡/物料经历和行为题不进入正式知识题库。将可复用的复盘维度提炼进 `content/interview-probes.yaml`，包括 `prompt`、`hardware_modules`、`topics`、`roles`、`required_evidence`、`followups` 和可选 `tags`。通用项目卡允许 `hardware_modules: []`。
+- 对移动到 Prep 的 raw 记录清空 `question_bank_ids` 并按需添加 `probe_ids`；若来源同时支持一条通用正式题，可同时保留其题目 ID。
 
-## 8. companies 合并规则
+## 4. 标签与元数据
 
-同一道 canonical question 被多家公司问过时，将公司名称合并到同一题目：
+标签必须使用 `content/question-bank-taxonomy.yaml` 中注册的 `{ slug, label }`。不得按主题重复定义同一 slug，也不得临时添加自由标签。新增或变更标签时，更新 taxonomy 与引用它的题目，并运行构建门禁。
 
-```yaml
-companies:
-  - 汇川技术
-  - 锦浪科技
-  - TP-LINK
+`hardware_modules` 表示板级硬件模块；研发环节写入 `design_stages`，考官提问阶段写入 `interview_role`，考察深度写入 `depth`，递进追问链写入 `cluster`。不要把阶段、测试方式或抽象方法论误作硬件模块。
+
+## 5. 校验与构建
+
+```powershell
+npm run build:question-bank
+npm run check
 ```
 
-同一道题目只保留一个正式 YAML，`companies.length` 表示该题的公司覆盖度。
+`build:question-bank` 对正式题、raw、Probe 和 taxonomy 执行严格字段/类型校验，并检查受控枚举、答案岗位闭合、raw 分类与双向关联、Probe 关联、alias 唯一性、答案格式、离线 URL 策略、题干去重和 cluster 最小题数。构建不会联网。除非单独执行人工或专用的在线链接检查，否则不能据此宣称外链可达。
 
-## 9. tags 受控规则
+## 6. 维护检查清单
 
-采集过程中严禁随意创造同义标签。例如 `MOS`、`MOS管`、`MOSFET`、`功率MOS` 和 `功率管` 应当统一使用 `MOSFET`。
-
-只有现有 taxonomy 无法表达新的知识领域时，才允许增加标签。增加前必须检查同义词、上下级关系和既有题目用法。
-
-## 10. Raw Dataset 与正式题库分离
-
-### 原始面经层
-
-保存以下字段：
-
-```yaml
-company:
-role:
-year:
-round:
-platform:
-url:
-author:
-source_type:
-raw_question:
-canonical_question:
-classification:
-```
-
-原始面经层负责证据与追溯。
-
-### QuestionBank
-
-保存以下字段：
-
-```yaml
-id:
-question:
-roles:
-companies:
-topic:
-tags:
-answers:
-```
-
-QuestionBank 负责学习与练习。两个数据层必须分别保存。
-
-## 最终准入门禁
-
-一道题正式进入岗位题库前，必须完成全部检查：
-
-- [ ] 来源平台与发布者标识明确；
-- [ ] 公司明确；
-- [ ] 岗位明确；
-- [ ] 原始问题已经保存；
-- [ ] 已经完成 `GENERAL`、`GENERALIZABLE`、`PROJECT`、`BEHAVIORAL` 分类；
-- [ ] 题目不属于强项目相关题；
-- [ ] 抽象过程没有扩大原题范围；
-- [ ] 抽象后具有通用价值；
-- [ ] 专业术语确认无误；
-- [ ] 已经检查现有题库的语义重复；
-- [ ] `roles` 设置合理；
-- [ ] `companies` 已经合并；
-- [ ] `tags` 使用受控词表；
-- [ ] 答案符合对应岗位视角；
-- [ ] `build-question-bank.mjs` 校验通过。
-
-## 完整流程
-
-```mermaid
-flowchart TD
-  A[网络搜索] --> B[来源验证]
-  B --> C[保存原始面经]
-  C --> D[提取 raw question]
-  D --> E{四分类}
-  E -->|GENERAL| F[术语标准化]
-  E -->|GENERALIZABLE| G{通过抽象门禁}
-  E -->|PROJECT| H[丢弃]
-  E -->|BEHAVIORAL| I[分流至行为题库]
-  G -->|通过| F
-  G -->|拒绝| H
-  F --> J[语义去重]
-  J --> K{已有等价题}
-  K -->|已有题| L[合并 companies、roles、tags]
-  K -->|新题| M[创建正式 YAML]
-  L --> N[最终准入门禁]
-  M --> N
-  N --> O[运行 build-question-bank.mjs]
-  O --> P[进入岗位题库]
-```
-
-## 核心规则
-
-> **来源必须可追溯。**  
-> **原题和标准题必须分开。**  
-> **项目题默认不收，只允许有限抽象。**  
-> **先查重，再新增。**  
-> **正式题库只保留 canonical question，来源证据单独保存。**
+- [ ] 原始题干未改写，来源信息足以追溯。
+- [ ] 已完成分类；关联正式题的来源仅为 `GENERAL` / `GENERALIZABLE`。
+- [ ] 先查重；题干边界清晰、单一考点且不依赖个人上下文。
+- [ ] `roles`、`answers` 完全对应，答案符合统一格式并有实质内容。
+- [ ] 标签及所有元数据均使用 taxonomy 受控值。
+- [ ] `question_bank_ids`、`probe_ids`、`aliases` 的关联有效且双向完整。
+- [ ] 参考链接是 HTTPS 的具体目标，不是泛首页；可达性及内容相关性已人工核验或明确待补。
+- [ ] `npm run build:question-bank` 与 `npm run check` 通过。

@@ -1,0 +1,32 @@
+id: power-protection-validation-001
+question: 如何验证电源设计的过流、过压、欠压和过温保护及故障恢复？
+roles:
+  - hardware
+  - fpga
+companies:
+  - 华睿科技
+topic: 电源与硬件设计
+tagSlugs:
+  - power-design
+  - test-measurement
+answers:
+  hardware: |-
+    ## 作答要点
+    - 依据控制器及负载器件规格明确 OCP、OVP、UVLO、过温等触发阈值、延迟和锁存/自动恢复行为。
+    - 使用限能、可重复的故障注入逐项验证触发点、输出安全状态和故障解除后的恢复条件。
+    - 同时监测输入、电源轨、PG/复位和关键负载，确保保护动作不引入危险过压或反复重启。
+    - 记录阈值容差、温度和测量不确定度，按器件数据手册与系统安全要求判定。
+  fpga: |-
+    ## 作答要点
+    - 结合 FPGA 电源轨容差、上电次序和配置状态定义欠压/过压等故障下的安全行为。
+    - 在限流和可控条件下验证保护触发、PG/复位联动、配置中断及恢复顺序。
+    - 覆盖 GT/DDR 等高负载状态并记录故障日志、器件状态和电源波形。
+    - 阈值必须来自目标器件和稳压器数据手册，不从其他器件或板卡照搬。
+hardware_modules:
+  - power-conversion
+design_stages:
+  - selection
+  - bringup-debug
+interview_role: flow
+depth: L2
+cluster: power-rail-validation

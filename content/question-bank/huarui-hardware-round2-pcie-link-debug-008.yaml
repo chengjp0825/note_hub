@@ -1,9 +1,12 @@
 id: huarui-hardware-round2-pcie-link-debug-008
 question: PCIe 链路协商速率或宽度不符合预期时，应该检查哪些条件？
-roles: [hardware, embedded-linux, fpga]
-companies: [华睿科技]
+roles:
+  - hardware
+  - embedded-linux
+  - fpga
+companies:
+  - 华睿科技
 topic: 高速接口与 FPGA
-tags: [高速串行接口, 时钟与时序]
 answers:
   hardware: |-
     ## 作答要点
@@ -24,3 +27,14 @@ answers:
     - 通过 LTSSM、链路状态寄存器、BAR 配置和 DMA 描述符逐层验证，区分链路训练和用户逻辑问题。
     - 设计中应预留误码、性能和压力测试路径，并在目标速率下验证时序和收发器约束。
     - 参考：[AMD Versal Adaptive SoC PCI Express](https://docs.amd.com/r/en-US/am012-versal-architecture/PCI-Express)。
+tagSlugs:
+  - high-speed-interface
+  - timing
+hardware_modules:
+  - high-speed-serial
+design_stages:
+  - selection
+  - system-arch
+interview_role: debug
+depth: L3
+cluster: high-speed-interface

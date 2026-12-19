@@ -1,0 +1,189 @@
+version: 1
+probes:
+  - id: probe-board-debug
+    prompt: 请选一个你负责的板级故障，按现象、复现条件、测量证据、根因、修复和回归结果复盘。
+    hardware_modules: []
+    topics:
+      - 测试与系统工程
+    roles:
+      - hardware
+      - embedded-linux
+    required_evidence:
+      - 板卡/硬件版本及本人职责
+      - 可复现的现象与测试条件
+      - 电源、时钟、接口或软件日志等原始证据
+      - 确认根因的对照实验及修复前后结果
+    followups:
+      - 最先排除的假设是什么，为什么？
+      - 哪项测量改变了根因判断？
+      - 如何验证修复没有引入回归？
+    tags:
+      - debug-reliability
+      - test-measurement
+  - id: probe-platform-role
+    prompt: 请结合参与项目说明平台用途、系统分工、关键接口及平台选型依据。
+    hardware_modules: []
+    topics:
+      - 测试与系统工程
+    roles:
+      - hardware
+      - embedded-linux
+      - fpga
+    required_evidence:
+      - 平台型号、版本和目标应用
+      - CPU/FPGA/外设的功能分工
+      - 本人负责的设计与验证范围
+      - 实际指标或约束来源
+    followups:
+      - 为什么选择该平台而非替代方案？
+      - 哪些功能在软件、逻辑或外设侧实现？
+    tags:
+      - system-architecture
+      - component-selection
+  - id: probe-board-integration
+    prompt: 请依据项目原理图和 BOM 说明核心板关键器件、板间连接及接口分配。
+    hardware_modules:
+      - ddr
+      - storage
+      - high-speed-serial
+    topics:
+      - 测试与系统工程
+    roles:
+      - hardware
+      - embedded-linux
+    required_evidence:
+      - 受控版本原理图与 BOM
+      - 关键器件型号、容量、作用及版本差异
+      - 核心板/底板连接器与接口映射
+      - 本人参与的设计决策和测试记录
+    followups:
+      - 如何确认器件版本与实际装配一致？
+      - 板间接口如何处理电源、回流、ESD和高速信号？
+    tags:
+      - system-architecture
+      - pcb-si-pi
+  - id: probe-interface-integration
+    prompt: 请用原理图、配置和测试记录说明项目高速接口的两端、参数、本人工作及链路验证结果。
+    hardware_modules:
+      - mipi
+      - high-speed-serial
+      - ethernet
+    topics:
+      - 高速接口与 FPGA
+      - 通信与网络
+    roles:
+      - hardware
+      - embedded-linux
+      - fpga
+    required_evidence:
+      - 接口两端及方向、协议和连接器
+      - lane/速率/时钟/时延配置
+      - 原理图、设备树或 FPGA 工程证据
+      - 波形、误码、协商或吞吐验证结果
+    followups:
+      - 接口失败时如何区分配置、驱动与电气问题？
+      - 如何证明目标链路速率实际协商成功？
+    tags:
+      - high-speed-interface
+      - fpga-platform
+  - id: probe-power-design-evidence
+    prompt: 请从实际 BOM 和电源树说明关键电源器件、负载预算、选型依据及验证证据。
+    hardware_modules:
+      - power-conversion
+    topics:
+      - 电源与硬件设计
+    roles:
+      - hardware
+      - fpga
+    required_evidence:
+      - 电源树及器件版本/BOM
+      - 各轨输入、输出、连续/峰值负载和余量
+      - 选型/替代依据与器件规格来源
+      - 效率、温升、纹波、时序或保护测试记录
+    followups:
+      - 某一路负载或输入变化时余量如何变化？
+      - 如何区分额定电流、限流阈值和电感峰值电流？
+      - 保护动作后系统如何恢复？
+    tags:
+      - power-design
+      - component-selection
+  - id: probe-design-change
+    prompt: 请说明项目中一项相对参考设计的改动、决策依据、验证证据及未采纳的替代方案。
+    hardware_modules:
+      - power-conversion
+      - pcb-si-pi
+    topics:
+      - 电源与硬件设计
+    roles:
+      - hardware
+    required_evidence:
+      - 原参考设计版本与改动位置
+      - 改动前后的需求和约束
+      - 仿真、计算、波形或测试证据
+      - 风险、回滚方案和最终评审记录
+    followups:
+      - 改动带来了哪些副作用或权衡？
+      - 如果重新设计，会保留该决策吗？
+    tags:
+      - power-design
+      - pcb-si-pi
+  - id: probe-gtx-contribution
+    prompt: 请按配置、调试、链路验证和结果说明你实际负责的 FPGA 高速收发器工作。
+    hardware_modules:
+      - high-speed-serial
+      - fpga-platform
+    topics:
+      - 高速接口与 FPGA
+    roles:
+      - hardware
+      - fpga
+    required_evidence:
+      - 目标器件、GT/lane、协议和速率
+      - 本人负责的配置、RTL/IP或板级工作
+      - 参考时钟、均衡、复位和训练状态
+      - PRBS/回环/误码或链路日志
+    followups:
+      - 遇到过什么训练或误码问题？
+      - 如何区分通道损耗、时钟和配置问题？
+    tags:
+      - fpga-platform
+      - high-speed-interface
+  - id: probe-cross-team-debug
+    prompt: 请举一例软硬件定位分歧，说明如何建立证据、协同验证并闭环。
+    hardware_modules: []
+    topics:
+      - 测试与系统工程
+    roles:
+      - hardware
+      - embedded-linux
+      - embedded-mcu
+    required_evidence:
+      - 双方初始假设和可复现条件
+      - 共同使用的日志、波形或协议证据
+      - 职责分工与对照实验
+      - 根因、修复和回归记录
+    followups:
+      - 如何处理证据不足或结论冲突？
+      - 如何避免同类问题再次发生？
+    tags:
+      - debug-reliability
+      - system-architecture
+  - id: probe-mcu-contribution
+    prompt: 请结合项目说明你负责的 MCU 子控制板功能、软硬件接口和本人交付的验证结果。
+    hardware_modules: []
+    topics:
+      - 测试与系统工程
+      - MCU 与嵌入式软件
+    roles:
+      - embedded-mcu
+    required_evidence:
+      - 板卡版本、系统上下游及本人职责
+      - MCU 与上位机通信/状态/安全边界
+      - 关键软件模块或接口证据
+      - 测试、异常处理和交付结果
+    followups:
+      - 通信中断或传感器异常时如何进入安全状态？
+      - 哪些功能由 MCU 实时处理，哪些交给上位机？
+    tags:
+      - embedded-firmware
+      - system-architecture

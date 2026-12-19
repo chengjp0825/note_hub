@@ -1,20 +1,35 @@
 id: huarui-hardware-round2-high-speed-interfaces-014
-question: 常见高速接口有哪些？FPGA 常用高速接口如何判断，PCIe、以太网、SATA 和 USB 3.0 为什么属于或不属于这一类？
-roles: [hardware, fpga]
-companies: [华睿科技]
+question: 判断 FPGA 接口是否需 SerDes 时，应从线速率、编码、通道损耗、训练机制和器件资源核对哪些指标？
+roles:
+  - hardware
+  - fpga
+companies:
+  - 华睿科技
 topic: 高速接口与 FPGA
-tags: [FPGA, 高速串行接口]
 answers:
   hardware: |-
     ## 作答要点
-    - 判断高速接口不能只看名称或频率，还要看传输介质、差分电气特性、线速率、编码、链路训练、通道损耗和协议层。
-    - PCIe、SATA、USB 3.x 和千兆以上以太网通常使用高速差分串行收发器；不同协议的拓扑、训练、参考时钟、均衡和连接器要求不同。
-    - FPGA 选接口时要同时核对器件是否具备对应 GT 或硬核 IP、可用 lane 数、速率、参考时钟和板级通道预算。
-    - 验证需要覆盖链路训练、误码率、眼图或合规测试、吞吐、温度和长时间压力，不能只以接口枚举成功判定设计合格。
-    - 参考：[AMD 7 Series GTX/GTH Transceivers](https://docs.amd.com/r/en-US/ug476_7Series_Transceivers)。
+    - 先区分并行源同步接口与 SerDes：接口名称或时钟频率本身不足以判断是否需要 GT 收发器。
+    - 核对线速率、编码/协议开销、lane 数、通道损耗、连接器、均衡和链路训练要求。
+    - 再检查 FPGA 的 GT 数量、支持速率、参考时钟、硬核/软核 IP、封装引脚和时钟资源。
+    - PCIe、SATA、USB 3.x 与高速以太网通常依赖串行收发器；具体能力必须以目标器件和协议 IP 版本为准。
+    - 对照对应器件收发器文档、协议要求和通道预算，不用泛化的“高速/低速”标签代替设计约束。
   fpga: |-
     ## 作答要点
-    - FPGA 中常见高速接口包括 PCIe、以太网、SATA、USB 3.x、Aurora 和自定义 SerDes，具体能否实现取决于 GT 资源、硬核 IP 和协议 IP。
-    - 评估时核对线速率、编码、lane 数、参考时钟、通道损耗、均衡、复位和 DMA 或用户逻辑带宽。
-    - 通过 IP 配置、收发器状态、链路训练、误码测试和应用吞吐逐层验证，区分物理层、协议层和用户逻辑瓶颈。
-    - 参考：[AMD Vivado Serial Transceiver Wizard](https://docs.amd.com/r/en-US/pg168-gtwizard)。
+    - 先将并行源同步接口与 SerDes 接口分开，依据线速率、编码、lane 数和协议要求判断 GT 需求。
+    - 核对目标 FPGA 的 GT 类型、lane 资源、参考时钟范围、通道损耗预算、均衡和复位/训练流程。
+    - 确认协议 IP、硬核资源、封装引脚以及时钟/复位约束与实际器件型号匹配。
+    - 用器件文档、IP 配置报告及链路误码/训练状态验证可实现性，不把所有高速接口都等同于同一种 GT 用法。
+    - 参考：[AMD 7 Series GTX/GTH 收发器指南](https://docs.amd.com/r/en-US/ug476_7Series_Transceivers)；[AMD Serial Transceiver Wizard](https://docs.amd.com/r/en-US/pg168-gtwizard)。
+tagSlugs:
+  - fpga-platform
+  - high-speed-interface
+hardware_modules:
+  - high-speed-serial
+  - fpga-platform
+design_stages:
+  - selection
+  - system-arch
+interview_role: principle
+depth: L3
+cluster: high-speed-interface
