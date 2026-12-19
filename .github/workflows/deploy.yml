@@ -122,20 +122,24 @@ jobs:
             sudo docker pull --quiet "$image"
 
             sudo docker rm -f vitepress-site-candidate >/dev/null 2>&1 || true
+            trap 'sudo docker rm -f vitepress-site-candidate >/dev/null 2>&1 || true' EXIT
             sudo docker run -d \
               --name vitepress-site-candidate \
-              --publish 127.0.0.1:18080:8080 \
+              --publish 127.0.0.1:0:8080 \
               --read-only \
               --tmpfs /tmp:rw,noexec,nosuid,size=16m \
               --cap-drop ALL \
               --security-opt no-new-privileges \
               "$image"
 
+            candidate_addr="$(sudo docker port vitepress-site-candidate 8080/tcp | head -n 1)"
+            test -n "$candidate_addr"
+
             candidate_ok=false
             for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              if curl --fail --silent --show-error http://127.0.0.1:18080/ >/dev/null \
-                && curl --fail --silent --show-error http://127.0.0.1:18080/question-bank/ >/dev/null \
-                && curl --fail --silent --show-error http://127.0.0.1:18080/generated/question-bank/details-00.json >/dev/null; then
+              if curl --fail --silent --show-error "http://${candidate_addr}/" >/dev/null \
+                && curl --fail --silent --show-error "http://${candidate_addr}/question-bank/" >/dev/null \
+                && curl --fail --silent --show-error "http://${candidate_addr}/generated/question-bank/details-00.json" >/dev/null; then
                 candidate_ok=true
                 break
               fi
