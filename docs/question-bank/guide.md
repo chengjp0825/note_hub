@@ -32,7 +32,9 @@ description: 了解岗位题库的筛选、主动回忆、答案视角与复习�
 
 ## 从文章进入练习
 
-阅读 [SPI 总线](../protocols/hardware/spi.md) 或 [I²C 总线](../protocols/hardware/i2c.md) 时，选择“关联练习”中的题目即可直接打开题目详情。想回顾原理时，在“关联阅读”中选择文章。无需先展开参考回答。
+阅读 [SPI 总线](../protocols/hardware/spi.md)、[I²C 总线](../protocols/hardware/i2c.md) 或 [预加重与去加重](../should-know/si-pi/pre-emphasis-de-emphasis.md) 时，选择“关联练习”中的题目即可直接打开题目详情。
+
+想回顾原理时，在“关联阅读”中选择文章，无需先展开参考回答。例如练习 PCIe 链路排障时，可以打开 [AC 耦合](../should-know/si-pi/ac-coupling.md) 回顾电容的作用，也可以打开 [差分信号](../should-know/si-pi/differential-signaling-lvds.md) 复习差分阻抗。
 
 ## 阅读不同岗位视角
 

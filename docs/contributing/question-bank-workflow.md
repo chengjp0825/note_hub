@@ -61,9 +61,9 @@ aliases: []
 
 `hardware_modules` 表示板级硬件模块；研发环节写入 `design_stages`，考官提问阶段写入 `interview_role`，考察深度写入 `depth`，递进追问链写入 `cluster`。不要把阶段、测试方式或抽象方法论误作硬件模块。
 
-### 板级通信文档关联试点
+### 在文章中关联正式题
 
-[SPI 总线](../protocols/hardware/spi.md) 和 [I²C 总线](../protocols/hardware/i2c.md) 在文档 frontmatter 中维护关联。例如 SPI 文章使用以下字段。
+目前支持 `docs/protocols/hardware/` 和 `docs/should-know/si-pi/` 直属的文章，目录首页除外。选择能用文章内容帮助分析的正式题，在 frontmatter 中声明关联。[SPI 总线](../protocols/hardware/spi.md) 使用以下字段。
 
 ```yaml
 knowledge:
@@ -73,9 +73,21 @@ knowledge:
     - xinkailai-mcu-round2-dual-mcu-spi-protocol-008
 ```
 
-文章 ID 使用唯一的小写短横线标识，改标题时保留。按练习顺序填写正式题 ID，合并题目时同步更新引用，历史别名仅供旧链接使用。在文章需要展示练习的位置使用 `<RelatedQuestions />`，组件引入方式参见 SPI 源文档。题库会自动生成反向的“关联阅读”，无需在题目中再写文章地址。
+文章 ID 由小写字母、数字和短横线组成，在两个目录中全局唯一。改标题或改文件名时保留文章 ID。按练习顺序填写正式题 ID，每篇文章中同一题只列一次。合并题目时同步更新引用，历史别名仅供旧链接使用。
 
-当前仅扫描 `docs/protocols/hardware/` 直属的 Markdown 文件。完整站点构建才会校验关联。修改后运行 `npm run check`，再从文章进入题目并点击关联阅读返回，确认题干和文章都正确。
+在文章的 `<script setup>` 中引入组件，在正文中放置一次 `<RelatedQuestions />`。已有脚本块时，将导入语句加入该块。
+
+```vue
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
+
+<RelatedQuestions />
+```
+
+多篇文章可以引用同一道题。例如 [AC 耦合](../should-know/si-pi/ac-coupling.md) 和 [差分信号](../should-know/si-pi/differential-signaling-lvds.md) 都引用 PCIe 链路排障题。题库会自动列出两篇“关联阅读”，无需在题目中维护文章地址。
+
+运行 `npm run check`，由完整站点构建检查目录、题号和实际渲染的练习链接。再从文章进入题目并逐一检查返回链接。已配置浏览器测试环境时可运行 `npm run test:question-navigation`，新增关联时同步补充导航用例。
 
 ## 5. 校验与构建
 

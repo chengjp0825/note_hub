@@ -1,7 +1,17 @@
 ---
 title: AC 耦合
 icon: wave-square
+knowledge:
+  id: si-ac-coupling
+  questions:
+    - huarui-hardware-round2-pcie-link-debug-008
+    - allwinner-usb-disconnect-013
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
+
 # AC 耦合 (AC Coupling)
 
 ## 1. 什么是 AC 耦合
@@ -339,6 +349,8 @@ AC 耦合是高速数字链路中一项基础却至关重要的设计技术。�
 理解这一技术背后的物理原理，而非机械地套用经验值，是避免设计陷阱的根本。
 
 ---
+
+<RelatedQuestions />
 
 ## 相关文章
 

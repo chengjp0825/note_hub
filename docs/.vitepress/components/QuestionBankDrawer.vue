@@ -39,7 +39,8 @@ const {
 
 const relatedArticles = computed(() => {
   const id = active.value?.id
-  return data.filter(article => article.questions.some(question => question.id === id))
+  if (!id || !Object.hasOwn(data.questions, id)) return []
+  return data.questions[id].articleIds.map(articleId => ({ id: articleId, ...data.articles[articleId] }))
 })
 
 const labels = QUESTION_ROLE_LABELS

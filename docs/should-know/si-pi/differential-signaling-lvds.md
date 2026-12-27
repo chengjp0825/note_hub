@@ -1,7 +1,16 @@
 ---
 title: 差分信号
 icon: route
+knowledge:
+  id: si-differential-signaling
+  questions:
+    - allwinner-mipi-signal-005
+    - huarui-hardware-round2-pcie-link-debug-008
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
 
 # 差分信号
 
@@ -263,6 +272,8 @@ $$
 在原理图中，导线仅仅是一条连接两点的完美直线，但在高频数字信号设计的现实世界里，它有了一个响当当的名字——传输线。在《Signal and Power Integrity  Simplified》这本书中，通篇的内容都在告诉我们：从低频跨入 MHz 甚至 GHz 的高速频段时，再不能仅靠电分中的基尔霍夫定律分析客观问题了，麦克斯韦的电磁场理论将接管了整个 PCB Layout 的统治权。
 
 回望差分信号的原理，本质就是一场极其精妙的电磁学交易。它用翻倍的引脚数量和极其严苛的布线规则（等长、等距、同层），换取了对电磁能量的绝对控制权。   
+
+<RelatedQuestions />
 
 ## 8. 相关文章
 

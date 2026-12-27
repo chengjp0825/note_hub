@@ -32,11 +32,12 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   await page.goto(link(deep))
   await cards.first().waitFor()
   // 复用浏览器实际加载的生产索引，独立复制的 dist 也能运行。
-  const { questions, aliases } = await page.evaluate(async () => {
+  const { questions, aliases, indexUrl } = await page.evaluate(async () => {
     const chunk = performance.getEntriesByType('resource').find(entry =>
       /\/assets\/chunks\/index\.[^/]+\.js$/.test(entry.name))
     if (!chunk) throw new Error('未找到题库索引分块')
-    return (await import(chunk.name)).default
+    const { questions, aliases } = (await import(chunk.name)).default
+    return { questions, aliases, indexUrl: chunk.name }
   })
   const hardware = questions.filter(row => row.roles.includes('hardware'))
   const second = hardware.slice(5, 10)
@@ -93,38 +94,49 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   console.log('PASS 移动端别名规范化、直接进入后关闭和未知参数保留')
 
-  // 使用独立页面，检查阅读文章时未加载完整题库或答案分片。
-  const reader = await browser.newPage()
-  reader.setDefaultTimeout(8000)
-  reader.on('pageerror', error => errors.push(error))
   const origin = new URL(bank).origin
-  const requests = []
-  reader.on('request', request => requests.push(request.url()))
-  await reader.route('**/*', route => new URL(route.request().url()).origin === origin
-    ? route.continue() : route.abort())
-  const practice = reader.getByRole('navigation', { name: '关联练习' })
-  const reading = reader.getByRole('navigation', { name: '关联阅读' })
-  const title = reader.locator('#question-drawer-title')
-  for (const [bus, count, width] of [['spi', 2, 1280], ['i2c', 1, 390]]) {
-    const article = `${origin}/protocols/hardware/${bus}.html`
-    await reader.setViewportSize({ width, height: 844 })
-    requests.length = 0
+  // 每篇文章独立记录请求，避免上一个页面后退时的异步加载混入。
+  async function newReader(width) {
+    const reader = await browser.newPage({ viewport: { width, height: 844 } })
+    reader.setDefaultTimeout(8000)
+    reader.on('pageerror', error => errors.push(error))
+    const requests = []
+    reader.on('request', request => requests.push(request.url()))
+    await reader.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort())
+    const practice = reader.getByRole('navigation', { name: '关联练习' })
+    const reading = reader.getByRole('navigation', { name: '关联阅读' })
+    const title = reader.locator('#question-drawer-title')
+    return { reader, requests, practice, reading, title }
+  }
+  const pcie = 'huarui-hardware-round2-pcie-link-debug-008'
+  const ac = '/should-know/si-pi/ac-coupling.html'
+  const differential = '/should-know/si-pi/differential-signaling-lvds.html'
+  async function checkArticle(path, width, ids, bus) {
+    const article = origin + path
+    const { reader, requests, practice, reading, title } = await newReader(width)
     await reader.goto(article)
     await practice.waitFor()
     assert.ok(!requests.some(url => /\/assets\/chunks\/index\.[^/]+\.js$/.test(url)))
-    assert.equal(await practice.getByRole('link').count(), count)
-    for (let i = 0; i < count; i++) {
+    assert.equal(await practice.getByRole('link').count(), ids.length)
+    for (const [i, id] of ids.entries()) {
       const entry = practice.getByRole('link').nth(i)
       const href = new URL(await entry.getAttribute('href'), article)
-      const row = questions.find(q => q.id === href.searchParams.get('question'))
-      assert.ok(row && row.question.toLowerCase().includes(bus))
+      const row = questions.find(q => q.id === id)
+      assert.ok(row, id)
+      if (bus) assert.ok(row.question.toLowerCase().includes(bus))
       assert.equal(href.href, bank + '?question=' + row.id)
       assert.ok((await entry.innerText()).includes(row.question))
+      if (i === 0) assert.ok(!requests.includes(indexUrl), path + ' 点击前加载了题库索引')
       await entry.click()
       await title.waitFor()
+      assert.ok(requests.includes(indexUrl), path + ' 进入题目后未加载题库索引')
       assert.equal(await title.innerText(), row.question)
       assert.equal(reader.url(), href.href)
-      const back = reading.getByRole('link')
+      const links = reading.getByRole('link')
+      const targets = await links.evaluateAll(nodes => nodes.map(a => a.href))
+      assert.deepEqual([...targets].sort(), id === pcie ? [origin + ac, origin + differential] : [article])
+      const back = links.nth(targets.indexOf(article))
       assert.equal(new URL(await back.getAttribute('href'), bank).href, article)
       await back.click()
       await practice.waitFor()
@@ -138,7 +150,14 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       assert.equal(reader.url(), article)
     }
     assert.ok(!requests.some(url => /\/generated\/question-bank\/details-/.test(url)))
+    await reader.close()
   }
+  await checkArticle('/protocols/hardware/spi.html', 1280, [
+    'xinkailai-mcu-round2-spi-multi-slave-004',
+    'xinkailai-mcu-round2-dual-mcu-spi-protocol-008'
+  ], 'spi')
+  await checkArticle('/protocols/hardware/i2c.html', 390, ['xinkailai-mcu-round2-i2c-bus-recovery-005'], 'i2c')
+  const { reader, practice, reading, title } = await newReader(390)
   await reader.goto(bank + '?question=' + hardware[0].id)
   await title.waitFor()
   assert.equal(await reading.count(), 0)
@@ -161,4 +180,11 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   await reader.goBack()
   assert.equal(reader.url(), previous, '关闭抽屉后不应多出一条重复的列表记录')
   console.log('PASS 列表进入关联阅读后返回关闭，后退一次离开列表')
+
+  await checkArticle(ac, 1280, [pcie, 'allwinner-usb-disconnect-013'])
+  await checkArticle(differential, 390, ['allwinner-mipi-signal-005', pcie])
+  await checkArticle('/should-know/si-pi/pre-emphasis-de-emphasis.html', 390, [
+    'huarui-hardware-round2-high-speed-interfaces-014'
+  ])
+  console.log('PASS 信号完整性三篇文章的题号、题干、PCIe 双向返回和按需加载')
 })

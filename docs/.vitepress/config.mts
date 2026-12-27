@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax'
 import { MermaidMarkdown } from 'vitepress-plugin-mermaid'
 import { readQuestionBankStats } from './lib/question-bank-config-data.mjs'
+import { checkQuestionPractice } from '../../scripts/question-links.mjs'
 
 // Markdown 渲染是同步的，先加载 MathJax 4 的扩展和字体数据。
 const math = await createMathjaxInstance({
@@ -82,6 +83,9 @@ export default defineConfig({
       md.use(mathjax, math)
       MermaidMarkdown(md, {})
     }
+  },
+  transformHtml(_html, _file, { page, pageData, content, siteData }) {
+    checkQuestionPractice(page, pageData.frontmatter, content, siteData.base)
   },
 
   // 大型功能必须保留为按需加载，构建警告用于防止首次加载体积回升。

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildQuestionLinks } from '../../scripts/question-links.mjs'
+import {
+  buildQuestionLinks, checkQuestionPractice, indexQuestionLinks, questionLinkPatterns
+} from '../../scripts/question-links.mjs'
 
 const bank = [
   { id: 'q-a', question: '甲', aliases: ['old-a'], answer: '答案' },
@@ -50,10 +52,73 @@ test('拒绝重复文档 ID 和同一文章的两种地址', () => {
   }
 })
 
+test('跨目录同文件名可共享题目，文章 ID 全局唯一', () => {
+  assert.deepEqual(questionLinkPatterns, ['protocols/hardware/*.md', 'should-know/si-pi/*.md'])
+  const page = { ...i2c, url: '/should-know/si-pi/spi' }
+  const html = { ...spi, url: page.url + '.html' }
+  const links = buildQuestionLinks([page, spi], bank)
+  assert.deepEqual(links.map(link => link.url), [page.url, url])
+  assert.deepEqual(links[0].questions, [links[1].questions[1]])
+  assert.throws(() => buildQuestionLinks([spi, html], bank), /docs\/should-know\/si-pi\/spi\.md.*knowledge\.id/)
+  assert.throws(() => buildQuestionLinks([page, html], bank), /docs\/should-know\/si-pi\/spi\.md.*duplicate url/)
+})
+
 test('仅接受指定目录下的单层文章地址', () => {
-  for (const address of ['https://example.org' + url, '/' + url, '/spi.html', null,
-    ...['../spi', 'a/b', '%2e%2e', 'Spi', 'a--b', 'spi.md', 'spi.html?q', 'spi#x']
-      .map(name => '/protocols/hardware/' + name)]) {
+  const invalid = ['index', 'index.html', '', '../spi', 'a/b', '%2e%2e', 'a%2fb', 'Spi', 'a--b', 'spi.md', 'spi.html?q', 'spi#x']
+  for (const address of ['https://example.org' + url, '/' + url, '/spi.html', null, '/should-know/si-pi2/spi',
+    ...['/protocols/hardware/', '/should-know/si-pi/'].flatMap(dir => invalid.map(name => dir + name))]) {
     assert.throws(() => buildQuestionLinks([{ ...spi, url: address }], bank), /entries\[0\]\.url/)
+  }
+})
+
+test('按题号反查多篇同名文章，顺序不依赖扫描顺序，公共索引只含题干和导航字段', () => {
+  const links = buildQuestionLinks([spi, i2c], bank)
+  const data = indexQuestionLinks(links)
+  assert.deepEqual(data, {
+    articles: {
+      'bus-i2c': { title: '总线', url: i2c.url },
+      'bus-spi': { title: '总线', url }
+    },
+    questions: {
+      'q-a': { question: '甲', articleIds: ['bus-i2c', 'bus-spi'] },
+      'q-b': { question: '乙', articleIds: ['bus-spi'] }
+    }
+  })
+  assert.equal(JSON.stringify(data), JSON.stringify(indexQuestionLinks([...links].reverse())))
+  assert.deepEqual(links[0].questions.map(q => q.id), knowledge.questions)
+})
+
+test('原型同名的合法 ID 在生成和序列化后仍可独立读取', () => {
+  const special = { id: 'constructor', questions: ['constructor'] }
+  const links = buildQuestionLinks([{ url, frontmatter: { title: '同名', knowledge: special } }],
+    [{ id: 'constructor', question: '甲' }])
+  const { articles, questions } = JSON.parse(JSON.stringify(indexQuestionLinks(links)))
+  assert.deepEqual(articles.constructor, { title: '同名', url })
+  assert.deepEqual(questions.constructor, { question: '甲', articleIds: ['constructor'] })
+})
+
+test('实际练习导航必须唯一，包含全部按声明顺序排列的站内题目链接', () => {
+  const check = (content, base = '/') =>
+    checkQuestionPractice('protocols/hardware/spi.md', spi.frontmatter, content, base)
+  const group = body => `<nav class="related-questions" aria-label="关联练习" data-v-test><!--[-->${body}<!--]--></nav>`
+  const link = (id, base = '/') => `<a href="${base}question-bank/?question=${id}" data-v-test>练习</a>`
+  const valid = group(link('q-b') + link('q-a'))
+  check(valid)
+  check(group(link('q-b', '/notes/') + link('q-a', '/notes/')), '/notes/')
+  assert.throws(() => check(valid, '/notes/'), /spi\.md.*knowledge.questions/)
+  for (const body of ['', '<pre>&lt;RelatedQuestions /&gt;</pre>', `<!--${valid.replaceAll(/<!--.*?-->/g, '')}-->`,
+    valid + valid, valid.replace('关联练习', '关联阅读')]) {
+    assert.throws(() => check(body), /spi\.md.*RelatedQuestions/)
+  }
+  for (const body of ['', link('q-b'), link('q-b') + link('q-b'), link('q-a') + link('q-b'),
+    link('q-b') + link('q-a') + '<a>缺地址</a>', link('q-b') + link('q-a', 'https://example.org/')]) {
+    assert.throws(() => check(group(body)), /spi\.md.*knowledge.questions/)
+  }
+})
+
+test('扫描目录外的关联声明在页面构建时也会报错，普通页面不受影响', () => {
+  for (const page of ['protocols/hardware/index.md', 'should-know/si-pi/sub/spi.md', 'other/spi.md']) {
+    checkQuestionPractice(page, {}, '', '/')
+    assert.throws(() => checkQuestionPractice(page, spi.frontmatter, '', '/'), /knowledge in .*\.md is invalid/)
   }
 })

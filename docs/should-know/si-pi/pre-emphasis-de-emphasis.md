@@ -1,7 +1,15 @@
 ---
 title: 预加重与去加重
 icon: signal
+knowledge:
+  id: si-emphasis
+  questions:
+    - huarui-hardware-round2-high-speed-interfaces-014
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
 
 # 预加重与去加重：高速链路里的边沿补偿策略
 
@@ -55,6 +63,8 @@ icon: signal
 3. 选择满足目标 BER 的最小补偿档位，避免过补偿。
 
 ---
+
+<RelatedQuestions />
 
 ## 5. 相关文章
 

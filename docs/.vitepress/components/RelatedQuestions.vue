@@ -5,8 +5,11 @@ import { data } from '../../question-links.data.mts'
 
 const { frontmatter } = useData()
 const questions = computed(() => {
-  const id = frontmatter.value.knowledge?.id
-  return data.find(article => article.id === id)?.questions ?? []
+  const knowledge = frontmatter.value.knowledge
+  if (!Array.isArray(knowledge?.questions) || !Object.hasOwn(data.articles, knowledge.id)) return []
+  const ids: string[] = knowledge.questions
+  return ids.filter(id => Object.hasOwn(data.questions, id))
+    .map(id => ({ id, question: data.questions[id].question }))
 })
 </script>
 
