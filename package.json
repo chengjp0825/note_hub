@@ -30,7 +30,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@mdit/plugin-mathjax": "0.23.2",
+    "@mdit/plugin-mathjax": "0.26.2",
     "highlight.js": "^11.11.1",
     "markdown-it": "^14.3.4",
     "minisearch": "^7.2.0",

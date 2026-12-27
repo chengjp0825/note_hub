@@ -46,7 +46,9 @@ flowchart LR
 
 `docs/.vitepress/config.mts` 在 Markdown 扩展入口注册 `@mdit/plugin-mathjax`，避开 VitePress 1.x 内置公式插件引入的 `juice` 依赖链。公式在构建时生成 SVG 和辅助 MathML。全站共享样式，确保从无公式页面跳转后仍可正确显示。Vue 编译器需保留 `mjx-*` 标签，否则静态 HTML 会缺失公式。
 
-插件固定为 `0.23.2` 以保留 MathJax 3 的渲染行为。`mathjax-full` 已标记弃用，升级渲染引擎时需复核现有公式内容、辅助 MathML 和块公式的键盘焦点。
+插件固定为兼容 Markdown-it 14 的 `0.26.2`，锁文件使用 `@mathjax/src` 4.1.3。构建端先等待插件初始化和 `outputStyle()` 加载 New Computer Modern 字体数据，再同步渲染 Markdown。每个 SVG 自带字形，浏览器无需另行加载 MathJax 或公式字体。
+
+Vue 编译会清除 `mjx-break` 内用于公式间距的空格，因此关闭行内公式自动分段。块公式保持键盘可聚焦和横向滚动。升级时按公式容器检查 SVG 和辅助 MathML，核对数学内容和运算顺序。MathJax 4 的 `data-latex` 属性和字形路径与旧版不同。
 
 ### 分类变更
 
@@ -103,7 +105,7 @@ python3 -B tests/deploy/test_deploy.py
 
 使用同一套浏览器工具运行 `npm run test:question-performance`。脚本在 390 × 844 的 Chrome 视口交替输入 `DDR training`、`MIPI` 并切换岗位，记录事件触发到下一帧读到预期题干或题数的耗时。每类操作 12 次，包含防抖、Worker 通信和视图更新。切到每页 100 题后，记录滚动帧间隔，检查前后布局、横向溢出和末题可达性。脚本输出的 gzip 大小由本机压缩得到。运行时长受负载影响，作为对比数据，布局与功能断言必须通过。
 
-`npm run check` 直接检查 AC 耦合文章的静态公式。另用同一套浏览器工具运行 `npm run test:rendering`，检查行内与块公式的字形、辅助 MathML 样式、窄屏焦点、Vue 水合及 Mermaid 明暗主题切换。
+`npm run check` 直接检查 AC 耦合文章的静态公式和行内分段空格。另用同一套浏览器工具运行 `npm run test:rendering`，检查行内与块公式的字形、辅助 MathML、窄屏焦点、Vue 水合、从无公式页面站内跳转后的样式和 Mermaid 明暗主题切换。
 
 以下步骤包括导航自动化回归和额外的故障模拟验收。
 

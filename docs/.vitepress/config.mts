@@ -3,14 +3,21 @@ import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax'
 import { MermaidMarkdown } from 'vitepress-plugin-mermaid'
 import { readQuestionBankStats } from './lib/question-bank-config-data.mjs'
 
-// VitePress 1.x 内置入口依赖旧的 CSS 内联器。直接在构建端生成 SVG 和辅助 MathML。
-const math = createMathjaxInstance({
+// Markdown 渲染是同步的，先加载 MathJax 4 的扩展和字体数据。
+const math = await createMathjaxInstance({
+  svg: {
+    // 每个 SVG 自带字形，页面切换时不依赖其他公式的 ID。
+    fontCache: 'none',
+    // Vue 会移除 mjx-break 内的空格，行内公式保持为一个完整的 SVG。
+    linebreaks: { inline: false }
+  },
   transformer(html, display) {
     // 保留块公式的键盘焦点，便于在窄屏滚动长公式。
     return display ? html.replace(/^<mjx-container /, '<mjx-container tabindex="0" ') : html
   }
 })
 if (!math) throw new Error('MathJax 初始化失败')
+const mathStyle = await math.outputStyle()
 
 const questionBankStats = readQuestionBankStats()
 const questionBankSidebar = [
@@ -59,7 +66,7 @@ export default defineConfig({
   title: 'NoteHub',
   description: '笔记与技术分享',
   head: [
-    ['style', { id: 'mathjax-svg' }, math.outputStyle()],
+    ['style', { id: 'mathjax-svg' }, mathStyle],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'alternate icon', href: '/favicon.svg' }]
   ],

@@ -59,6 +59,9 @@ if (/rel="modulepreload"[^>]+(?:details-|mathjax)/.test(html)) {
 // 浏览器水合可能补回 SSR 遗漏的公式，直接检查静态文章。
 const article = fs.readFileSync(path.join(distDir, 'should-know/si-pi/ac-coupling.html'), 'utf8')
 const formulas = article.match(/<mjx-container\b[^>]*>[\s\S]*?<\/mjx-container>/g) ?? []
+if (formulas.some(item => /<mjx-break\b[^>]*><\/mjx-break>/.test(item))) {
+  throw new Error('[build-check] Missing MathJax inline spacing in ac-coupling.html')
+}
 const blocks = formulas.filter(item => /^<mjx-container[^>]* display="true"/.test(item))
 if (!blocks.length || blocks.length === formulas.length ||
   blocks.some(item => !/^<mjx-container[^>]* tabindex="0"/.test(item)) ||
