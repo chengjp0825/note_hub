@@ -26,6 +26,9 @@ const {
   activeAnswer,
   ratings,
   ratingError,
+  ratingLoadError,
+  ratingSaving,
+  singleTabOnly,
   close,
   show,
   rate,
@@ -205,8 +208,8 @@ onUnmounted(() => {
                   :content="activeAnswer"
                 />
                 <div class="practice-actions">
-                  <b>这道题掌握得怎么样？</b>
-                  <div>
+                  <b aria-live="polite">{{ ratingSaving ? '正在保存评分…' : '这道题掌握得怎么样？' }}</b>
+                  <div :aria-busy="ratingSaving">
                     <button
                       v-for="(name, key) in RATING_LABELS"
                       :key="key"
@@ -216,7 +219,10 @@ onUnmounted(() => {
                       @click="rate(key)"
                     >{{ name }}</button>
                   </div>
-                  <span v-if="ratingError" role="alert" class="answer-error">{{ ratingError }}</span>
+                  <span v-if="ratingError || ratingLoadError" role="alert" class="answer-error">
+                    {{ ratingError || ratingLoadError }}
+                  </span>
+                  <small v-if="singleTabOnly">当前浏览器无法协调多页写入，请只在一个标签页评分。</small>
                   <button class="primary next" type="button" @click="openNext">下一题</button>
                 </div>
               </template>

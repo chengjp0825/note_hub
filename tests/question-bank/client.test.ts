@@ -10,6 +10,8 @@ import {
   migrateQuestionRatings,
   normalizeQuestionQuery,
   parseQuestionBankQuery,
+  QUESTION_RATINGS_KEY,
+  readQuestionRatings,
   resolveQuestionId,
   saveQuestionRating,
   serializeQuestionBankQuery,
@@ -89,6 +91,34 @@ test('serializes legacy tag and Phase 3 filters while preserving unknown query k
   assert.equal(params.get('tagSlug'), 'power-design')
   assert.equal(params.get('cluster'), 'dcdc-selection-efficiency')
   assert.deepEqual(params.getAll('hardware_module'), ['power-conversion'])
+})
+
+test('reads current ratings through alias chains without writing back', () => {
+  assert.equal(QUESTION_RATINGS_KEY, 'question-bank-ratings')
+  const chain = { A: 'B', B: 'C' }
+  const ids = new Set(['C'])
+  let raw: string | null = null
+  const storage = {
+    getItem(key: string) {
+      assert.equal(key, QUESTION_RATINGS_KEY)
+      return raw
+    },
+    setItem() { assert.fail('只读快照不应写回评分') }
+  }
+  assert.deepEqual(readQuestionRatings(storage, chain, ids), {})
+  raw = JSON.stringify({ A: 'review', future: 'uncertain' })
+  assert.deepEqual(readQuestionRatings(storage, chain, ids), { C: 'review' })
+  raw = JSON.stringify({ A: 'review', C: 'mastered', future: 'uncertain' })
+  assert.deepEqual(readQuestionRatings(storage, chain, ids), { C: 'mastered' })
+})
+
+test('propagates storage and validation errors when reading ratings', () => {
+  const read = (raw: string) => readQuestionRatings({ getItem: () => raw }, {}, new Set(['A']))
+  assert.throws(() => read('{'), /invalid JSON/)
+  assert.throws(() => read('[]'), /must be an object/)
+  assert.throws(() => read('{"future":"bad"}'), /invalid rating/)
+  const storage = { getItem() { throw new Error('denied') } }
+  assert.throws(() => readQuestionRatings(storage, {}, new Set()), /denied/)
 })
 
 test('migrates retired ratings without overwriting current ratings and is idempotent', () => {

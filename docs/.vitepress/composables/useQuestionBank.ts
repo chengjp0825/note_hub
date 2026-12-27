@@ -70,7 +70,7 @@ export function useQuestionBank() {
     items, roles, aliases, currentFilters, restoreFilters, restoreSearch, scheduleSearch,
     getQuestion: (id) => lookup.value.get(id)
   })
-  const { ratings, ratingError, ratingLoadError, loadRatings, rate } =
+  const { ratings, loadRatings, ...ratingControls } =
     useQuestionRatings(questions, aliases, navigation.active)
 
   const companies = computed(() => stats.value?.companies.map((entry) => entry.name)
@@ -243,7 +243,8 @@ export function useQuestionBank() {
       questions.value = index.questions
       aliases.value = index.aliases
       stats.value = index.stats
-      loadRatings()
+      // 跨标签页的评分迁移可能正在排队，不阻塞浏览和检索。
+      void loadRatings()
       startNavigation()
       if (disposed) return
       startWorker()
@@ -278,8 +279,7 @@ export function useQuestionBank() {
     ...navigation,
     items,
     ratings,
-    ratingError,
-    ratingLoadError,
+    ...ratingControls,
     tagsExpanded,
     topicsExpanded,
     baseVisibleTopics,
@@ -306,7 +306,6 @@ export function useQuestionBank() {
     selectAllTopic,
     toggleTag,
     selectAllTag,
-    clear,
-    rate
+    clear
   }
 }

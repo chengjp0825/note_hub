@@ -38,6 +38,7 @@ function mount(t: TestContext, Worker: Function, pending = Promise.resolve(index
   const remove = t.mock.fn()
   const globals = {
     window: {
+      navigator: {},
       location: new URL('https://example.org/?q=spi'),
       history: { replaceState: writes }, dispatchEvent() {},
       localStorage: { getItem: () => null, setItem() {} },
@@ -158,7 +159,7 @@ test('历史恢复按新筛选结果裁剪，保留页码、未知参数及锚�
   await Promise.resolve()
   await nextTick()
   const { bank, writes, listen, worker, post, unmount } = mounted
-  const restore = listen.mock.calls[0].arguments[1]
+  const restore = listen.mock.calls.find(call => call.arguments[0] === 'popstate')!.arguments[1]
   const receive = worker.onmessage!.bind(worker)
   receive(new MessageEvent('message', { data: { type: 'ready' } }))
   const previous = post.mock.calls.at(-1)!.arguments[0]
@@ -273,5 +274,7 @@ test('防抖期间丢弃旧结果，卸载时取消搜索和监听', async t => 
   assert.equal(post.mock.callCount(), 3)
   assert.equal(terminate.mock.callCount(), 1)
   assert.equal(worker.onmessage, null)
-  assert.deepEqual(remove.mock.calls[0].arguments, listen.mock.calls[0].arguments)
+  for (const { arguments: [name, handler] } of listen.mock.calls) {
+    assert.ok(remove.mock.calls.some(call => call.arguments[0] === name && call.arguments[1] === handler), name)
+  }
 })

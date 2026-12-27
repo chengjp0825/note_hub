@@ -371,6 +371,17 @@ export function withQuestionDrawerState(
   return next
 }
 
+export const QUESTION_RATINGS_KEY = 'question-bank-ratings'
+
+export function readQuestionRatings(
+  storage: Pick<Storage, 'getItem'>,
+  aliases: Record<string, string>,
+  validQuestionIds: ReadonlySet<string>
+): Record<string, QuestionRating> {
+  const { ratings } = loadQuestionRatings(storage, aliases)
+  return currentQuestionRatings(ratings, validQuestionIds)
+}
+
 export function migrateQuestionRatings(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   aliases: Record<string, string>,
@@ -400,7 +411,16 @@ function updateQuestionRatings(
   update?: { id: string, value: QuestionRating }
 ): Record<string, QuestionRating> {
   // 每次从存储重读，避免用当前页面的旧快照覆盖其他标签页的评分。
-  const saved = storage.getItem('question-bank-ratings') ?? '{}'
+  const { saved, ratings } = loadQuestionRatings(storage, aliases)
+  if (update) ratings.set(update.id, update.value)
+  // 旧版题库只限制展示范围，写回时保留新版题目的评分。
+  const serialized = JSON.stringify(Object.fromEntries(ratings))
+  if (serialized !== saved) storage.setItem(QUESTION_RATINGS_KEY, serialized)
+  return currentQuestionRatings(ratings, validQuestionIds)
+}
+
+function loadQuestionRatings(storage: Pick<Storage, 'getItem'>, aliases: Record<string, string>) {
+  const saved = storage.getItem(QUESTION_RATINGS_KEY) ?? '{}'
 
   let parsed: unknown
   try {
@@ -425,10 +445,13 @@ function updateQuestionRatings(
     ratings.delete(retiredId)
   }
 
-  if (update) ratings.set(update.id, update.value)
-  // 旧版题库只限制展示范围，写回时保留新版题目的评分。
-  const serialized = JSON.stringify(Object.fromEntries(ratings))
-  if (serialized !== saved) storage.setItem('question-bank-ratings', serialized)
+  return { saved, ratings }
+}
+
+function currentQuestionRatings(
+  ratings: ReadonlyMap<string, QuestionRating>,
+  validQuestionIds: ReadonlySet<string>
+) {
   return Object.fromEntries([...ratings].filter(([id]) => validQuestionIds.has(id)))
 }
 
