@@ -109,6 +109,50 @@ function mountWithWorker(t: TestContext) {
   return { ...mounted, post, terminate, get worker() { return worker } }
 }
 
+test('空关键词首屏不重复检索，结构化筛选立即发送，相同结果保留列表引用', async t => {
+  const mounted = mountWithWorker(t)
+  window.location.href = 'https://example.org/'
+  await Promise.resolve()
+  await nextTick()
+  const { worker, bank, post, unmount } = mounted
+  const receive = worker.onmessage!.bind(worker)
+  receive(new MessageEvent('message', { data: { type: 'ready' } }))
+  assert.equal(post.mock.callCount(), 1)
+  const initial = bank.items.value
+  bank.topic.value = 'bus'
+  await nextTick()
+  assert.equal(post.mock.callCount(), 2)
+  const { topic, requestId } = post.mock.calls[1].arguments[0]
+  assert.equal(topic, 'bus')
+  receive(new MessageEvent('message', { data: { type: 'results', requestId, ids: ['spi', 'uart'] } }))
+  assert.equal(bank.items.value, initial)
+  unmount()
+})
+
+test('连续输入合并，期间变更专题立即提交当前关键词并取消定时请求', async t => {
+  const mounted = mountWithWorker(t)
+  await Promise.resolve()
+  await nextTick()
+  const { worker, bank, post, unmount } = mounted
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  bank.query.value = 'ua'
+  await nextTick()
+  t.mock.timers.tick(40)
+  bank.query.value = 'uart'
+  await nextTick()
+  t.mock.timers.tick(59)
+  assert.equal(post.mock.callCount(), 1)
+  bank.topic.value = 'bus'
+  await nextTick()
+  assert.equal(post.mock.callCount(), 2)
+  assert.equal(post.mock.calls[1].arguments[0].query, 'uart')
+  assert.equal(post.mock.calls[1].arguments[0].topic, 'bus')
+  worker.onmessage!(new MessageEvent('message', { data: { type: 'ready' } }))
+  t.mock.timers.tick(120)
+  assert.equal(post.mock.callCount(), 2)
+  unmount()
+})
+
 test('历史恢复按新筛选结果裁剪，保留页码、未知参数及锚点，离站后不改 URL', async t => {
   const mounted = mountWithWorker(t)
   await Promise.resolve()

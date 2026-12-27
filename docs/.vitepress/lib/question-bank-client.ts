@@ -325,26 +325,36 @@ export function questionSearchText(question: QuestionSearchFields): string {
   ].join(' '))
 }
 
-export function matchesQuestionKeyword(question: QuestionSearchFields, keyword: string): boolean {
-  const terms = normalizeSearchText(keyword).split(/\s+/).filter(Boolean)
-  if (!terms.length) return true
-  const text = questionSearchText(question)
+export function questionSearchTerms(keyword: string): string[] {
+  return normalizeSearchText(keyword).split(/\s+/).filter(Boolean)
+}
+
+export function matchesSearchTerms(text: string, terms: readonly string[]): boolean {
   return terms.every((term) => text.includes(term))
+}
+
+export function matchesQuestionKeyword(question: QuestionSearchFields, keyword: string): boolean {
+  const terms = questionSearchTerms(keyword)
+  return !terms.length || matchesSearchTerms(questionSearchText(question), terms)
 }
 
 export function matchesQuestion(
   question: QuestionMatchFields,
   filters: QuestionBankFilters
 ): boolean {
-  return matchesQuestionKeyword(question, filters.query || '') &&
-    matchesQuestionFilters(question, filters)
+  return matchesQuestionFilters(question, filters) &&
+    matchesQuestionKeyword(question, filters.query || '')
 }
 
 export function filterQuestions<T extends QuestionIndexItem>(
   questions: T[],
   filters: QuestionBankFilters
 ): T[] {
-  return questions.filter((question) => matchesQuestion(question, filters))
+  const terms = questionSearchTerms(filters.query || '')
+  return questions.filter((question) =>
+    matchesQuestionFilters(question, filters) &&
+    (!terms.length || matchesSearchTerms(questionSearchText(question), terms))
+  )
 }
 
 export function withQuestionDrawerState(

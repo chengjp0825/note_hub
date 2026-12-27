@@ -18,7 +18,8 @@
     "check:deadlinks": "vitepress build docs",
     "pretypecheck": "npm run build:question-bank",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test:question-bank": "node --experimental-strip-types --test tests/question-bank/client.test.ts tests/question-bank/search.test.ts tests/question-bank/version.test.mjs tests/question-bank/pagination.test.ts tests/question-bank/drawer.test.ts tests/question-bank/taxonomy.test.mjs tests/question-bank/build.test.mjs tests/question-bank/links.test.mjs",
+    "test:question-bank": "node --experimental-strip-types --test tests/question-bank/client.test.ts tests/question-bank/search.test.ts tests/question-bank/search-index.test.ts tests/question-bank/version.test.mjs tests/question-bank/pagination.test.ts tests/question-bank/drawer.test.ts tests/question-bank/taxonomy.test.mjs tests/question-bank/build.test.mjs tests/question-bank/links.test.mjs",
+    "test:question-performance": "node tests/question-bank/performance.browser.mjs",
     "test:question-navigation": "node tests/question-bank/navigation.browser.mjs",
     "check": "npm run test:question-bank && npm run typecheck && npm run build && npm run check:build-output",
     "preview": "vitepress preview docs",
@@ -28,7 +29,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@tanstack/vue-virtual": "^3.13.39",
     "highlight.js": "^11.11.1",
     "markdown-it": "^14.3.4",
     "markdown-it-mathjax3": "^4.3.2",

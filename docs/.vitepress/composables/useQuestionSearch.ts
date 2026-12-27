@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, type Ref } from 'vue'
+import { onBeforeUnmount, shallowRef, type Ref } from 'vue'
 import {
   QUESTION_ROLE_LABELS,
   filterQuestions,
@@ -7,12 +7,19 @@ import {
 } from '../lib/question-bank-client'
 
 export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFilters: () => QuestionBankFilters) {
-  const ids = ref<string[]>([])
+  const ids = shallowRef<string[]>([])
+  let lastQuery: string | null = null
   let worker: Worker | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
   let pending = false
   let disposed = false
+
+  function applyResults(next: string[]) {
+    // 恢复历史时主线程先给出结果，排序不变就不再触发列表更新。
+    const current = ids.value
+    if (current.length !== next.length || next.some((id, i) => id !== current[i])) ids.value = next
+  }
 
   function stopWorker() {
     if (!worker) return
@@ -32,9 +39,10 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
     clearTimeout(timer)
     timer = undefined
     const filters = currentFilters()
+    lastQuery = filters.query ?? null
     // 历史恢复需要立刻知道目标结果数，Worker 稍后只调整相同集合的排序。
     if (!worker || restore) {
-      ids.value = filterQuestions(questions.value, filters).map((question) => question.id)
+      applyResults(filterQuestions(questions.value, filters).map((question) => question.id))
       pending = false
     }
     if (!worker) return
@@ -51,7 +59,14 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
     // 输入变化时立即作废旧请求，避免防抖期间收到旧结果。
     request++
     clearTimeout(timer)
-    timer = setTimeout(() => search(), 120)
+    const query = currentFilters().query ?? null
+    // 岗位和标签等离散操作立即执行，连续键入只发送最后一次请求。
+    if (query === lastQuery) {
+      search()
+      return
+    }
+    lastQuery = query
+    timer = setTimeout(() => search(), 60)
   }
 
   function restoreSearch(filtersChanged: boolean) {
@@ -80,10 +95,10 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
       worker = instance
       instance.onmessage = ({ data }) => {
         if (worker !== instance) return
-        if (data.type === 'ready' && timer === undefined) search()
+        if (data.type === 'ready' && !pending && timer === undefined && lastQuery) search()
         if (data.type === 'results' && data.requestId === request) {
           pending = false
-          ids.value = data.ids
+          applyResults(data.ids)
         }
       }
       instance.onerror = instance.onmessageerror = (event: Event) => {

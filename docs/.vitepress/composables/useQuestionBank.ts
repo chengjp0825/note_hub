@@ -1,4 +1,4 @@
-import { computed, onMounted, onBeforeUnmount, ref, watch, type InjectionKey } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import { useQuestionNavigation } from './useQuestionNavigation'
 import { useQuestionSearch } from './useQuestionSearch'
 import { useQuestionRatings } from './useQuestionRatings'
@@ -42,9 +42,10 @@ function saveExpandedState(tags: boolean, topics: boolean): void {
 }
 
 export function useQuestionBank() {
-  const questions = ref<QuestionIndexItem[]>([])
-  const aliases = ref<Record<string, string>>({})
-  const stats = ref<QuestionBankStats | null>(null)
+  // 索引加载后只整体替换，筛选和评分都不会修改原题。
+  const questions = shallowRef<QuestionIndexItem[]>([])
+  const aliases = shallowRef<Record<string, string>>({})
+  const stats = shallowRef<QuestionBankStats | null>(null)
   const query = ref('')
   const roles = ref<QuestionRole[]>([])
   const company = ref<string | null>(null)
@@ -103,13 +104,14 @@ export function useQuestionBank() {
     (!company.value || question.companies.includes(company.value)) &&
     (!topic.value || question.topic === topic.value)
   ))
+  const upstreamCounts = computed(() => tagFrequency(upstreamQuestions.value))
   const availableTagCounts = computed(() => {
-    const counts = tagFrequency(upstreamQuestions.value)
-    if (tag.value && !counts.has(tag.value)) counts.set(tag.value, 0)
-    return counts
+    const counts = upstreamCounts.value
+    if (!tag.value || counts.has(tag.value)) return counts
+    return new Map(counts).set(tag.value, 0)
   })
   const availableTags = computed(() => sortTags(availableTagCounts.value))
-  const availableTagSet = computed(() => new Set(tagFrequency(upstreamQuestions.value).keys()))
+  const availableTagSet = computed(() => new Set(upstreamCounts.value.keys()))
   const activeTagLabel = computed(() => tag.value || (
     tagSlug.value ? resolveTagLabel(tagSlug.value) || tagSlug.value : null
   ))
@@ -223,9 +225,9 @@ export function useQuestionBank() {
 
   function pruneTags() {
     if (!questions.value.length) return
-    const availableSlugs = new Set(upstreamQuestions.value.flatMap((question) => question.tagSlugs))
     if (tag.value && !availableTagSet.value.has(tag.value)) tag.value = null
-    if (tagSlug.value && !availableSlugs.has(tagSlug.value)) tagSlug.value = null
+    const slug = tagSlug.value
+    if (slug && !upstreamQuestions.value.some(question => question.tagSlugs.includes(slug))) tagSlug.value = null
   }
 
   watch([roles, company, topic, questions], pruneTags)

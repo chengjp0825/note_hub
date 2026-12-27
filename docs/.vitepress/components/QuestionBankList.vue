@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useVirtualizer } from '@tanstack/vue-virtual'
-import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import { inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 import { QUESTION_ROLE_LABELS, RATING_LABELS } from '../lib/question-bank-client'
 
@@ -18,17 +17,6 @@ const shortRoleLabels: Record<string, string> = {
   fpga: 'FPGA'
 }
 
-const scroll = ref<HTMLElement | null>(null)
-const virtualizer = useVirtualizer(computed(() => ({
-  count: pagedItems.value.length,
-  getScrollElement: () => scroll.value,
-  estimateSize: () => 98,
-  overscan: 4
-})))
-const virtualItems = computed(() => virtualizer.value.getVirtualItems())
-const safeVirtualItems = computed(() => virtualItems.value.filter((row) => row && pagedItems.value[row.index]))
-const totalSize = computed(() => virtualizer.value.getTotalSize())
-
 function roleSummary(roles: string[]) {
   return roles
     .map((role) => shortRoleLabels[role] || QUESTION_ROLE_LABELS[role as keyof typeof QUESTION_ROLE_LABELS] || role)
@@ -39,18 +27,6 @@ function depthClass(depth: string) {
   return `depth-${depth.toLowerCase()}`
 }
 
-function measureCards() {
-  if (typeof document === 'undefined') return
-  const cards = [...document.querySelectorAll<HTMLElement>('.bank .list .card')]
-  const rows = safeVirtualItems.value
-  cards.forEach((card, index) => {
-    const row = rows[index]
-    if (!row) return
-    card.dataset.index = String(row.index)
-    virtualizer.value.measureElement(card)
-  })
-}
-
 function prevPage() {
   if (page.value > 1) page.value -= 1
 }
@@ -58,84 +34,53 @@ function prevPage() {
 function nextPage() {
   if (page.value < pageCount.value) page.value += 1
 }
-
-watch(pagedItems, () => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-watch(page, () => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-watch(ratings, () => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-onMounted(() => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
 </script>
 
 <template>
   <p v-if="ratingLoadError" role="alert">{{ ratingLoadError }}</p>
   <div v-if="loading" class="empty">正在加载题库…</div>
-  <div v-else-if="items.length" ref="scroll" class="list">
-    <div :style="{ height: `${totalSize}px`, position: 'relative' }">
-      <button
-        v-for="row in safeVirtualItems"
-        :key="pagedItems[row.index].id"
-        type="button"
-        class="card"
-        :class="{ active: active?.id === pagedItems[row.index].id }"
-        :aria-current="active?.id === pagedItems[row.index].id ? 'true' : undefined"
-        :style="{ transform: `translateY(${row.start}px)` }"
-        @click="open(pagedItems[row.index], $event)"
-      >
-        <i class="index">{{ String((page - 1) * normalizedPageSize + row.index + 1).padStart(2, '0') }}</i>
-        <span class="card-main">
-          <strong>{{ pagedItems[row.index].question }}</strong>
-          <span class="card-meta">
-            <span
-              v-if="ratings[pagedItems[row.index].id]"
-              class="rating-dot"
-              :class="`rating-${ratings[pagedItems[row.index].id]}`"
-              role="img"
-              :title="ratingLabels[ratings[pagedItems[row.index].id]]"
-              :aria-label="ratingLabels[ratings[pagedItems[row.index].id]]"
-            />
-            <span
-              class="depth"
-              :class="depthClass(pagedItems[row.index].depth)"
-              :title="`难度 ${pagedItems[row.index].depth}`"
-            >{{ pagedItems[row.index].depth }}</span>
+  <div v-else-if="items.length" class="list">
+    <button
+      v-for="(item, index) in pagedItems"
+      :key="item.id"
+      type="button"
+      class="card"
+      :class="{ active: active?.id === item.id }"
+      :aria-current="active?.id === item.id ? 'true' : undefined"
+      @click="open(item, $event)"
+    >
+      <i class="index">{{ String((page - 1) * normalizedPageSize + index + 1).padStart(2, '0') }}</i>
+      <span class="card-main">
+        <strong>{{ item.question }}</strong>
+        <span class="card-meta">
+          <span
+            v-if="ratings[item.id]"
+            class="rating-dot"
+            :class="`rating-${ratings[item.id]}`"
+            role="img"
+            :title="ratingLabels[ratings[item.id]]"
+            :aria-label="ratingLabels[ratings[item.id]]"
+          />
+          <span
+            class="depth"
+            :class="depthClass(item.depth)"
+            :title="`难度 ${item.depth}`"
+          >{{ item.depth }}</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="meta-text">{{ roleSummary(item.roles) }}</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="meta-text">{{ item.companies.join('、') }}</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="meta-text">{{ item.topic }}</span>
+          <template v-if="item.tags.length">
             <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ roleSummary(pagedItems[row.index].roles) }}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ pagedItems[row.index].companies.join('、') }}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ pagedItems[row.index].topic }}</span>
-            <template v-if="pagedItems[row.index].tags.length">
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-tag">#{{ pagedItems[row.index].tags[0] }}</span>
-              <span v-if="pagedItems[row.index].tags[1]" class="meta-tag">#{{ pagedItems[row.index].tags[1] }}</span>
-            </template>
-          </span>
+            <span class="meta-tag">#{{ item.tags[0] }}</span>
+            <span v-if="item.tags[1]" class="meta-tag">#{{ item.tags[1] }}</span>
+          </template>
         </span>
-        <span class="arrow" aria-hidden="true">→</span>
-      </button>
-    </div>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
   </div>
   <div v-else class="empty">{{ message || '没有找到匹配题目，请调整关键词或筛选条件。' }}</div>
   <nav v-if="pageCount > 1" class="pagination" aria-label="题目分页">
@@ -150,13 +95,10 @@ onMounted(() => {
   border-top: 1px solid var(--qb-border);
   border-bottom: 1px solid var(--qb-border);
   background: transparent;
-  overflow: clip;
-  scrollbar-gutter: stable;
 }
 
 .card {
-  position: absolute;
-  left: 0;
+  position: relative;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 16px;
   align-items: start;
@@ -309,7 +251,7 @@ onMounted(() => {
 .meta-tag {
   color: var(--vp-c-text-2);
   opacity: 0.72;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .arrow {
