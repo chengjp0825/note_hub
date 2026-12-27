@@ -5,13 +5,14 @@ import path from 'node:path'
 import { parse } from 'yaml'
 import { extractAnswerPoints } from '../docs/.vitepress/lib/question-bank-markdown.mjs'
 import { computeQuestionBankStats } from '../docs/.vitepress/lib/question-bank-stats.mjs'
+import { loadTaxonomy } from './question-bank-taxonomy.mjs'
+import { assertKeys, assertObject, fail, flatId, requiredString, stringArray } from './question-bank-validation.mjs'
 
 const startedAt = process.hrtime.bigint()
 const repoRoot = process.cwd()
 const sourceDir = path.join(repoRoot, 'content/question-bank')
 const rawSourceDir = path.join(repoRoot, 'content/question-bank-raw')
 const probesFile = path.join(repoRoot, 'content/interview-probes.yaml')
-const taxonomyFile = path.join(repoRoot, 'content/question-bank-taxonomy.yaml')
 const indexOutputDir = path.join(repoRoot, 'docs/.vitepress/generated/question-bank')
 const detailsOutputDir = path.join(repoRoot, 'docs/public/generated/question-bank')
 const validRoles = new Set(['hardware', 'embedded-linux', 'embedded-mcu', 'fpga'])
@@ -30,45 +31,10 @@ const probeKeys = new Set([
   'required_evidence', 'followups', 'tags'
 ])
 const allowedClassifications = new Set(['GENERAL', 'GENERALIZABLE', 'PROJECT', 'BEHAVIORAL'])
-const flatId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const homepageBlocklist = new Set([
   'https://docs.kernel.org/',
   'https://www.ti.com/power-management/overview.html'
 ])
-const fail = (file, message) => {
-  throw new Error(`[question-bank] ${path.relative(repoRoot, file)}: ${message}`)
-}
-
-function assertObject(value, label, file) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(file, `${label} must be an object`)
-}
-
-function assertKeys(value, required, allowed, label, file) {
-  assertObject(value, label, file)
-  const missing = [...required].filter((key) => !Object.hasOwn(value, key))
-  const unknown = Object.keys(value).filter((key) => !allowed.has(key))
-  if (missing.length) fail(file, `${label} is missing required fields: ${missing.join(', ')}`)
-  if (unknown.length) fail(file, `${label} contains unknown fields: ${unknown.join(', ')}`)
-}
-
-function requiredString(value, field, file) {
-  if (typeof value !== 'string' || !value.trim()) fail(file, `${field} must be a non-empty string`)
-  return value.trim()
-}
-
-function stringArray(value, field, file, { allowEmpty = false, allowedValues } = {}) {
-  if (!Array.isArray(value) || (!allowEmpty && value.length === 0)) {
-    fail(file, `${field} must be ${allowEmpty ? 'an' : 'a non-empty'} array`)
-  }
-  if (value.some((item) => typeof item !== 'string' || !item.trim())) fail(file, `${field} must contain non-empty strings`)
-  const normalized = value.map((item) => item.trim())
-  if (new Set(normalized).size !== normalized.length) fail(file, `${field} must not contain duplicates`)
-  if (allowedValues) {
-    const invalid = normalized.filter((item) => !allowedValues.has(item))
-    if (invalid.length) fail(file, `${field} contains unsupported values: ${invalid.join(', ')}`)
-  }
-  return normalized
-}
 
 function optionalString(value, field, file) {
   if (value === null || value === undefined) return null
@@ -132,64 +98,6 @@ function normalizeAnswer(value, field, file) {
   }
   validateMarkdownLinks(value, field, file)
   return `## 作答要点\n${points.map((point) => `- ${point}`).join('\n')}`
-}
-
-function loadTaxonomy() {
-  const taxonomy = parse(fs.readFileSync(taxonomyFile, 'utf8'))
-  assertKeys(taxonomy, ['version', 'topics', 'tags', 'hardware_modules', 'design_stages', 'interview_roles', 'depths', 'clusters'],
-    new Set(['version', 'topics', 'tags', 'hardware_modules', 'design_stages', 'interview_roles', 'depths', 'clusters']),
-    'taxonomy', taxonomyFile)
-  if (taxonomy.version !== 2) fail(taxonomyFile, 'version must be 2')
-  assertObject(taxonomy.topics, 'topics', taxonomyFile)
-
-  const tagBySlug = new Map()
-  const slugByLabel = new Map()
-  if (!Array.isArray(taxonomy.tags) || taxonomy.tags.length !== 16) fail(taxonomyFile, 'tags must contain exactly 16 global entries')
-  for (const entry of taxonomy.tags) {
-    assertKeys(entry, ['slug', 'label'], new Set(['slug', 'label']), 'tag', taxonomyFile)
-    const slug = requiredString(entry.slug, 'tags[].slug', taxonomyFile)
-    const label = requiredString(entry.label, 'tags[].label', taxonomyFile)
-    if (!flatId.test(slug) || tagBySlug.has(slug) || slugByLabel.has(label)) fail(taxonomyFile, `tag slug or label is invalid or duplicated: ${slug}`)
-    tagBySlug.set(slug, { slug, label })
-    slugByLabel.set(label, slug)
-  }
-
-  const topicNames = new Set(Object.keys(taxonomy.topics))
-  const expectedTopics = new Set([
-    '电源与硬件设计', '高速接口与 FPGA', 'MCU 与嵌入式软件',
-    '通信与网络', '采集与控制', '测试与系统工程'
-  ])
-  if (topicNames.size !== expectedTopics.size || [...expectedTopics].some((topic) => !topicNames.has(topic))) {
-    fail(taxonomyFile, 'topics must define the six controlled question-bank topics')
-  }
-  const topicTags = new Map()
-  for (const [topic, value] of Object.entries(taxonomy.topics)) {
-    assertKeys(value, ['tags'], new Set(['tags']), `topics.${topic}`, taxonomyFile)
-    const slugs = stringArray(value.tags, `topics.${topic}.tags`, taxonomyFile, { allowedValues: new Set(tagBySlug.keys()) })
-    topicTags.set(topic, new Set(slugs))
-  }
-
-  const modules = new Set(stringArray(taxonomy.hardware_modules, 'hardware_modules', taxonomyFile, { allowedValues: new Set([
-    'power-conversion', 'pcb-si-pi', 'ddr', 'mipi', 'high-speed-serial', 'ethernet', 'clock',
-    'fpga-platform', 'mcu-periph', 'board-bus', 'industrial-serial', 'analog-acquisition',
-    'control-actuator', 'storage'
-  ]) }))
-  if (modules.size !== 14) fail(taxonomyFile, 'hardware_modules must contain the 14 approved values')
-  const stages = new Set(stringArray(taxonomy.design_stages, 'design_stages', taxonomyFile, { allowedValues: new Set([
-    'selection', 'schematic', 'pcb-si-pi', 'rtl-fw', 'bringup-debug', 'system-arch'
-  ]) }))
-  if (stages.size !== 6) fail(taxonomyFile, 'design_stages must contain the six approved values')
-  const roles = new Set(stringArray(taxonomy.interview_roles, 'interview_roles', taxonomyFile, { allowedValues: new Set([
-    'principle', 'tradeoff', 'debug', 'flow'
-  ]) }))
-  if (roles.size !== 4) fail(taxonomyFile, 'interview_roles must contain the four approved values')
-  const depths = new Set(stringArray(taxonomy.depths, 'depths', taxonomyFile, { allowedValues: new Set(['L1', 'L2', 'L3']) }))
-  if (depths.size !== 3) fail(taxonomyFile, 'depths must contain L1, L2, and L3')
-  const clusters = new Set(stringArray(taxonomy.clusters, 'clusters', taxonomyFile))
-  if (clusters.size !== 18 || [...clusters].some((cluster) => !flatId.test(cluster))) {
-    fail(taxonomyFile, 'clusters must contain exactly 18 unique kebab-case values')
-  }
-  return { taxonomy, tagBySlug, slugByLabel, topicTags, modules, stages, roles, depths, clusters }
 }
 
 function sourceRounds(round, questionId, file) {
@@ -349,7 +257,7 @@ function writeJson(file, value) {
 }
 
 function main() {
-  const taxonomy = loadTaxonomy()
+  const taxonomy = loadTaxonomy(repoRoot)
   const probes = loadProbes(taxonomy)
   if (!fs.existsSync(sourceDir)) throw new Error(`[question-bank] Source directory does not exist: ${path.relative(repoRoot, sourceDir)}`)
   const files = fs.readdirSync(sourceDir).filter((name) => /\.ya?ml$/i.test(name)).sort().map((name) => path.join(sourceDir, name))

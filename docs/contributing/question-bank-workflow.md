@@ -55,7 +55,9 @@ aliases: []
 
 ## 4. 标签与元数据
 
-标签必须使用 `content/question-bank-taxonomy.yaml` 中注册的 `{ slug, label }`。不得按主题重复定义同一 slug，也不得临时添加自由标签。新增或变更标签时，更新 taxonomy 与引用它的题目，并运行构建门禁。
+标签必须使用 `content/question-bank-taxonomy.yaml` 中注册的 `{ slug, label }`。同一标签只注册一次，可分配给多个主题，至少要分配给一个主题。题目只能引用所属主题允许的标签。
+
+修改分类清单时，保留结构版本 `version: 2`，同步检查题目、经历卡和旧链接。新增追问簇至少要有两道正式题。运行 `npm run build:question-bank`，通过结构校验后，若分类指纹变化，构建会停止并显示候选 SHA-256。先审查分类差异及展示顺序，确认变更符合预期后，将候选值单独一行写入 `content/question-bank-taxonomy.sha256`，再运行 `npm run check`。将分类和指纹一起提交供复核。仅修改 YAML 注释或缩进无需更新指纹。
 
 `hardware_modules` 表示板级硬件模块；研发环节写入 `design_stages`，考官提问阶段写入 `interview_role`，考察深度写入 `depth`，递进追问链写入 `cluster`。不要把阶段、测试方式或抽象方法论误作硬件模块。
 
