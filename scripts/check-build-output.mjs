@@ -56,6 +56,17 @@ if (/rel="modulepreload"[^>]+(?:details-|mathjax)/.test(html)) {
   throw new Error('[build-check] Question page eagerly preloads answer details or MathJax')
 }
 
+// 浏览器水合可能补回 SSR 遗漏的公式，直接检查静态文章。
+const article = fs.readFileSync(path.join(distDir, 'should-know/si-pi/ac-coupling.html'), 'utf8')
+const formulas = article.match(/<mjx-container\b[^>]*>[\s\S]*?<\/mjx-container>/g) ?? []
+const blocks = formulas.filter(item => /^<mjx-container[^>]* display="true"/.test(item))
+if (!blocks.length || blocks.length === formulas.length ||
+  blocks.some(item => !/^<mjx-container[^>]* tabindex="0"/.test(item)) ||
+  formulas.some(item => !item.includes('<svg ') || !item.includes('<mjx-assistive-mml') ||
+    item.includes('data-mml-node="merror"')) || !article.includes('id="mathjax-svg"')) {
+  throw new Error('[build-check] Invalid inline or block MathJax output in ac-coupling.html')
+}
+
 const detailFiles = fs.readdirSync(detailsDir).filter((name) => /^details-\d+\.json$/.test(name))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 if (detailFiles.length === 0) throw new Error('[build-check] No question detail shards were generated')

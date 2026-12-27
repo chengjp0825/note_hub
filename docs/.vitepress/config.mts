@@ -1,6 +1,16 @@
 import { defineConfig } from 'vitepress'
+import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax'
 import { MermaidMarkdown } from 'vitepress-plugin-mermaid'
 import { readQuestionBankStats } from './lib/question-bank-config-data.mjs'
+
+// VitePress 1.x 内置入口依赖旧的 CSS 内联器。直接在构建端生成 SVG 和辅助 MathML。
+const math = createMathjaxInstance({
+  transformer(html, display) {
+    // 保留块公式的键盘焦点，便于在窄屏滚动长公式。
+    return display ? html.replace(/^<mjx-container /, '<mjx-container tabindex="0" ') : html
+  }
+})
+if (!math) throw new Error('MathJax 初始化失败')
 
 const questionBankStats = readQuestionBankStats()
 const questionBankSidebar = [
@@ -49,14 +59,20 @@ export default defineConfig({
   title: 'NoteHub',
   description: '笔记与技术分享',
   head: [
+    ['style', { id: 'mathjax-svg' }, math.outputStyle()],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'alternate icon', href: '/favicon.svg' }]
   ],
 
-  // 1. 配置 Markdown
+  // 自行注册公式插件时，需让 Vue 在服务端保留 MathJax 的自定义标签。
+  vue: {
+    template: {
+      compilerOptions: { isCustomElement: tag => tag.startsWith('mjx-') }
+    }
+  },
   markdown: {
-    math: true,
     config(md) {
+      md.use(mathjax, math)
       MermaidMarkdown(md, {})
     }
   },

@@ -42,6 +42,12 @@ flowchart LR
 | 复习记录 | `useQuestionRatings.ts`、`question-bank-client.ts` | 读取时只显示当前题，保存前重读并合并，保留暂时不可见的评分。读取失败时进度未知，写入失败时保留上一次确认的值。 |
 | 发布 | `.github/workflows/deploy.yml` | 同组发布串行执行。候选容器通过检查后才切换，切换失败时尝试按原容器 ID 恢复，验证服务及名称，原发布仍以失败结束。 |
 
+### 文档公式
+
+`docs/.vitepress/config.mts` 在 Markdown 扩展入口注册 `@mdit/plugin-mathjax`，避开 VitePress 1.x 内置公式插件引入的 `juice` 依赖链。公式在构建时生成 SVG 和辅助 MathML。全站共享样式，确保从无公式页面跳转后仍可正确显示。Vue 编译器需保留 `mjx-*` 标签，否则静态 HTML 会缺失公式。
+
+插件固定为 `0.23.2` 以保留 MathJax 3 的渲染行为。`mathjax-full` 已标记弃用，升级渲染引擎时需复核现有公式内容、辅助 MathML 和块公式的键盘焦点。
+
 ### 分类变更
 
 `content/question-bank-taxonomy.yaml` 的 `version` 表示分类结构版本。分类清单、显示顺序和主题到标签的映射由该文件维护。校验器先检查结构、唯一性和标签归属，再核对 `content/question-bank-taxonomy.sha256`。指纹来自解析后的 JSON，忽略 YAML 注释和排版，保留影响统计展示的顺序。指纹用于提示维护者审查变更，无法代替人工审核。
@@ -88,6 +94,7 @@ flowchart LR
 
 ```bash
 npm ci
+npm audit
 npm run check
 python3 -B tests/deploy/test_deploy.py
 ```
@@ -95,6 +102,8 @@ python3 -B tests/deploy/test_deploy.py
 浏览器回归使用本机 Chrome 和独立配置，测试服务仅监听回环地址。先运行 `npm run check`，再运行 `npm run test:question-navigation`。浏览器脚本从 `.notehub-build/tools/node_modules` 加载独立的 `playwright-core`（本次验证使用 1.56.1），也可将 `NOTEHUB_BROWSER_TOOLS` 指向已有工具目录的根目录。可用 `NOTEHUB_DIST` 指定另一份生产构建。该命令独立于常规 CI，要求生产索引中包含可用的历史别名和至少八道硬件题。
 
 使用同一套浏览器工具运行 `npm run test:question-performance`。脚本在 390 × 844 的 Chrome 视口交替输入 `DDR training`、`MIPI` 并切换岗位，记录事件触发到下一帧读到预期题干或题数的耗时。每类操作 12 次，包含防抖、Worker 通信和视图更新。切到每页 100 题后，记录滚动帧间隔，检查前后布局、横向溢出和末题可达性。脚本输出的 gzip 大小由本机压缩得到。运行时长受负载影响，作为对比数据，布局与功能断言必须通过。
+
+`npm run check` 直接检查 AC 耦合文章的静态公式。另用同一套浏览器工具运行 `npm run test:rendering`，检查行内与块公式的字形、辅助 MathML 样式、窄屏焦点、Vue 水合及 Mermaid 明暗主题切换。
 
 以下步骤包括导航自动化回归和额外的故障模拟验收。
 
