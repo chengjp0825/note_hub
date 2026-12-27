@@ -20,9 +20,11 @@ const indexPayload = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
 const contentVersion = requireContentVersion(indexPayload)
 // 构建后若只重新生成了源索引和公开分片，页面代码仍可能引用旧版本。
 const assets = path.join(distDir, 'assets')
-const bundledVersion = fs.readdirSync(assets, { recursive: true })
-  .some((file) => file.endsWith('.js') && fs.readFileSync(path.join(assets, file), 'utf8').includes(contentVersion))
-if (!bundledVersion) throw new Error('[build-check] Question bank contentVersion missing from client bundle')
+const scripts = fs.readdirSync(assets, { recursive: true }).filter(file => file.endsWith('.js'))
+const indexFiles = scripts.filter(file => fs.readFileSync(path.join(assets, file), 'utf8').includes(contentVersion))
+if (!indexFiles.length) throw new Error('[build-check] Question bank contentVersion missing from client bundle')
+const renderers = scripts.filter(file => /^QuestionAnswer\.[\w-]+\.js$/.test(path.basename(file)))
+if (!renderers.length) throw new Error('[build-check] Missing lazy QuestionAnswer chunk')
 if (indexPayload.version !== 1 || indexPayload.schemaVersion !== 2 ||
   !Array.isArray(indexPayload.questions) || !indexPayload.stats ||
   indexPayload.stats.totalQuestions !== indexPayload.questions.length) {
@@ -51,9 +53,26 @@ for (const probe of probesPayload.probes) {
   }
 }
 
-const html = fs.readFileSync(questionPage, 'utf8')
-if (/rel="modulepreload"[^>]+(?:details-|mathjax)/.test(html)) {
-  throw new Error('[build-check] Question page eagerly preloads answer details or MathJax')
+// 搜索、图表及缩放只能由用户操作或页面组件触发。逐页检查，防止打包配置重新发出提示。
+const optionalChunks = /\/(?:VPLocalSearchBox|@localSearchIndex[^/"]*|Mermaid|mermaid\.core|medium-zoom\.esm)\.[\w-]+\.js/
+for (const file of fs.readdirSync(distDir, { recursive: true }).filter(file => file.endsWith('.html'))) {
+  const html = fs.readFileSync(path.join(distDir, file), 'utf8')
+  for (const [tag] of html.matchAll(/<(?:link|script)\s[^>]*>/g)) {
+    if (tag.startsWith('<link') && !/\srel="(?:modulepreload|preload|prefetch)"/.test(tag)) continue
+    if (optionalChunks.test(tag)) throw new Error(`[build-check] Unexpected eager asset in ${file}: ${tag}`)
+  }
+}
+
+// 入口页面可预加载自身脚本，但答案组件和非练习页的完整索引必须等到用户操作。
+for (const name of ['index', 'companies']) {
+  const html = fs.readFileSync(path.join(distDir, 'question-bank', name + '.html'), 'utf8')
+  const forbidden = name === 'companies' ? [...renderers, ...indexFiles] : renderers
+  for (const [tag] of html.matchAll(/<link\s[^>]*>/g)) {
+    if (!/\srel="(?:modulepreload|preload|prefetch)"/.test(tag)) continue
+    if (/details-|mathjax/i.test(tag) || forbidden.some(file => tag.includes('/' + path.basename(file)))) {
+      throw new Error(`[build-check] Unexpected preload in question-bank/${name}.html: ${tag}`)
+    }
+  }
 }
 
 // 浏览器水合可能补回 SSR 遗漏的公式，直接检查静态文章。

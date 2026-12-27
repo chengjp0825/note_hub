@@ -163,7 +163,12 @@
   font-size: 1.25rem;
 }
 
-.nav-btn:hover,
+.nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nav-btn:not(:disabled):hover,
 .x:hover {
   border-color: var(--vp-c-brand-1);
   background: var(--qb-accent-tint);
@@ -483,6 +488,13 @@
 
 .practice-actions .next {
   justify-self: start;
+  text-decoration: none;
+}
+
+.practice-actions .next[aria-disabled="true"],
+.qb-related-reading a[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 /* =========================================

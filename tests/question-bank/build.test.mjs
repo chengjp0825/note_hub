@@ -8,6 +8,7 @@ import { parse, stringify } from 'yaml'
 const root = path.resolve(import.meta.dirname, '../..')
 const script = path.join(root, 'scripts/build-question-bank.mjs')
 const config = new URL('../../docs/.vitepress/lib/question-bank-config-data.mjs', import.meta.url)
+const companiesLoader = new URL('../../docs/question-companies.data.mts', import.meta.url)
 
 function workspace(t) {
   const build = path.join(root, '.notehub-build')
@@ -119,6 +120,14 @@ test('题库生成器', async (t) => {
     const read = file => JSON.parse(fs.readFileSync(path.join(cwd, file), 'utf8'))
     const index = read('docs/.vitepress/generated/question-bank/index.json')
     assert.deepEqual(index.stats, sourceStats)
+    // 直接运行公司的构建期加载器，防止将题目、来源或无关统计一起打进介绍页。
+    const companyPage = run(0, ['--experimental-strip-types', '--input-type=module', '-e',
+      `import loader from '${companiesLoader.href}'; console.log(JSON.stringify(await loader.load()))`])
+    assert.deepEqual(JSON.parse(companyPage.stdout), {
+      companies: sourceStats.companies.map(({ name, count }) => ({ name, count })),
+      roleCount: sourceStats.roles.length,
+      totalQuestions: questions.length
+    })
     assert.deepEqual(index.questions.map(q => q.id).sort(), questions.map(q => q.data.id).sort())
     assert.ok(read('docs/.vitepress/generated/question-bank/probes.json').probes.length > 0)
     const { id, shard } = index.questions.find(q => q.id === first.data.id)

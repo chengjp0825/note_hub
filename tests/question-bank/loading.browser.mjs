@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { withQuestionBankBrowser } from './browser-fixture.mjs'
+
+const isIndex = url => /\/assets\/chunks\/index\.[^/]+\.js$/.test(url.pathname)
+const isRenderer = url => /\/QuestionAnswer\.[^/]+\.js$/.test(url.pathname)
+const isDetails = url => /\/details-[^/]+\.json$/.test(url.pathname)
+const isAnswer = url => isRenderer(url) || isDetails(url)
+
+// 先确认页面自己请求了索引，再读取已加载的模块，避免测试触发首次下载。
+async function readIndex(page, requests) {
+  const url = requests.find(isIndex)
+  assert.ok(url, '未观察到题库索引请求')
+  return page.evaluate(async url => (await import(url)).default, url.href)
+}
+
+await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
+  const origin = new URL(bank).origin
+  function scenario(name, run) {
+    return test(name, async () => {
+      const page = await browser.newPage({ serviceWorkers: 'block' })
+      try {
+        page.setDefaultTimeout(8000)
+        page.on('pageerror', error => errors.push(error))
+        const requests = []
+        page.on('request', request => requests.push(new URL(request.url())))
+        await page.route('**/*', route => new URL(route.request().url()).origin === origin
+          ? route.continue() : route.abort())
+        await run(page, requests)
+      } finally {
+        await page.close()
+      }
+    })
+  }
+
+  await scenario('公司页仅在进入练习后加载题库索引', async (page, requests) => {
+    await page.goto(bank + 'companies.html', { waitUntil: 'networkidle' })
+    // 公司卡片已由 SSR 输出，等 Vue 完成水合后再验证站内导航。
+    await page.waitForFunction(() => document.querySelector('#app')?.__vue_app__)
+    const documentBefore = await page.evaluateHandle(() => document)
+    const entry = page.locator('.career-company-card .career-action').last()
+    await entry.waitFor()
+    const totals = await page.locator('.career-stats strong').allTextContents()
+    const companies = await page.locator('.career-card-top b').allTextContents()
+    const beforePractice = requests.length
+
+    await entry.click()
+    await page.locator('.list .card').first().waitFor()
+    assert.ok(await documentBefore.evaluate(previous => previous === document), '公司入口应使用 SPA 导航')
+    const { stats, questions } = await readIndex(page, requests)
+    assert.deepEqual(totals.map(Number), [stats.companies.length, stats.roles.length, questions.length])
+    assert.deepEqual(companies, stats.companies.map(({ name, count }) => `${name} · ${count} 道题`))
+    const { name, count } = stats.companies.at(-1)
+    const url = new URL(page.url())
+    assert.equal(url.origin + url.pathname, bank)
+    assert.equal(url.searchParams.get('company'), name)
+    assert.equal(url.hash, '#filters-company')
+    assert.equal(await page.locator('#filters-company button[aria-pressed=true]').innerText(), name)
+    const filtered = questions.filter(row => row.companies.includes(name))
+    assert.equal(filtered.length, count)
+    const titles = await page.locator('.list .card strong').allTextContents()
+    assert.ok(titles.length)
+    assert.deepEqual(titles, filtered.slice(0, titles.length).map(row => row.question))
+    assert.deepEqual(requests.slice(0, beforePractice).filter(url =>
+      isIndex(url) || isAnswer(url)), [], '公司页提前请求了题库资源')
+    assert.ok(requests.slice(beforePractice).some(isIndex), '进入练习后未请求索引')
+    assert.deepEqual(requests.slice(beforePractice).filter(isAnswer), [], '进入公司题目列表时提前请求了答案资源')
+  })
+
+  await scenario('查看参考回答时才加载渲染组件和答案数据', async (page, requests) => {
+    await page.goto(bank)
+    const card = page.locator('.list .card').first()
+    await card.waitFor()
+    const { questions, contentVersion } = await readIndex(page, requests)
+    assert.equal(await card.locator('strong').textContent(), questions[0].question)
+    assert.deepEqual(requests.filter(isAnswer), [], '列表提前请求了答案资源')
+
+    await card.click()
+    const show = page.getByRole('button', { name: '查看参考回答' })
+    await show.waitFor()
+    assert.equal(await page.locator('#question-drawer-title').textContent(), questions[0].question)
+    const panel = page.locator('#question-answer-panel')
+    const renderer = Promise.withResolvers()
+    const shard = Promise.withResolvers()
+    // 同类请求共用一个放行信号，重试或重复请求不会覆盖先前的等待者。
+    await page.route(url => url.origin === origin && isAnswer(url), async route => {
+      const gate = isRenderer(new URL(route.request().url())) ? renderer : shard
+      await gate.promise
+      await route.continue()
+    })
+    const beforeShow = requests.length
+    try {
+      assert.deepEqual(requests.filter(isAnswer), [], '抽屉提前请求了答案资源')
+      const [, detailRequest] = await Promise.all([
+        page.waitForRequest(req => isRenderer(new URL(req.url()))),
+        page.waitForRequest(req => isDetails(new URL(req.url()))),
+        show.click()
+      ])
+      const finished = page.waitForEvent('requestfinished', req => req === detailRequest)
+      shard.resolve()
+      await finished
+      // 让浏览器处理已返回的分片并完成一次绘制，渲染器仍在等待。
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await page.locator('.answer-loading').getByText('正在加载答案…').waitFor()
+      assert.equal(await panel.count(), 0)
+      assert.equal(await page.locator('.practice-actions').count(), 0)
+    } finally {
+      shard.resolve()
+      renderer.resolve()
+    }
+    await panel.waitFor()
+    assert.ok((await panel.innerText()).trim())
+    const afterShow = requests.slice(beforeShow)
+    const rating = page.locator('.practice-actions button.rating-mastered')
+    await rating.click()
+    await page.locator('.practice-actions button.rating-mastered[aria-pressed=true]').waitFor()
+    assert.ok(afterShow.some(isRenderer), '未请求回答渲染组件')
+    assert.ok(afterShow.some(isDetails), '未请求答案数据')
+    const part = String(questions[0].shard).padStart(2, '0')
+    for (const url of afterShow.filter(isDetails)) {
+      assert.equal(url.pathname, `/generated/question-bank/details-${part}.json`)
+      assert.deepEqual(url.searchParams.getAll('v'), [contentVersion])
+    }
+  })
+
+  await scenario('答案脚本过期时提示刷新，保留题目并恢复视角切换', async (page, requests) => {
+    await page.goto(bank)
+    await page.locator('.list .card').first().waitFor()
+    const { questions } = await readIndex(page, requests)
+    const row = questions.find(question => question.answerViews.length > 1)
+    assert.ok(row, '需要至少一道可切换回答视角的题目')
+    const target = bank + '?question=' + encodeURIComponent(row.id)
+    const show = page.getByRole('button', { name: '查看参考回答' })
+    const panel = page.locator('#question-answer-panel')
+    await page.route(isRenderer, route => route.fulfill({ status: 404, body: 'gone' }))
+    await page.goto(target)
+    await show.waitFor()
+    assert.deepEqual(requests.filter(isAnswer), [], '深链打开时不应加载答案组件或分片')
+    await show.click()
+    const refresh = page.getByRole('button', { name: '刷新题库' })
+    await refresh.waitFor()
+    assert.match(await page.locator('.answer-error').innerText(), /组件加载失败/)
+    assert.equal(await panel.count(), 0)
+    assert.equal(await page.locator('.practice-actions').count(), 0)
+    await page.unroute(isRenderer)
+    await refresh.click()
+    await show.waitFor()
+    assert.equal(page.url(), target)
+    assert.equal(await page.locator('#question-drawer-title').innerText(), row.question)
+    await show.click()
+    await panel.waitFor()
+    const tabs = page.getByRole('tab')
+    await tabs.first().press('ArrowRight')
+    await page.locator('#question-answer-tab-' + row.answerViews[1] + '[aria-selected=true]').waitFor()
+    assert.equal(await panel.getAttribute('aria-labelledby'), 'question-answer-tab-' + row.answerViews[1])
+    assert.ok((await panel.innerText()).trim())
+    await page.locator('.practice-actions').waitFor()
+  })
+})

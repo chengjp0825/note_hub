@@ -9,7 +9,7 @@ if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
 
 const ratingLabels = RATING_LABELS
-const { ratingLoadError } = bank
+const { ratingLoadError, searching, recoveryOptions } = bank
 const shortRoleLabels: Record<string, string> = {
   hardware: '硬件',
   'embedded-linux': '嵌入式 Linux',
@@ -39,12 +39,14 @@ function nextPage() {
 <template>
   <p v-if="ratingLoadError" role="alert">{{ ratingLoadError }}</p>
   <div v-if="loading" class="empty">正在加载题库…</div>
-  <div v-else-if="items.length" class="list">
+  <div v-else-if="items.length" class="list" :aria-busy="searching">
     <button
       v-for="(item, index) in pagedItems"
       :key="item.id"
+      :id="`qb-card-${item.id}`"
       type="button"
       class="card"
+      :disabled="searching"
       :class="{ active: active?.id === item.id }"
       :aria-current="active?.id === item.id ? 'true' : undefined"
       @click="open(item, $event)"
@@ -82,11 +84,19 @@ function nextPage() {
       <span class="arrow" aria-hidden="true">→</span>
     </button>
   </div>
-  <div v-else class="empty">{{ message || '没有找到匹配题目，请调整关键词或筛选条件。' }}</div>
+  <div v-else-if="message || searching" class="empty" role="status">{{ message || '正在筛选…' }}</div>
+  <div v-else class="empty" role="status">
+    没有找到匹配题目，请调整关键词或筛选条件。
+    <div v-if="recoveryOptions.length" class="recovery">
+      <button v-for="option in recoveryOptions" :key="option.label" type="button" @click="option.clear">
+        清除{{ option.label }} · 查看 {{ option.count }} 题
+      </button>
+    </div>
+  </div>
   <nav v-if="pageCount > 1" class="pagination" aria-label="题目分页">
-    <button type="button" :disabled="page === 1" @click="prevPage">上一页</button>
+    <button type="button" :disabled="searching || page === 1" @click="prevPage">上一页</button>
     <span>第 {{ page }} / {{ pageCount }} 页</span>
-    <button type="button" :disabled="page === pageCount" @click="nextPage">下一页</button>
+    <button type="button" :disabled="searching || page === pageCount" @click="nextPage">下一页</button>
   </nav>
 </template>
 
@@ -279,6 +289,27 @@ function nextPage() {
   color: var(--vp-c-text-2);
   font-size: 0.86rem;
   text-align: center;
+}
+
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.recovery button {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--qb-accent-soft);
+  color: var(--qb-accent-strong);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.card:disabled {
+  cursor: progress;
 }
 
 .pagination {

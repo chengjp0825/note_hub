@@ -8,7 +8,7 @@ export function buildQuestionLinks(
 ): { id: string, title: string, url: string, questions: Question[] }[]
 
 export function indexQuestionLinks(links: ReturnType<typeof buildQuestionLinks>): {
-  articles: Record<string, { title: string, url: string }>
+  articles: Record<string, { title: string, url: string, questionIds: string[] }>
   questions: Record<string, { question: string, articleIds: string[] }>
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { inject } from 'vue'
-import { QUESTION_ROLE_KEYS, QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
+import { inject, ref, watch } from 'vue'
+import { QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 
 const bank = inject(QUESTION_BANK_KEY)
@@ -20,6 +20,15 @@ const {
   tagsExpanded,
   topicsExpanded,
   items,
+  choiceCounts,
+  searching,
+  reviewItems,
+  startReview,
+  ratingLoadError,
+  cluster,
+  hardwareModules,
+  clusterLabel,
+  moduleLabels,
   page,
   pageCount,
   pageSize,
@@ -38,7 +47,19 @@ const {
 
 const labels = QUESTION_ROLE_LABELS
 const allRolesSelected = () => roles.value.length === 0
-const tagCount = (name: string) => bank.availableTagCounts.value.get(name)
+const tools = ref<HTMLElement | null>(null)
+// 恢复深链时只滚动选项行，避免打断页面的滚动位置恢复。
+watch([roles, topic, company, activeTagLabel, topicsExpanded, tagsExpanded, bank.loading], () => {
+  for (const row of tools.value?.querySelectorAll<HTMLElement>('.filter-group > div') ?? []) {
+    if (row.scrollWidth <= row.clientWidth) continue
+    const selected = row.querySelector<HTMLElement>('button[aria-pressed="true"]')
+    if (!selected) continue
+    const bounds = row.getBoundingClientRect()
+    const button = selected.getBoundingClientRect()
+    if (button.left < bounds.left) row.scrollLeft += button.left - bounds.left
+    else if (button.right > bounds.right) row.scrollLeft += button.right - bounds.right
+  }
+}, { flush: 'post' })
 const onQueryInput = (event: Event) => {
   query.value = (event.target as HTMLInputElement).value
 }
@@ -62,7 +83,7 @@ const toggleTagsExpanded = () => {
 </script>
 
 <template>
-  <div class="tools">
+  <div ref="tools" class="tools">
     <input
       :value="query"
       aria-label="搜索题目、公司、岗位或技术标签"
@@ -71,7 +92,7 @@ const toggleTagsExpanded = () => {
     >
     <div id="filters-role" class="filter-group" role="group" aria-label="岗位筛选，多个岗位满足任意一个即可">
       <b>岗位</b>
-      <div>
+      <div :class="{ expanded: roles.length > 1 }">
         <button type="button" :aria-pressed="allRolesSelected()" :class="{ on: allRolesSelected() }" @click="selectAllRoles">全部</button>
         <button
           v-for="(name, key) in labels"
@@ -93,9 +114,10 @@ const toggleTagsExpanded = () => {
           :key="name"
           type="button"
           :aria-pressed="topic === name"
+          :disabled="topic !== name && (searching || !choiceCounts.topics.has(name))"
           :class="{ on: topic === name }"
           @click="toggleTopic(name)"
-        >{{ name }}</button>
+        >{{ name }} <small>{{ choiceCounts.topics.get(name) ?? 0 }}</small></button>
         <button
           v-if="remainingTopicCount > 0"
           class="topic-more tag-more"
@@ -117,23 +139,28 @@ const toggleTagsExpanded = () => {
           :key="name"
           type="button"
           :aria-pressed="company === name"
+          :disabled="company !== name && (searching || !choiceCounts.companies.has(name))"
+          :title="`${name} · ${choiceCounts.companies.get(name) ?? 0} 题`"
           :class="{ on: company === name }"
           @click="toggleCompany(name)"
-        >{{ name }}</button>
+        >{{ name }}<small v-if="roles.length || topic || activeTagLabel || query || cluster || hardwareModules.length">{{
+          choiceCounts.companies.get(name) ?? 0
+        }}</small></button>
       </div>
     </div>
     <div id="filters-tag" class="filter-group" role="group" aria-label="技术标签筛选">
       <b>技术标签</b>
-      <div>
+      <div :class="{ expanded: tagsExpanded }">
         <button type="button" :aria-pressed="!activeTagLabel" :class="{ on: !activeTagLabel }" @click="selectAllTag">全部</button>
         <button
           v-for="name in visibleTags"
           :key="name"
           type="button"
           :aria-pressed="activeTagLabel === name"
+          :disabled="activeTagLabel !== name && (searching || !choiceCounts.tags.has(name))"
           :class="{ on: activeTagLabel === name }"
           @click="toggleTag(name)"
-        >{{ name }} <small>{{ tagCount(name) }}</small></button>
+        >{{ name }} <small>{{ choiceCounts.tags.get(name) ?? 0 }}</small></button>
         <button
           v-if="remainingTagCount > 0"
           class="tag-more"
@@ -147,9 +174,24 @@ const toggleTagsExpanded = () => {
       </div>
     </div>
   </div>
-  <div class="count" aria-live="polite">
+  <div v-if="cluster || hardwareModules.length" class="scope">
+    <button v-if="cluster" type="button" :aria-label="'清除题组 ' + clusterLabel" @click="cluster = null">题组 · {{ clusterLabel }} ×</button>
+    <button v-if="hardwareModules.length" type="button" :aria-label="'清除模块 ' + moduleLabels.join('、')" @click="hardwareModules = []">
+      模块 · {{ moduleLabels.join('、') }} ×
+    </button>
+  </div>
+  <div class="count" aria-live="polite" :aria-busy="searching">
     <b>共 {{ items.length }} 题 · 第 {{ page }} / {{ pageCount }} 页</b>
-    <button v-if="items.length" type="button" class="random" @click="openRandom">随机练习</button>
+    <button v-if="items.length" id="qb-random" type="button" class="random" :disabled="searching" @click="openRandom">随机练习</button>
+    <button
+      v-if="reviewItems.length && !ratingLoadError"
+      id="qb-review"
+      type="button"
+      class="review"
+      :disabled="searching"
+      title="按当前筛选范围，先复习「需要复习」，再复习「还模糊」"
+      @click="startReview(reviewItems, $event)"
+    >复习薄弱题 {{ reviewItems.length }}</button>
     <label class="page-size" for="question-page-size">
       每页
       <input
@@ -253,7 +295,13 @@ const toggleTagsExpanded = () => {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.tools button:hover {
+.tools button:disabled,
+.count button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tools button:not(:disabled, .on):hover {
   background: color-mix(in srgb, var(--vp-c-text-1) 6%, transparent);
   color: var(--vp-c-text-1);
 }
@@ -270,24 +318,15 @@ const toggleTagsExpanded = () => {
   font-weight: 600;
 }
 
-#filters-topic > div {
-  flex-wrap: nowrap !important;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
-#filters-topic > div.expanded {
-  flex-wrap: wrap !important;
-  overflow-x: visible;
-  overflow-y: visible;
-  scrollbar-width: auto;
-}
-
 #filters-topic > div > button,
 #filters-tag > div > button {
   flex: 0 0 auto;
+}
+
+@media (min-width: 641px) {
+  #filters-topic > div > button {
+    padding-inline: 4px;
+  }
 }
 
 #filters-tag > div {
@@ -315,6 +354,7 @@ const toggleTagsExpanded = () => {
 
 .count {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -332,6 +372,29 @@ const toggleTagsExpanded = () => {
 .count button {
   padding: 4px 10px;
   font-size: 0.76rem;
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -8px 0 12px;
+}
+
+.scope button,
+.count .review {
+  padding: 4px 10px;
+  border: 1px solid var(--qb-border);
+  border-radius: 99px;
+  font-size: 0.76rem;
+  color: var(--qb-accent-strong);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.scope button:hover,
+.count .review:hover {
+  background: var(--qb-accent-tint);
 }
 
 .count .random {
@@ -400,20 +463,22 @@ const toggleTagsExpanded = () => {
 
 @media (max-width: 640px) {
   .tools {
-    gap: 10px;
-    padding: 0 0 18px;
+    gap: 6px;
+    padding: 0 0 14px;
   }
 
   .filter-group {
-    display: block !important;
+    display: grid !important;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 4px;
   }
 
   .filter-group > b {
-    display: block;
-    padding: 0 0 3px;
+    padding: 5px 0 0;
   }
 
   .filter-group > div {
+    display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
@@ -426,13 +491,13 @@ const toggleTagsExpanded = () => {
     display: none;
   }
 
-  #filters-topic > div.expanded {
-    flex-wrap: wrap !important;
-    overflow-x: visible;
+  .filter-group > div.expanded {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 
   .filter-help {
-    margin-left: 0;
+    margin-left: 56px;
   }
 
   .count {

@@ -1,13 +1,15 @@
 import { onBeforeUnmount, shallowRef, type Ref } from 'vue'
 import {
   QUESTION_ROLE_LABELS,
-  filterQuestions,
+  searchQuestionIndex,
   type QuestionBankFilters,
   type QuestionIndexItem
 } from '../lib/question-bank-client'
 
 export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFilters: () => QuestionBankFilters) {
   const ids = shallowRef<string[]>([])
+  const choiceCounts = shallowRef(searchQuestionIndex([], {}).counts)
+  const searching = shallowRef(false)
   let lastQuery: string | null = null
   let worker: Worker | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -15,7 +17,9 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
   let pending = false
   let disposed = false
 
-  function applyResults(next: string[]) {
+  function applyResults({ ids: next, counts }: ReturnType<typeof searchQuestionIndex>) {
+    choiceCounts.value = counts
+    searching.value = false
     // 恢复历史时主线程先给出结果，排序不变就不再触发列表更新。
     const current = ids.value
     if (current.length !== next.length || next.some((id, i) => id !== current[i])) ids.value = next
@@ -42,7 +46,7 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
     lastQuery = filters.query ?? null
     // 历史恢复需要立刻知道目标结果数，Worker 稍后只调整相同集合的排序。
     if (!worker || restore) {
-      applyResults(filterQuestions(questions.value, filters).map((question) => question.id))
+      applyResults(searchQuestionIndex(questions.value, filters))
       pending = false
     }
     if (!worker) return
@@ -56,6 +60,7 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
 
   function scheduleSearch() {
     if (disposed) return
+    searching.value = true
     // 输入变化时立即作废旧请求，避免防抖期间收到旧结果。
     request++
     clearTimeout(timer)
@@ -98,7 +103,7 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
         if (data.type === 'ready' && !pending && timer === undefined && lastQuery) search()
         if (data.type === 'results' && data.requestId === request) {
           pending = false
-          applyResults(data.ids)
+          applyResults(data)
         }
       }
       instance.onerror = instance.onmessageerror = (event: Event) => {
@@ -116,5 +121,5 @@ export function useQuestionSearch(questions: Ref<QuestionIndexItem[]>, currentFi
     stopWorker()
   })
 
-  return { ids, restoreSearch, scheduleSearch, startWorker }
+  return { ids, choiceCounts, searching, restoreSearch, scheduleSearch, startWorker }
 }

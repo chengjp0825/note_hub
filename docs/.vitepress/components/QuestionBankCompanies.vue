@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import questionBankIndex from '../generated/question-bank/index.json?question-bank-schema=2'
-import type { QuestionBankIndex } from '../lib/question-bank-client'
-
-const stats = (questionBankIndex as QuestionBankIndex).stats
+import { withBase } from 'vitepress'
+import { data as stats } from '../../question-companies.data.mts'
 
 const profiles: Record<string, {
   focus: string
@@ -52,18 +50,21 @@ const profiles: Record<string, {
   }
 }
 
-function profileFor(name: string) {
-  return profiles[name] || {
+function profileFor({ name, count }: typeof stats.companies[number]) {
+  if (Object.hasOwn(profiles, name)) return profiles[name]
+  return {
     focus: '工程实践 · 技术面试',
     description: '查看该公司相关题目，并结合岗位与技术标签开展练习。',
     tags: [],
     areas: [
-      { title: '题目收录', detail: `${stats.companies.find((company) => company.name === name)?.count || 0} 道相关题目` },
+      { title: '题目收录', detail: `${count} 道相关题目` },
       { title: '筛选练习', detail: '组合岗位与技术标签' },
       { title: '来源追溯', detail: '查看题目关联来源' }
     ]
   }
 }
+
+const companies = stats.companies.map(company => ({ ...company, profile: profileFor(company) }))
 </script>
 
 <template>
@@ -76,7 +77,7 @@ function profileFor(name: string) {
       </p>
       <div class="career-stats">
         <div><strong>{{ String(stats.companies.length).padStart(2, '0') }}</strong><span>收录公司</span></div>
-        <div><strong>{{ String(stats.roles.length).padStart(2, '0') }}</strong><span>岗位视角</span></div>
+        <div><strong>{{ String(stats.roleCount).padStart(2, '0') }}</strong><span>岗位视角</span></div>
         <div><strong>{{ stats.totalQuestions }}</strong><span>工程题目</span></div>
       </div>
     </header>
@@ -87,23 +88,23 @@ function profileFor(name: string) {
         <h2>公司方向</h2>
       </div>
       <div class="career-company-list">
-        <article v-for="(company, index) in stats.companies" :key="company.name" class="career-company-card">
+        <article v-for="(company, index) in companies" :key="company.name" class="career-company-card">
           <div class="career-company-index">{{ String(index + 1).padStart(2, '0') }}</div>
           <div class="career-company-body">
             <div class="career-card-top">
-              <span>{{ profileFor(company.name).focus }}</span>
+              <span>{{ company.profile.focus }}</span>
               <b>{{ company.name }} · {{ company.count }} 道题</b>
             </div>
-            <p>{{ profileFor(company.name).description }}</p>
+            <p>{{ company.profile.description }}</p>
             <div class="career-tags">
-              <span v-for="tag in profileFor(company.name).tags" :key="tag">{{ tag }}</span>
+              <span v-for="tag in company.profile.tags" :key="tag">{{ tag }}</span>
             </div>
             <div class="career-focus-grid">
-              <span v-for="area in profileFor(company.name).areas" :key="area.title">
+              <span v-for="area in company.profile.areas" :key="area.title">
                 <b>{{ area.title }}</b>{{ area.detail }}
               </span>
             </div>
-            <a class="career-action" :href="`/question-bank/?company=${encodeURIComponent(company.name)}#filters-company`">
+            <a class="career-action" :href="withBase(`/question-bank/?company=${encodeURIComponent(company.name)}#filters-company`)">
               进入{{ company.name }}题目 <span>→</span>
             </a>
           </div>
@@ -114,7 +115,7 @@ function profileFor(name: string) {
     <aside class="career-callout">
       <span>筛选建议</span>
       <p>先选择公司确定业务语境，再选择岗位明确回答视角，最后使用技术标签开展专项练习。</p>
-      <a href="/question-bank/">打开题库筛选器 →</a>
+      <a :href="withBase('/question-bank/')">打开题库筛选器 →</a>
     </aside>
   </div>
 </template>

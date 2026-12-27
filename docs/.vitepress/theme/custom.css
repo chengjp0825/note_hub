@@ -1,5 +1,18 @@
 /* docs/.vitepress/theme/custom.css */
 
+/* 图片首次点击时才加载缩放脚本，之前也要显示可放大的光标。 */
+:where(#app img:not(a img, button img, .medium-zoom-image)) {
+  cursor: zoom-in;
+}
+
+/* 平板横向空间有限，保留搜索文字和所有导航项，快捷键仍可使用。 */
+@media (min-width: 768px) and (max-width: 1119px) {
+  .VPNavBar .VPNavBarSearch { padding-left: 12px; }
+  #local-search .DocSearch-Button-Keys { display: none; }
+  #local-search .DocSearch-Button-Placeholder { padding-right: 0; }
+  .VPNavBar .VPNavBarMenu .VPNavBarMenuLink { padding-inline: 4px; }
+}
+
 /* =========================================
    响应式与静态表格样式 (Static Tables)
    ========================================= */

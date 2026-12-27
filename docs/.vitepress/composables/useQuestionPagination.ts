@@ -2,9 +2,9 @@ import { computed, ref, type Ref } from 'vue'
 import {
   DEFAULT_QUESTION_PAGE_SIZE,
   normalizeQuestionPage,
-  normalizeQuestionPageSize,
-  type QuestionIndexItem
-} from '../lib/question-bank-client.ts'
+  normalizeQuestionPageSize
+} from '../lib/question-bank-query.ts'
+import type { QuestionIndexItem } from '../lib/question-bank-client.ts'
 
 export function useQuestionPagination(items: Readonly<Ref<QuestionIndexItem[]>>) {
   const requestedPage = ref(1)

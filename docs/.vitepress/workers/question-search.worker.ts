@@ -1,8 +1,6 @@
 import MiniSearch from 'minisearch'
 import {
-  matchesQuestionFilters,
-  matchesSearchTerms,
-  questionSearchTerms,
+  searchQuestionIndex,
   questionSearchText,
   type QuestionBankFilters
 } from '../lib/question-bank-client.ts'
@@ -26,7 +24,7 @@ type SearchDocument = QuestionIndex & {
   modulesText: string
 }
 
-let questions: { item: QuestionIndex; text: string }[] = []
+let questions: (QuestionIndex & { searchText: string })[] = []
 let search: MiniSearch<SearchDocument> | undefined
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase()
@@ -35,7 +33,7 @@ self.onmessage = (event: MessageEvent) => {
   if (event.data.type === 'init') {
     const items = event.data.questions as QuestionIndex[]
     const roleLabels = (event.data.roleLabels || {}) as Record<string, string>
-    questions = items.map(item => ({ item, text: questionSearchText(item) }))
+    questions = items.map(item => ({ ...item, searchText: questionSearchText(item) }))
     search = new MiniSearch<SearchDocument>({
       fields: ['question', 'rolesText', 'companiesText', 'topic', 'tagsText', 'modulesText'],
       storeFields: ['id'],
@@ -54,22 +52,9 @@ self.onmessage = (event: MessageEvent) => {
 
   if (event.data.type === 'search' && search) {
     const query = normalize(event.data.query || '')
-    const roles: string[] = event.data.roles || []
-    const company: string | null = event.data.company || null
-    const topic: string | null = event.data.topic || null
-    const tag: string | null = event.data.tag || null
-    const tagSlug: string | null = event.data.tagSlug || null
-    const cluster: string | null = event.data.cluster || null
-    const hardwareModules: string[] = event.data.hardwareModules || []
-    const terms = questionSearchTerms(query)
-    const filters: QuestionBankFilters = {
-      roles, company, topic, tag, tagSlug, cluster, hardwareModules, query: query || null
-    }
-    const results = questions
-      .filter(({ item, text }) => matchesQuestionFilters(item, filters) &&
-        (!terms.length || matchesSearchTerms(text, terms)))
-      .map(({ item }) => item.id)
-    if (terms.length && results.length > 1) {
+    const filters: QuestionBankFilters = event.data
+    const { ids: results, counts } = searchQuestionIndex(questions, filters)
+    if (query && results.length > 1) {
       // 在完整索引上评分，保持原有相关性和未命中项的相对顺序。
       const matches = search.search(query, { prefix: true, fuzzy: 0.15 })
       const rank = new Map(matches.map((result, index) => [result.id, index]))
@@ -82,6 +67,6 @@ self.onmessage = (event: MessageEvent) => {
         return aRank - bRank
       })
     }
-    self.postMessage({ type: 'results', requestId: event.data.requestId, ids: results })
+    self.postMessage({ type: 'results', requestId: event.data.requestId, ids: results, counts })
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { provide } from 'vue'
+import { data } from '../../question-links.data.mts'
 import { QUESTION_BANK_KEY, useQuestionBank } from '../composables/useQuestionBank'
 import QuestionBankContext from './QuestionBankContext.vue'
 import QuestionBankDrawer from './QuestionBankDrawer.vue'
@@ -7,7 +8,7 @@ import QuestionBankFilters from './QuestionBankFilters.vue'
 import QuestionBankList from './QuestionBankList.vue'
 import './question-bank-drawer.css'
 
-const bank = useQuestionBank()
+const bank = useQuestionBank(data.articles)
 provide(QUESTION_BANK_KEY, bank)
 </script>
 

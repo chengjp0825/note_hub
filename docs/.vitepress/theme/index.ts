@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 // docs/.vitepress/theme/index.ts
 import DefaultTheme from 'vitepress/theme'
-import type { Theme } from 'vitepress'
+import { withBase, type Theme } from 'vitepress'
+import type { Zoom } from 'medium-zoom'
+import { matchesQuestionSidebar, readQuestionFilters } from '../lib/question-bank-query'
 import { defineAsyncComponent } from 'vue'
 import './style.css'
 import './custom.css'
@@ -15,91 +17,72 @@ export default {
     )
 
     if (!import.meta.env.SSR) {
-      const syncQuestionBankSidebar = () => {
-        requestAnimationFrame(() => {
-          const current = new URL(window.location.href)
-          const isQuestionBank = current.pathname.replace(/\/$/, '') === '/question-bank'
-          document.body.classList.toggle('question-bank-sidebar-ready', isQuestionBank)
-
-          if (!isQuestionBank) return
-
-          const activeRoles = new Set(
-            (current.searchParams.get('role') || '')
-              .split(',')
-              .map((role) => role.trim())
-              .filter(Boolean)
-          )
-          const activeQuery = (current.searchParams.get('q') || '').trim()
-          const activeModules = current.searchParams.getAll('hardware_module').some((value) => value.trim())
-          const activeValues = {
-            topic: current.searchParams.get('topic'),
-            tag: current.searchParams.get('tag'),
-            tagSlug: current.searchParams.get('tagSlug'),
-            company: current.searchParams.get('company'),
-            cluster: current.searchParams.get('cluster')
-          }
-          const hasFilter = activeRoles.size > 0 || Boolean(activeQuery) || activeModules ||
-            Object.values(activeValues).some(Boolean)
-
-          document.querySelectorAll<HTMLElement>('.VPSidebarItem.question-bank-current')
-            .forEach((item) => item.classList.remove('question-bank-current'))
-
-          document.querySelectorAll<HTMLAnchorElement>('.VPSidebarItem .link[href]')
-            .forEach((link) => {
-              const target = new URL(link.href, window.location.origin)
-              if (target.pathname.replace(/\/$/, '') !== '/question-bank') return
-
-              const linkValues = {
-                topic: target.searchParams.get('topic'),
-                role: target.searchParams.get('role'),
-                tag: target.searchParams.get('tag'),
-                tagSlug: target.searchParams.get('tagSlug'),
-                company: target.searchParams.get('company'),
-                cluster: target.searchParams.get('cluster')
-              }
-              const isCurrent = hasFilter
-                ? Boolean(
-                    (linkValues.role && activeRoles.has(linkValues.role)) ||
-                    (linkValues.topic && linkValues.topic === activeValues.topic) ||
-                    (linkValues.company && linkValues.company === activeValues.company) ||
-                    (linkValues.tag && linkValues.tag === activeValues.tag) ||
-                    (linkValues.tagSlug && linkValues.tagSlug === activeValues.tagSlug) ||
-                    (linkValues.cluster && linkValues.cluster === activeValues.cluster)
-                  )
-                : !linkValues.role && !linkValues.topic && !linkValues.company &&
-                  !linkValues.tag && !linkValues.tagSlug && !linkValues.cluster
-
-              if (isCurrent) {
-                const item = link.closest<HTMLElement>('.VPSidebarItem')
-                item?.classList.add('question-bank-current')
-                item?.parentElement
-                  ?.closest<HTMLElement>('.VPSidebarItem.collapsible')
-                  ?.classList.remove('collapsed')
-              }
-            })
+      let sidebarFrame: number | undefined
+      const syncSidebar = () => {
+        if (sidebarFrame !== undefined) return
+        sidebarFrame = requestAnimationFrame(() => {
+          sidebarFrame = undefined
+          syncQuestionBankSidebar()
         })
       }
 
-      const syncQuestionBankSidebarFromFilter = () => syncQuestionBankSidebar()
-      let syncZoom = () => {}
+      let zoom: Zoom | undefined
+      let zoomRequest = 0
+      // medium-zoom 在 document 上处理已绑定图片，首次点击在冒泡到 window 后接管。
+      window.addEventListener('click', async (event) => {
+        const request = ++zoomRequest
+        const image = event.target
+        if (event.defaultPrevented || !(image instanceof HTMLImageElement) ||
+          !image.matches('#app img:not(a img, button img, .medium-zoom-image)')) return
+        try {
+          const { default: createZoom } = await import('medium-zoom')
+          if (request !== zoomRequest || !image.isConnected) return
+          if (!zoom) {
+            const instance = createZoom({ margin: 24, background: 'rgba(0,0,0,0.85)' })
+            // 打开动画期间 detach 会解除绑定，但库暂时拒绝关闭。切页后补关悬空的遮罩。
+            instance.on('opened', () => {
+              if (!instance.getImages().includes(instance.getZoomedImage())) void instance.close()
+            })
+            zoom = instance
+          }
+          await zoom.attach(image).open({ target: image })
+        } catch (error) {
+          console.error('图片放大失败，请刷新页面重试。', error)
+        }
+      })
 
       const previousAfterRouteChanged = router.onAfterRouteChanged
       router.onAfterRouteChanged = async (to) => {
         await previousAfterRouteChanged?.(to)
-        syncQuestionBankSidebar()
-        syncZoom()
+        // 侧栏跨岗位时 VitePress 会复用同一个题库页面，pushState 不触发 popstate。
+        window.dispatchEvent(new Event('question-bank-route-change'))
+        syncSidebar()
+        zoomRequest++
+        zoom?.detach()
       }
-      window.addEventListener('question-bank-filter-change', syncQuestionBankSidebarFromFilter)
-      window.addEventListener('popstate', syncQuestionBankSidebarFromFilter)
-      syncQuestionBankSidebar()
-
-      import('medium-zoom').then((mediumZoom) => {
-        const zoom = mediumZoom.default('img', {
-          margin: 24,
-          background: 'rgba(0,0,0,0.85)'
-        })
-        syncZoom = () => requestAnimationFrame(() => zoom.attach('img'))
-      })
+      window.addEventListener('question-bank-filter-change', syncSidebar)
+      window.addEventListener('popstate', syncSidebar)
+      syncSidebar()
     }
   }
 } satisfies Theme
+
+function syncQuestionBankSidebar() {
+  const path = withBase('/question-bank/').replace(/\/$/, '')
+  const current = new URL(window.location.href)
+  const inBank = current.pathname.replace(/\/$/, '') === path
+  document.body.classList.toggle('question-bank-sidebar-ready', inBank)
+  document.querySelectorAll('.VPSidebarItem.question-bank-current')
+    .forEach(item => item.classList.remove('question-bank-current'))
+  if (!inBank) return
+
+  const active = readQuestionFilters(current.searchParams)
+  document.querySelectorAll<HTMLAnchorElement>('.VPSidebarItem .link[href]').forEach(link => {
+    const target = new URL(link.href)
+    if (target.origin !== current.origin || target.pathname.replace(/\/$/, '') !== path) return
+    if (!matchesQuestionSidebar(active, readQuestionFilters(target.searchParams))) return
+    const item = link.closest('.VPSidebarItem')
+    item?.classList.add('question-bank-current')
+    item?.parentElement?.closest('.VPSidebarItem.collapsible')?.classList.remove('collapsed')
+  })
+}

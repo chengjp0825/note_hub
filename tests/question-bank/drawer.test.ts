@@ -3,7 +3,7 @@ import test, { after, type TestContext } from 'node:test'
 import { createServer } from 'vite'
 import { createRenderer, nextTick, ref } from 'vue'
 
-// 仅替换数据入口，直接挂载实际 composable，测试无需生成题库或启动浏览器。
+// 替换网络数据和 Vue 模板，直接挂载实际 composable。
 const server = await createServer({
   configFile: false,
   server: { middlewareMode: true, watch: null, ws: false },
@@ -12,6 +12,7 @@ const server = await createServer({
     name: 'test-question-index',
     load(id) {
       if (id.endsWith('/question-bank-data.ts')) return 'export const questionBankClient = {}'
+      if (id.endsWith('/QuestionAnswer.vue')) return 'export default { name: "QuestionAnswer" }'
     }
   }]
 })
@@ -74,12 +75,14 @@ test('A → B → A 时旧成功和旧失败均不能结束新请求或写入答
   assert.equal(drawer.activeAnswer.value, '')
   assert.equal(drawer.answerLoading.value, true)
   assert.equal(drawer.answerError.value, '')
-  assert.equal(drawer.answerOutdated.value, false)
+  assert.equal(drawer.answerNeedsRefresh.value, false)
+  assert.equal(drawer.answerRenderer.value, undefined)
   pending[2].resolve(answer('新'))
   await latest
   drawer.applyQuestionFromUrl(a)
   assert.equal(drawer.answerLoading.value, false)
   assert.equal(drawer.activeAnswer.value, '新')
+  assert.equal(drawer.answerRenderer.value.name, 'QuestionAnswer')
   assert.deepEqual(drawer.activeAnswerPoints.value, ['新'])
 })
 
@@ -92,6 +95,7 @@ test('卸载后忽略迟到的答案和 finally 写入', async t => {
   pending[0].resolve(answer('迟到'))
   await loading
   assert.equal(drawer.activeAnswer.value, '')
+  assert.equal(drawer.answerRenderer.value, undefined)
   assert.equal(drawer.answerLoading.value, before)
 })
 
@@ -138,4 +142,35 @@ test('角色优先、键盘切换、随机换题及历史返回后的焦点恢�
   await nextTick()
   assert.deepEqual(writes.mock.calls.map(call => call.arguments), [['a', 'push'], ['b', 'replace']])
   assert.deepEqual(focus.mock.calls[0].arguments, [{ preventScroll: true }])
+})
+
+test('练习只在指定范围切换，到边界停止，关闭后回到原来的循环顺序', t => {
+  const { drawer, items, writes } = mount(t)
+  drawer.startReview([b, a])
+  items.value = [a, outside, b]
+  assert.equal(drawer.active.value.id, 'b')
+  assert.equal(drawer.canGoPrev.value, false)
+  drawer.openPrev()
+  assert.equal(writes.mock.callCount(), 1)
+  drawer.openNext()
+  assert.equal(drawer.active.value.id, 'a')
+  assert.equal(drawer.canGoNext.value, false)
+  drawer.openNext()
+  assert.equal(writes.mock.callCount(), 2)
+  drawer.close()
+  drawer.open(b)
+  drawer.openNext()
+  assert.equal(drawer.active.value.id, 'a')
+  drawer.applyQuestionFromUrl(a, { kind: 'article', title: '文章', items: [a] })
+  assert.equal(drawer.canGoPrev.value, false)
+  assert.equal(drawer.canGoNext.value, false)
+})
+
+test('历史记录在同题换岗时更新默认视角', t => {
+  const { drawer, roles } = mount(t)
+  roles.value = ['hardware']
+  drawer.applyQuestionFromUrl(a)
+  roles.value = ['embedded-mcu']
+  drawer.applyQuestionFromUrl(a)
+  assert.equal(drawer.view.value, 'embedded-mcu')
 })

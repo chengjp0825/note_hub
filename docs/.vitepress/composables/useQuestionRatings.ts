@@ -20,6 +20,8 @@ export function useQuestionRatings(
   const saves = shallowReactive(new Map<string, symbol | 'failed'>())
   const currentSave = computed(() => active.value && saves.get(active.value.id))
   const ratingSaving = computed(() => typeof currentSave.value === 'symbol')
+  // 返回文章是整页导航，切到下一题后也要等待之前排队的评分写完。
+  const pendingRatings = computed(() => [...saves.values()].some(save => typeof save === 'symbol'))
   const ratingError = computed(() => currentSave.value === 'failed'
     ? '本次评分未保存，请检查浏览器存储后重试。'
     : '')
@@ -105,5 +107,5 @@ export function useQuestionRatings(
     window.removeEventListener('pageshow', onPageShow)
   })
 
-  return { ratings, ratingError, ratingSaving, singleTabOnly, ratingLoadError, loadRatings, rate }
+  return { ratings, ratingError, ratingSaving, pendingRatings, singleTabOnly, ratingLoadError, loadRatings, rate }
 }

@@ -1,0 +1,291 @@
+import assert from 'node:assert/strict'
+import { withQuestionBankBrowser } from './browser-fixture.mjs'
+
+const storageKey = 'question-bank-ratings'
+const groups = [
+  ['hardware', 'power-rail-validation', '硬件工程师', 6],
+  ['fpga', 'high-speed-interface', 'FPGA 工程师', 2],
+  ['embedded-mcu', 'freertos-mechanism', '嵌入式 MCU', 3],
+  ['embedded-linux', 'ethernet-debug', '嵌入式 Linux', 3]
+]
+
+await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })
+  context.setDefaultTimeout(7500)
+  const origin = new URL(bank).origin
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort())
+  context.on('page', p => p.on('pageerror', e => errors.push(e)))
+  const page = await context.newPage()
+  const drawer = page.locator('#question-drawer-title')
+  const header = page.locator('.drawer-bar p')
+  const review = page.locator('.count .review')
+  const show = page.getByRole('button', { name: '查看参考回答' })
+  const btn = name => page.getByRole('button', { name, exact: true }).first()
+  const settled = async count => {
+    await page.locator('.count[aria-busy=false] b').filter({ hasText: '共 ' + count + ' 题' }).waitFor()
+  }
+  const goto = async params => {
+    await page.goto(bank + '?' + new URLSearchParams(params))
+    await page.locator('.list, .empty[role=status]').first().waitFor()
+  }
+  const checkTitle = async row => {
+    await drawer.waitFor()
+    assert.equal(await drawer.innerText(), row.question)
+    assert.equal(new URL(page.url()).searchParams.get('question'), row.id)
+  }
+  const checkLayout = async () => {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  try {
+    await goto({ role: 'fpga' })
+    const questions = await page.evaluate(async () => {
+      const chunk = performance.getEntriesByType('resource').find(e => /\/assets\/chunks\/index\.[^/]+\.js$/.test(e.name))
+      return (await import(chunk.name)).default.questions
+    })
+    const fpga = questions.filter(q => q.roles.includes('fpga'))
+    const linux = questions.filter(q => q.roles.includes('embedded-linux'))
+    const topic = name => page.locator('#filters-topic button').filter({ hasText: name })
+    await settled(fpga.length)
+    for (const name of ['高速接口与 FPGA', '电源与硬件设计', '通信与网络']) {
+      const n = fpga.filter(q => q.topic === name).length
+      assert.equal(await topic(name).locator('small').innerText(), String(n))
+      assert.equal(await topic(name).isDisabled(), n === 0)
+    }
+    await checkLayout()
+    await page.setViewportSize({ width: 1340, height: 760 })
+    await page.goto(bank + 'roles.html')
+    await page.waitForFunction(() => document.querySelector('#app')?.__vue_app__)
+    const sidebar = role => page.locator(`.VPSidebar a[href*="?role=${role}#"]`).first()
+    await page.evaluate(() => { window.roleNavigation = true })
+    await sidebar('fpga').click()
+    await settled(fpga.length)
+    await sidebar('embedded-linux').click()
+    await page.waitForURL('**/?role=embedded-linux#filters-role')
+    await settled(linux.length)
+    assert.ok(await page.evaluate(() => window.roleNavigation))
+    assert.deepEqual(await page.locator('.list .card strong').allInnerTexts(), linux.slice(0, 12).map(q => q.question))
+    await page.goBack()
+    await settled(fpga.length)
+    await page.goForward()
+    await settled(linux.length)
+    console.log('PASS 岗位介绍经侧栏连续换岗及前进后退')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await goto({ role: 'hardware' })
+    const fpgaButton = page.locator('#filters-role button').filter({ hasText: 'FPGA 工程师' })
+    await fpgaButton.click()
+    await settled(questions.filter(q => q.roles.some(r => ['hardware', 'fpga'].includes(r))).length)
+    await fpgaButton.hover()
+    assert.ok(await page.locator('#filters-role > div').evaluate(async el => {
+      await Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished))
+      const row = el.getBoundingClientRect()
+      const selected = el.querySelectorAll('button[aria-pressed=true]')
+      // 点击后的悬停样式也不能盖住最后选中的岗位。
+      return selected.length === 2 &&
+        new Set([...selected].map(button => getComputedStyle(button).color)).size === 1 &&
+        [...selected].every(button => {
+          const bounds = button.getBoundingClientRect()
+          return bounds.left >= row.left - 1 && bounds.right <= row.right + 1
+        })
+    }))
+    for (const selector of ['#filters-topic', '#filters-tag']) {
+      const row = page.locator(selector + ' > div')
+      const more = row.locator('.tag-more')
+      await more.click()
+      assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+      await more.click()
+    }
+    await checkLayout()
+    await goto({ role: 'fpga', topic: '通信与网络', source: '保留', pageSize: '5' })
+    await settled(0)
+    assert.ok(await topic('通信与网络').isEnabled())
+    await btn('清除专题 · 查看 ' + fpga.length + ' 题').click()
+    await settled(fpga.length)
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), { role: 'fpga', source: '保留', pageSize: '5' })
+    await goto({ role: 'embedded-linux', company: '全志科技', topic: '测试与系统工程' })
+    await settled(0)
+    const byCompany = linux.filter(q => q.companies.includes('全志科技'))
+    const byTopic = linux.filter(q => q.topic === '测试与系统工程')
+    await btn('清除公司 · 查看 ' + byTopic.length + ' 题').waitFor()
+    await btn('清除专题 · 查看 ' + byCompany.length + ' 题').click()
+    await settled(byCompany.length)
+    await goto({ role: 'fpga', company: '全志科技', topic: 'MCU 与嵌入式软件' })
+    await settled(0)
+    await btn('清除其他条件 · 查看 ' + fpga.length + ' 题').click()
+    await settled(fpga.length)
+    console.log('PASS 岗位与专题交集、零题选项、单条件及多条件恢复')
+
+    const covered = new Set()
+    for (const [role, cluster, label, minCount] of groups) {
+      const rows = questions.filter(q => q.roles.includes(role) && q.cluster === cluster)
+      assert.ok(rows.length >= minCount)
+      await goto({ role, cluster })
+      await settled(rows.length)
+      await page.locator('.list .card').first().click()
+      for (const row of rows) {
+        await checkTitle(row)
+        covered.add(row.id)
+        await show.click()
+        assert.equal(await page.getByRole('tab', { selected: true }).innerText(), label)
+        await checkLayout()
+        await page.locator('.drawer-body').evaluate(el => { el.scrollTop = el.scrollHeight })
+        await page.locator('.practice-actions .next').click()
+        await page.waitForFunction(() => document.querySelector('.drawer-body').scrollTop === 0)
+      }
+      await checkTitle(rows[0])
+      await page.keyboard.press('Escape')
+      await drawer.waitFor({ state: 'hidden' })
+    }
+    assert.ok(covered.size >= 14)
+    console.log('PASS 四组 ' + covered.size + ' 题按岗位展示回答、普通循环与切题归顶')
+
+    // 同一道题属于多个岗位时，每个岗位都要能直接进入相应的回答视角。
+    const allIds = new Set()
+    let views = 0
+    for (const [role, , label] of groups) {
+      const rows = questions.filter(q => q.roles.includes(role))
+      await goto({ role })
+      await settled(rows.length)
+      await page.locator('.list .card').first().click()
+      for (const row of rows) {
+        await checkTitle(row)
+        await show.click()
+        const tab = page.getByRole('tab', { selected: true })
+        assert.equal(await tab.innerText(), label, row.id)
+        assert.equal(await tab.getAttribute('id'), 'question-answer-tab-' + role)
+        allIds.add(row.id)
+        views++
+        await page.keyboard.press('ArrowRight')
+      }
+      await checkTitle(rows[0])
+    }
+    assert.equal(allIds.size, questions.length)
+    assert.equal(views, questions.reduce((sum, row) => sum + row.answerViews.length, 0))
+    console.log('PASS 全库 ' + allIds.size + ' 题的 ' + views + ' 个默认岗位视角及跨页循环')
+
+    // 两个页面共享隔离的评分存储。本轮队列跨分页，改评和另一页清空均不跳题。
+    const other = await context.newPage()
+    await other.goto(bank)
+    await other.locator('.list .card').first().waitFor()
+    const queue = [fpga[5], fpga.at(-1), fpga[0]]
+    const ratings = { [queue[0].id]: 'review', [queue[1].id]: 'review', [queue[2].id]: 'uncertain',
+      [fpga[2].id]: 'mastered', [questions.find(q => !q.roles.includes('fpga')).id]: 'review' }
+    await other.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [storageKey, ratings])
+    const params = { role: 'fpga', page: '2', pageSize: '5', source: 'practice' }
+    await goto(params)
+    await settled(fpga.length)
+    await review.filter({ hasText: '复习薄弱题 3' }).waitFor()
+    await checkLayout()
+    // 在同一轮事件循环里检查防抖期间的状态，不依赖 Worker 的实际响应速度。
+    assert.ok(await page.locator('.tools input').evaluate(async input => {
+      input.value = 'never-a-valid-question'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await Promise.resolve()
+      return ['.list .card', '.random', '.review'].every(selector => document.querySelector(selector)?.disabled)
+    }))
+    await settled(0)
+    await page.locator('.tools input').fill('')
+    await settled(fpga.length)
+    await page.locator('.pagination button').last().click()
+    await page.locator('.count b').filter({ hasText: '第 2 /' }).waitFor()
+    await review.click()
+    await checkTitle(queue[0])
+    assert.match(await header.innerText(), /1 \/ 3.*薄弱题复习/)
+    assert.ok(await btn('上一题').isDisabled())
+    await show.click()
+    const mastered = page.locator('.practice-actions .rating-mastered')
+    await mastered.click()
+    await page.locator('.practice-actions .rating-mastered[aria-pressed=true]').waitFor()
+    await checkTitle(queue[0])
+    await btn('下一题').click()
+    await checkTitle(queue[1])
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), { ...params, question: queue[1].id })
+    await page.goBack()
+    await drawer.waitFor({ state: 'hidden' })
+    await review.filter({ hasText: '复习薄弱题 2' }).waitFor()
+    assert.ok(await review.evaluate(el => el === document.activeElement))
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), params)
+    assert.equal(await page.locator('.list .card strong').first().innerText(), fpga[5].question)
+    await page.goForward()
+    await checkTitle(queue[1])
+    assert.match(await header.innerText(), /2 \/ 3.*薄弱题复习/)
+    await other.evaluate(() => localStorage.clear())
+    await review.waitFor({ state: 'hidden' })
+    await page.keyboard.press('ArrowRight')
+    await checkTitle(queue[2])
+    assert.ok(await btn('下一题').isDisabled())
+    await page.keyboard.press('ArrowRight')
+    await checkTitle(queue[2])
+    await show.click()
+    await btn('结束复习').click()
+    await drawer.waitFor({ state: 'hidden' })
+    assert.equal(await review.count(), 0)
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), params)
+    assert.ok(await page.locator('.count .random').evaluate(el => el === document.activeElement))
+    console.log('PASS 薄弱题分组保序、分页、改评、前进后退、跨页清空和结束复习')
+
+    await other.evaluate(key => localStorage.setItem(key, '{'), storageKey)
+    await page.getByRole('alert').filter({ hasText: '无法读取' }).waitFor()
+    assert.equal(await review.count(), 0)
+    assert.ok(await btn('随机练习').isEnabled())
+    await other.evaluate(() => localStorage.clear())
+    console.log('PASS 评分不可读时保留普通练习')
+
+    // 模拟浏览器中跨版本保留的复习记录，含已经合并的题号和已下线的题目。
+    const alias = 'allwinner-power-sequence-010'
+    const previous = questions.find(q => q.aliases.includes(alias))
+    const current = questions.find(q => q.id === 'nova-ripple-spec-016')
+    await goto({ question: current.id })
+    const reloadRound = async ids => {
+      await page.evaluate(ids => history.replaceState({
+        ...history.state, questionBankDrawer: true, questionBankReview: ids
+      }, ''), ids)
+      await page.reload()
+      await checkTitle(current)
+      assert.ok(await btn('下一题').isDisabled())
+    }
+    await reloadRound([alias, current.id])
+    assert.match(await header.innerText(), /2 \/ 2.*薄弱题复习/)
+    await page.keyboard.press('ArrowLeft')
+    await checkTitle(previous)
+    await page.keyboard.press('ArrowRight')
+    await checkTitle(current)
+    await reloadRound(['retired-id', current.id])
+    assert.match(await header.innerText(), /仅查看本题/)
+    assert.ok(await btn('上一题').isDisabled())
+    console.log('PASS 历史复习题号迁移及失效范围保护')
+
+    const question = 'xinkailai-mcu-round2-i2c-bus-recovery-005'
+    await goto({ question, practiceArticle: 'bus-i2c' })
+    await show.click()
+    const read = page.locator('.practice-actions .next')
+    await read.waitFor()
+    await page.locator('.source-section summary').focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await page.locator('.drawer-bar .x').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await page.locator('.source-section summary').evaluate(el => el === document.activeElement))
+    await other.evaluate(key => new Promise((resolve, reject) => {
+      navigator.locks.request(key, () => new Promise(release => {
+        window.releaseRatings = release
+        resolve()
+      })).catch(reject)
+    }), storageKey)
+    try {
+      await mastered.click()
+      await read.filter({ hasText: '等待评分保存' }).waitFor()
+      assert.equal(await read.getAttribute('href'), null)
+      assert.equal(await page.locator('.qb-related-reading a[href]').count(), 0)
+    } finally {
+      await other.evaluate(() => window.releaseRatings())
+    }
+    await read.filter({ hasText: '返回原文' }).click()
+    await page.waitForURL('**/protocols/hardware/i2c.html')
+    assert.equal(await page.evaluate(([key, id]) => JSON.parse(localStorage.getItem(key))[id],
+      [storageKey, question]), 'mastered')
+    console.log('PASS 单题练习的键盘焦点以及评分保存后返回原文')
+  } finally {
+    await context.close()
+  }
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 import { QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
 
@@ -16,31 +16,17 @@ const {
   topic,
   company,
   activeTagLabel,
-  ratings,
+  clusterLabel,
+  moduleLabels,
+  ratingCounts,
+  totalReviewedCount: practicedCount,
+  unpracticedCount,
+  percent,
   ratingLoadError,
   clear
 } = bank
 
 const labels = QUESTION_ROLE_LABELS
-
-const ratingCounts = computed(() => {
-  const counts = { mastered: 0, uncertain: 0, review: 0 }
-  for (const question of questions.value) {
-    const rating = ratings.value[question.id]
-    if (rating && rating in counts) counts[rating] += 1
-  }
-  return counts
-})
-
-const practicedCount = computed(() =>
-  ratingCounts.value.mastered + ratingCounts.value.uncertain + ratingCounts.value.review
-)
-
-const unpracticedCount = computed(() => Math.max(0, questions.value.length - practicedCount.value))
-
-function percent(count: number) {
-  return questions.value.length ? Math.round((count / questions.value.length) * 100) : 0
-}
 </script>
 
 <template>
@@ -71,6 +57,14 @@ function percent(count: number) {
         <div v-if="activeTagLabel" class="context-filter-group">
           <b>技术标签</b>
           <div class="context-tags"><span>#{{ activeTagLabel }}</span></div>
+        </div>
+        <div v-if="clusterLabel" class="context-filter-group">
+          <b>题组</b>
+          <div class="context-tags"><span>{{ clusterLabel }}</span></div>
+        </div>
+        <div v-if="moduleLabels.length" class="context-filter-group">
+          <b>模块 · 满足任意一个</b>
+          <div class="context-tags"><span v-for="(name, i) in moduleLabels" :key="i">{{ name }}</span></div>
         </div>
       </div>
       <p v-else class="context-empty">未设置筛选条件，当前显示全部题目。</p>

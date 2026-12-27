@@ -7,9 +7,12 @@ const { frontmatter } = useData()
 const questions = computed(() => {
   const knowledge = frontmatter.value.knowledge
   if (!Array.isArray(knowledge?.questions) || !Object.hasOwn(data.articles, knowledge.id)) return []
-  const ids: string[] = knowledge.questions
+  const ids: string[] = data.articles[knowledge.id].questionIds
   return ids.filter(id => Object.hasOwn(data.questions, id))
-    .map(id => ({ id, question: data.questions[id].question }))
+    .map(id => ({
+      id, question: data.questions[id].question,
+      href: withBase('/question-bank/?question=' + encodeURIComponent(id) + '&practiceArticle=' + encodeURIComponent(knowledge.id))
+    }))
 })
 </script>
 
@@ -17,9 +20,9 @@ const questions = computed(() => {
   <nav v-if="questions.length" class="related-questions" aria-label="关联练习">
     <strong>关联练习</strong>
     <a
-      v-for="{ id, question } in questions"
+      v-for="{ id, question, href } in questions"
       :key="id"
-      :href="withBase('/question-bank/?question=' + encodeURIComponent(id))"
+      :href="href"
     >{{ question }}</a>
   </nav>
 </template>

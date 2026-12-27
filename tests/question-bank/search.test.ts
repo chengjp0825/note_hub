@@ -3,7 +3,7 @@ import test, { after, type TestContext } from 'node:test'
 import { createServer } from 'vite'
 import { createRenderer, nextTick } from 'vue'
 
-// 仅替换索引入口，直接挂载实际 composable，测试无需生成题库或启动浏览器。
+// 替换网络数据和 Vue 模板，直接挂载实际 composable。
 const server = await createServer({
   configFile: false,
   server: { middlewareMode: true, watch: null, ws: false },
@@ -12,6 +12,7 @@ const server = await createServer({
     name: 'test-question-index',
     load(id) {
       if (id.endsWith('/question-bank-data.ts')) return 'export const questionBankClient = {}'
+      if (id.endsWith('/QuestionAnswer.vue')) return 'export default {}'
     }
   }]
 })
@@ -224,7 +225,7 @@ test('回滚导致分片消失时提示刷新，临时服务错误允许原地�
     questionBankClient.loadDetails = async () => { throw new Error(`HTTP ${status}`) }
     await bank.show()
     assert.match(bank.answerError.value, new RegExp(`HTTP ${status}`))
-    assert.equal(bank.answerOutdated.value, status === 404)
+    assert.equal(bank.answerNeedsRefresh.value, status === 404)
     assert.equal(bank.answerLoading.value, false)
   }
   assert.equal(errors.mock.callCount(), 2)

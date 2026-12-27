@@ -84,8 +84,14 @@ export default defineConfig({
       MermaidMarkdown(md, {})
     }
   },
-  transformHtml(_html, _file, { page, pageData, content, siteData }) {
+  transformHtml(html, _file, { page, pageData, content, siteData }) {
     checkQuestionPractice(page, pageData.frontmatter, content, siteData.base)
+    // VitePress 1.6 也会预加载动态导入，shouldPreload 返回 false 仍会发出预取请求。
+    // 只移除已知可选脚本的加载提示，保留入口及其静态依赖。
+    return html.replace(
+      /<link rel="(?:modulepreload|prefetch)" href="[^"]*\/chunks\/(VPLocalSearchBox|Mermaid|medium-zoom\.esm|QuestionAnswer)\.[\w-]+\.js">/g,
+      (hint, name) => name === 'QuestionAnswer' && page !== 'question-bank/index.md' ? hint : ''
+    )
   },
 
   // 大型功能必须保留为按需加载，构建警告用于防止首次加载体积回升。

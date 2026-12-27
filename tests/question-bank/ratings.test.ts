@@ -55,7 +55,7 @@ function mount(t: TestContext, supportsLocks = true) {
 }
 
 test('等待迁移时显示已有进度，迁移和评分均在获得同一把锁后重读合并', async t => {
-  const { storage, queue, ratings, loadRatings, rate, ratingSaving, active, b } = mount(t)
+  const { storage, queue, ratings, loadRatings, rate, ratingSaving, pendingRatings, active, b } = mount(t)
   storage.raw = '{"old":"review"}'
   const loading = loadRatings()
   assert.deepEqual(ratings.value, { a: 'review' })
@@ -70,9 +70,11 @@ test('等待迁移时显示已有进度，迁移和评分均在获得同一把�
   assert.equal(ratings.value.a, 'review')
   active.value = b
   assert.equal(ratingSaving.value, false)
+  assert.equal(pendingRatings.value, true)
   storage.raw = '{"a":"review","b":"mastered","future":"uncertain"}'
   queue.shift()!.resolve()
   await saving
+  assert.equal(pendingRatings.value, false)
   assert.deepEqual(ratings.value, { a: 'mastered', b: 'mastered' })
   assert.deepEqual(JSON.parse(storage.raw), { ...ratings.value, future: 'uncertain' })
 })

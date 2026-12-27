@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import MiniSearch from 'minisearch'
 import {
-  filterQuestions, QUESTION_ROLE_LABELS, type QuestionBankFilters, type QuestionIndexItem
+  filterQuestions, searchQuestionIndex, QUESTION_ROLE_LABELS, type QuestionBankFilters, type QuestionIndexItem
 } from '../../docs/.vitepress/lib/question-bank-client.ts'
 
 test('Worker 复用索引，按全字段子串筛选后仅对有词结果排名', async t => {
@@ -26,7 +26,7 @@ test('Worker 复用索引，按全字段子串筛选后仅对有词结果排名'
   function check(filters: QuestionBankFilters, ids: string[], ranked = ids) {
     assert.deepEqual(filterQuestions(questions, filters).map(item => item.id), ids)
     assert.deepEqual(send({ type: 'search', requestId: 7, ...filters }),
-      { type: 'results', requestId: 7, ids: ranked })
+      { type: 'results', requestId: 7, ids: ranked, counts: searchQuestionIndex(questions, filters).counts })
   }
   check({}, ['0', '1', '2', '3'])
   check({ query: '  \t ', cluster: 'bus' }, ['0', '2', '3'])
@@ -39,5 +39,5 @@ test('Worker 复用索引，按全字段子串筛选后仅对有词结果排名'
   check({ query: 'spi', hardwareModules: ['ADC'] }, [])
   assert.deepEqual(send({ ...init, questions: questions.slice(3) }), { type: 'ready' })
   assert.deepEqual(send({ type: 'search', requestId: 8, query: 'spi' }),
-    { type: 'results', requestId: 8, ids: [] })
+    { type: 'results', requestId: 8, ids: [], counts: searchQuestionIndex([], {}).counts })
 })

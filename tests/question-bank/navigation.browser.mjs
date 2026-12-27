@@ -14,13 +14,18 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.equal(actual.origin + actual.pathname, bank)
     assert.deepEqual([...actual.searchParams].sort(), [...new URL(link(params)).searchParams].sort())
   }
-  async function checkList(rows, params) {
+  async function checkList(rows, params, singlePage = false) {
     await drawer.waitFor({ state: 'hidden' })
     await page.waitForFunction(expected => {
       const titles = [...document.querySelectorAll('.list .card strong')].map(el => el.textContent)
       return titles.length === expected.length && expected.every((title, i) => titles[i] === title)
     }, rows.map(row => row.question))
-    assert.match(await page.locator('.pagination span').innerText(), new RegExp(`^第 ${params.page || 1} /`))
+    if (singlePage) {
+      await page.locator('.count b').getByText(`共 ${rows.length} 题 · 第 1 / 1 页`, { exact: true }).waitFor()
+      assert.equal(await page.locator('.pagination').count(), 0)
+    } else {
+      assert.match(await page.locator('.pagination span').innerText(), new RegExp(`^第 ${params.page || 1} /`))
+    }
     checkUrl(params)
   }
   async function checkDrawer(row, params) {
@@ -84,6 +89,27 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   }
   console.log('PASS 每页数量清空、越界和正常输入后与分页和地址一致')
 
+  const sample = hardware.find(item => item.companies.length && item.tagSlugs.length)
+  assert.ok(sample)
+  const combo = { role: 'hardware', company: sample.companies[0], topic: sample.topic }
+  const filtered = hardware.filter(item => item.companies.includes(combo.company) && item.topic === combo.topic)
+  // 无效标签应在恢复结果前移除，额外参数仍保留。三个侧栏入口应同时高亮。
+  await page.goto(link({ ...combo, tagSlug: 'missing-tag-for-test' }))
+  await checkList(filtered.slice(0, 12), combo, filtered.length <= 12)
+  const links = page.locator('.VPSidebarItem.question-bank-current .link[href]')
+  await links.nth(2).waitFor({ state: 'attached' })
+  const active = await links.evaluateAll(els => els.map(el => new URL(el.href).searchParams.toString()))
+  assert.deepEqual(active.sort(), Object.entries(combo).map(pair => new URLSearchParams([pair]).toString()).sort())
+  await cards.first().click()
+  await checkDrawer(filtered[0], combo)
+  await page.goBack()
+  await checkList(filtered.slice(0, 12), combo, filtered.length <= 12)
+  await page.getByRole('button', { name: '清除筛选', exact: true }).click()
+  await checkList(questions.slice(0, 12), {})
+  await page.locator('.VPSidebarItem.question-bank-current').getByText('全部题目', { exact: true }).waitFor()
+  assert.equal(await links.count(), 1)
+  console.log('PASS 组合筛选、无效标签清理、侧栏高亮、历史恢复和清空')
+
   const alias = Object.keys(aliases).find(key => questions.some(row => row.id === aliases[key] && key !== row.id))
   assert.ok(alias, '需要有效的历史题目别名')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -112,7 +138,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   const pcie = 'huarui-hardware-round2-pcie-link-debug-008'
   const ac = '/should-know/si-pi/ac-coupling.html'
   const differential = '/should-know/si-pi/differential-signaling-lvds.html'
-  async function checkArticle(path, width, ids, bus) {
+  async function checkArticle(path, width, ids, articleId, bus) {
     const article = origin + path
     const { reader, requests, practice, reading, title } = await newReader(width)
     await reader.goto(article)
@@ -125,7 +151,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       const row = questions.find(q => q.id === id)
       assert.ok(row, id)
       if (bus) assert.ok(row.question.toLowerCase().includes(bus))
-      assert.equal(href.href, bank + '?question=' + row.id)
+      assert.equal(href.href, bank + '?question=' + row.id + '&practiceArticle=' + articleId)
       assert.ok((await entry.innerText()).includes(row.question))
       if (i === 0) assert.ok(!requests.includes(indexUrl), path + ' 点击前加载了题库索引')
       await entry.click()
@@ -133,6 +159,21 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       assert.ok(requests.includes(indexUrl), path + ' 进入题目后未加载题库索引')
       assert.equal(await title.innerText(), row.question)
       assert.equal(reader.url(), href.href)
+      const prev = reader.getByRole('button', { name: '上一题', exact: true }).first()
+      const next = reader.getByRole('button', { name: '下一题', exact: true }).first()
+      assert.equal(await prev.isDisabled(), i === 0)
+      assert.equal(await next.isDisabled(), i === ids.length - 1)
+      await reader.keyboard.press(i === 0 ? 'ArrowLeft' : 'ArrowRight')
+      assert.equal(reader.url(), href.href)
+      if (ids.length > 1) {
+        const direction = i === 0 ? next : prev
+        await direction.click()
+        const other = ids[i === 0 ? 1 : i - 1]
+        assert.equal(await title.innerText(), questions.find(q => q.id === other).question)
+        assert.equal(reader.url(), bank + '?question=' + other + '&practiceArticle=' + articleId)
+        await reader.keyboard.press(i === 0 ? 'ArrowLeft' : 'ArrowRight')
+        assert.equal(reader.url(), href.href)
+      }
       const links = reading.getByRole('link')
       const targets = await links.evaluateAll(nodes => nodes.map(a => a.href))
       assert.deepEqual([...targets].sort(), id === pcie ? [origin + ac, origin + differential] : [article])
@@ -155,8 +196,8 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   await checkArticle('/protocols/hardware/spi.html', 1280, [
     'xinkailai-mcu-round2-spi-multi-slave-004',
     'xinkailai-mcu-round2-dual-mcu-spi-protocol-008'
-  ], 'spi')
-  await checkArticle('/protocols/hardware/i2c.html', 390, ['xinkailai-mcu-round2-i2c-bus-recovery-005'], 'i2c')
+  ], 'bus-spi', 'spi')
+  await checkArticle('/protocols/hardware/i2c.html', 390, ['xinkailai-mcu-round2-i2c-bus-recovery-005'], 'bus-i2c', 'i2c')
   const { reader, practice, reading, title } = await newReader(390)
   await reader.goto(bank + '?question=' + hardware[0].id)
   await title.waitFor()
@@ -181,10 +222,10 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   assert.equal(reader.url(), previous, '关闭抽屉后不应多出一条重复的列表记录')
   console.log('PASS 列表进入关联阅读后返回关闭，后退一次离开列表')
 
-  await checkArticle(ac, 1280, [pcie, 'allwinner-usb-disconnect-013'])
-  await checkArticle(differential, 390, ['allwinner-mipi-signal-005', pcie])
+  await checkArticle(ac, 1280, [pcie, 'allwinner-usb-disconnect-013'], 'si-ac-coupling')
+  await checkArticle(differential, 390, ['allwinner-mipi-signal-005', pcie], 'si-differential-signaling')
   await checkArticle('/should-know/si-pi/pre-emphasis-de-emphasis.html', 390, [
     'huarui-hardware-round2-high-speed-interfaces-014'
-  ])
+  ], 'si-emphasis')
   console.log('PASS 信号完整性三篇文章的题号、题干、PCIe 双向返回和按需加载')
 })

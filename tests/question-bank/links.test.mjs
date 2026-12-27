@@ -76,8 +76,8 @@ test('按题号反查多篇同名文章，顺序不依赖扫描顺序，公共�
   const data = indexQuestionLinks(links)
   assert.deepEqual(data, {
     articles: {
-      'bus-i2c': { title: '总线', url: i2c.url },
-      'bus-spi': { title: '总线', url }
+      'bus-i2c': { title: '总线', url: i2c.url, questionIds: ['q-a'] },
+      'bus-spi': { title: '总线', url, questionIds: ['q-b', 'q-a'] }
     },
     questions: {
       'q-a': { question: '甲', articleIds: ['bus-i2c', 'bus-spi'] },
@@ -93,7 +93,7 @@ test('原型同名的合法 ID 在生成和序列化后仍可独立读取', () =
   const links = buildQuestionLinks([{ url, frontmatter: { title: '同名', knowledge: special } }],
     [{ id: 'constructor', question: '甲' }])
   const { articles, questions } = JSON.parse(JSON.stringify(indexQuestionLinks(links)))
-  assert.deepEqual(articles.constructor, { title: '同名', url })
+  assert.deepEqual(articles.constructor, { title: '同名', url, questionIds: ['constructor'] })
   assert.deepEqual(questions.constructor, { question: '甲', articleIds: ['constructor'] })
 })
 
@@ -101,9 +101,11 @@ test('实际练习导航必须唯一，包含全部按声明顺序排列的站�
   const check = (content, base = '/') =>
     checkQuestionPractice('protocols/hardware/spi.md', spi.frontmatter, content, base)
   const group = body => `<nav class="related-questions" aria-label="关联练习" data-v-test><!--[-->${body}<!--]--></nav>`
-  const link = (id, base = '/') => `<a href="${base}question-bank/?question=${id}" data-v-test>练习</a>`
+  const link = (id, base = '/') => `<a href="${base}question-bank/?question=${id}&amp;practiceArticle=bus-spi" data-v-test>练习</a>`
   const valid = group(link('q-b') + link('q-a'))
   check(valid)
+  assert.throws(() => check(valid.replace('bus-spi', 'bus-i2c')), /knowledge.questions/)
+  assert.throws(() => check(valid.replace('&amp;practiceArticle=bus-spi', '')), /knowledge.questions/)
   check(group(link('q-b', '/notes/') + link('q-a', '/notes/')), '/notes/')
   assert.throws(() => check(valid, '/notes/'), /spi\.md.*knowledge.questions/)
   for (const body of ['', '<pre>&lt;RelatedQuestions /&gt;</pre>', `<!--${valid.replaceAll(/<!--.*?-->/g, '')}-->`,

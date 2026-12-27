@@ -53,7 +53,7 @@ export function indexQuestionLinks(links) {
   const questions = new Map()
   // 反向阅读按稳定的文章 ID 排序，改标题或移动文件不会打乱顺序。
   for (const { id, title, url, questions: refs } of links.toSorted((a, b) => a.id.localeCompare(b.id, 'en'))) {
-    articles.set(id, { title, url })
+    articles.set(id, { title, url, questionIds: refs.map(q => q.id) })
     for (const { id: questionId, question } of refs) {
       if (!questions.has(questionId)) questions.set(questionId, { question, articleIds: [] })
       questions.get(questionId).articleIds.push(id)
@@ -73,8 +73,9 @@ export function checkQuestionPractice(page, frontmatter, content, base) {
   const anchors = groups[0][1].match(/<a(?:\s[^>]*)?>/g) ?? []
   const hrefs = anchors.map(tag => tag.match(/\shref="([^"]*)"/)?.[1])
   const bank = base.replace(/\/$/, '') + '/question-bank/?question='
+  const article = '&practiceArticle=' + encodeURIComponent(frontmatter.knowledge.id)
   if (!Array.isArray(ids) || !ids.length || ids.length !== hrefs.length ||
-      ids.some((id, i) => hrefs[i] !== bank + encodeURIComponent(id))) {
+      ids.some((id, i) => hrefs[i]?.replaceAll('&amp;', '&') !== bank + encodeURIComponent(id) + article)) {
     fail(file, 'rendered practice links do not match knowledge.questions')
   }
 }
