@@ -1,4 +1,5 @@
 node_modules
+.notehub-build
 .git
 .github
 .DS_Store

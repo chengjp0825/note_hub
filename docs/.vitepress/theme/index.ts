@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // docs/.vitepress/theme/index.ts
 import DefaultTheme from 'vitepress/theme'
+import type { Theme } from 'vitepress'
 import { defineAsyncComponent } from 'vue'
 import './style.css'
 import './custom.css'
@@ -101,4 +102,4 @@ export default {
       })
     }
   }
-}
+} satisfies Theme

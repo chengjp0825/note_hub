@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, provide } from 'vue'
+import { provide } from 'vue'
 import { QUESTION_BANK_KEY, useQuestionBank } from '../composables/useQuestionBank'
 import QuestionBankContext from './QuestionBankContext.vue'
 import QuestionBankDrawer from './QuestionBankDrawer.vue'
@@ -9,14 +9,6 @@ import './question-bank-drawer.css'
 
 const bank = useQuestionBank()
 provide(QUESTION_BANK_KEY, bank)
-
-onMounted(() => {
-  document.querySelector('style[data-question-bank-layout]')?.remove()
-  const style = document.createElement('style')
-  style.dataset.questionBankLayout = 'true'
-  style.textContent = 'body:has(.bank) .content-container{max-width:none!important}.VPDoc:has(.bank){max-width:1360px!important;margin:0 auto!important;padding:8px 20px 0!important}.VPDoc:has(.bank) .container{display:block;max-width:none}.VPDoc:has(.bank) .aside{display:none}.VPDoc:has(.bank) .content{width:100%;max-width:none;padding:0!important}.VPDoc:has(.bank) .bank{max-width:none;width:100%;padding-bottom:0!important}@media(max-width:960px){body:has(.bank) .content-container{max-width:100%!important}.VPDoc:has(.bank){max-width:100%!important}}@media(max-width:640px){.VPDoc:has(.bank){padding:8px 12px 0!important}}'
-  document.head.appendChild(style)
-})
 </script>
 
 <template>

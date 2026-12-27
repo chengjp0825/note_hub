@@ -6,12 +6,16 @@
     "strict": true,
     "noEmit": true,
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
   "include": [
     "docs/**/*.ts",
     "docs/**/*.mts",
-    "docs/**/*.vue"
+    "docs/**/*.vue",
+    "docs/.vitepress/**/*.ts",
+    "docs/.vitepress/**/*.mts",
+    "docs/.vitepress/**/*.vue"
   ]
 }

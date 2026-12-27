@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
+import { computeContentVersion, requireContentVersion } from '../docs/.vitepress/lib/question-bank-version.mjs'
 import path from 'node:path'
 
 const repoRoot = process.cwd()
@@ -15,6 +17,12 @@ if (!fs.existsSync(indexFile)) throw new Error('[build-check] Missing generated 
 if (!fs.existsSync(probesFile)) throw new Error('[build-check] Missing generated interview probes')
 
 const indexPayload = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
+const contentVersion = requireContentVersion(indexPayload)
+// 构建后若只重新生成了源索引和公开分片，页面代码仍可能引用旧版本。
+const assets = path.join(distDir, 'assets')
+const bundledVersion = fs.readdirSync(assets, { recursive: true })
+  .some((file) => file.endsWith('.js') && fs.readFileSync(path.join(assets, file), 'utf8').includes(contentVersion))
+if (!bundledVersion) throw new Error('[build-check] Question bank contentVersion missing from client bundle')
 if (indexPayload.version !== 1 || indexPayload.schemaVersion !== 2 ||
   !Array.isArray(indexPayload.questions) || !indexPayload.stats ||
   indexPayload.stats.totalQuestions !== indexPayload.questions.length) {
@@ -48,13 +56,17 @@ if (/rel="modulepreload"[^>]+(?:details-|mathjax)/.test(html)) {
   throw new Error('[build-check] Question page eagerly preloads answer details or MathJax')
 }
 
-const detailFiles = fs.readdirSync(detailsDir).filter((name) => /^details-\d+\.json$/.test(name)).sort()
+const detailFiles = fs.readdirSync(detailsDir).filter((name) => /^details-\d+\.json$/.test(name))
+  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 if (detailFiles.length === 0) throw new Error('[build-check] No question detail shards were generated')
 
 const detailIds = new Set()
+const shards = []
 for (const name of detailFiles) {
   const shardNumber = Number(name.match(/^details-(\d+)\.json$/)[1])
   const payload = JSON.parse(fs.readFileSync(path.join(detailsDir, name), 'utf8'))
+  requireContentVersion(payload, contentVersion)
+  shards.push(payload)
   if (payload.version !== 1 || payload.schemaVersion !== 2 ||
     !payload.questions || typeof payload.questions !== 'object' || Array.isArray(payload.questions)) {
     throw new Error(`[build-check] Invalid question detail shard: ${name}`)
@@ -103,6 +115,9 @@ for (const name of detailFiles) {
   }
 }
 
+if (computeContentVersion(indexPayload, shards, createHash('sha256')) !== contentVersion) {
+  throw new Error('[build-check] Question bank content does not match contentVersion')
+}
 for (const id of indexById.keys()) {
   if (!detailIds.has(id)) throw new Error(`[build-check] Missing detail shard entry for question: ${id}`)
 }

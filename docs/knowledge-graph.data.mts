@@ -15,6 +15,9 @@ interface GraphData {
   edges: Array<[string, string]>
 }
 
+// VitePress 在构建时把加载器的返回值作为 data 导出。
+export declare const data: GraphData
+
 const includePrefixes = [
   '/should-know',
   '/protocols',

@@ -43,7 +43,15 @@ const onQueryInput = (event: Event) => {
   query.value = (event.target as HTMLInputElement).value
 }
 const onPageSizeInput = (event: Event) => {
-  pageSize.value = (event.target as HTMLInputElement).valueAsNumber
+  const input = event.currentTarget as HTMLInputElement
+  // 允许先清空再键入，避免编辑过程中自动填入默认值。
+  if (input.value) pageSize.value = input.valueAsNumber
+}
+const commitPageSize = (event: Event) => {
+  const input = event.currentTarget as HTMLInputElement
+  if (!input.value) pageSize.value = input.valueAsNumber
+  // 越界输入可能仍映射到原值，Vue 此时不会重新渲染输入框。
+  input.value = String(pageSize.value)
 }
 const toggleTopicsExpanded = () => {
   topicsExpanded.value = !topicsExpanded.value
@@ -153,6 +161,8 @@ const toggleTagsExpanded = () => {
         max="100"
         inputmode="numeric"
         @input="onPageSizeInput"
+        @change="commitPageSize"
+        @blur="commitPageSize"
       >
       题
     </label>

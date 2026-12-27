@@ -18,7 +18,8 @@
     "check:deadlinks": "vitepress build docs",
     "pretypecheck": "npm run build:question-bank",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test:question-bank": "node --experimental-strip-types --test tests/question-bank/client.test.ts",
+    "test:question-bank": "node --experimental-strip-types --test tests/question-bank/client.test.ts tests/question-bank/search.test.ts tests/question-bank/version.test.mjs tests/question-bank/pagination.test.ts tests/question-bank/drawer.test.ts",
+    "test:question-navigation": "node tests/question-bank/navigation.browser.mjs",
     "check": "npm run test:question-bank && npm run typecheck && npm run build && npm run check:build-output",
     "preview": "vitepress preview docs",
     "prepare": "husky"

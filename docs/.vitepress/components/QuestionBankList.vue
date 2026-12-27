@@ -10,6 +10,7 @@ if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
 
 const ratingLabels = RATING_LABELS
+const { ratingLoadError } = bank
 const shortRoleLabels: Record<string, string> = {
   hardware: '硬件',
   'embedded-linux': '嵌入式 Linux',
@@ -18,12 +19,12 @@ const shortRoleLabels: Record<string, string> = {
 }
 
 const scroll = ref<HTMLElement | null>(null)
-const virtualizer = useVirtualizer({
-  count: () => pagedItems.value.length,
+const virtualizer = useVirtualizer(computed(() => ({
+  count: pagedItems.value.length,
   getScrollElement: () => scroll.value,
   estimateSize: () => 98,
   overscan: 4
-})
+})))
 const virtualItems = computed(() => virtualizer.value.getVirtualItems())
 const safeVirtualItems = computed(() => virtualItems.value.filter((row) => row && pagedItems.value[row.index]))
 const totalSize = computed(() => virtualizer.value.getTotalSize())
@@ -59,7 +60,6 @@ function nextPage() {
 }
 
 watch(pagedItems, () => {
-  virtualizer.value.setOptions({ ...virtualizer.value.options, count: pagedItems.value.length })
   nextTick(() => {
     virtualizer.value.measure()
     measureCards()
@@ -89,6 +89,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <p v-if="ratingLoadError" role="alert">{{ ratingLoadError }}</p>
   <div v-if="loading" class="empty">正在加载题库…</div>
   <div v-else-if="items.length" ref="scroll" class="list">
     <div :style="{ height: `${totalSize}px`, position: 'relative' }">

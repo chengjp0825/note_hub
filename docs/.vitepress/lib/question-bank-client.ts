@@ -64,6 +64,7 @@ export interface QuestionIndexItem {
 export interface QuestionBankIndex {
   version: 1
   schemaVersion: 2
+  contentVersion: string
   questions: QuestionIndexItem[]
   aliases: Record<string, string>
   stats: {
@@ -108,6 +109,7 @@ export interface QuestionDetail {
 export interface QuestionDetailShard {
   version: 1
   schemaVersion: 2
+  contentVersion: string
   questions: Record<string, QuestionDetail>
 }
 
@@ -364,8 +366,31 @@ export function migrateQuestionRatings(
   aliases: Record<string, string>,
   validQuestionIds: ReadonlySet<string>
 ): Record<string, QuestionRating> {
-  const saved = storage.getItem('question-bank-ratings')
-  if (saved === null) return {}
+  return updateQuestionRatings(storage, aliases, validQuestionIds)
+}
+
+export function saveQuestionRating(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  aliases: Record<string, string>,
+  validQuestionIds: ReadonlySet<string>,
+  id: string,
+  value: QuestionRating
+): Record<string, QuestionRating> {
+  const targetId = resolveQuestionId(id, aliases)
+  if (!validQuestionIds.has(targetId) || !isQuestionRating(value)) {
+    throw new Error('Invalid question ID or rating')
+  }
+  return updateQuestionRatings(storage, aliases, validQuestionIds, { id: targetId, value })
+}
+
+function updateQuestionRatings(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  aliases: Record<string, string>,
+  validQuestionIds: ReadonlySet<string>,
+  update?: { id: string, value: QuestionRating }
+): Record<string, QuestionRating> {
+  // 每次从存储重读，避免用当前页面的旧快照覆盖其他标签页的评分。
+  const saved = storage.getItem('question-bank-ratings') ?? '{}'
 
   let parsed: unknown
   try {
@@ -373,30 +398,28 @@ export function migrateQuestionRatings(
   } catch (error) {
     throw new Error('question-bank-ratings contains invalid JSON', { cause: error })
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+  if (!isObjectRecord(parsed)) {
     throw new Error('question-bank-ratings must be an object')
   }
 
-  const ratings = { ...(parsed as Record<string, unknown>) }
-  let changed = false
-  for (const retiredId of Object.keys(ratings)) {
+  const ratings = new Map<string, QuestionRating>()
+  for (const [id, value] of Object.entries(parsed)) {
+    if (!isQuestionRating(value)) throw new Error('question-bank-ratings contains invalid rating')
+    ratings.set(id, value)
+  }
+  for (const [retiredId, value] of ratings) {
     if (!Object.hasOwn(aliases, retiredId)) continue
     const targetId = resolveQuestionId(retiredId, aliases)
     if (targetId === retiredId) continue
-    const targetHasRating = Object.hasOwn(ratings, targetId) && isQuestionRating(ratings[targetId])
-    if (!targetHasRating && isQuestionRating(ratings[retiredId])) {
-      ratings[targetId] = ratings[retiredId]
-    }
-    delete ratings[retiredId]
-    changed = true
+    if (!ratings.has(targetId)) ratings.set(targetId, value)
+    ratings.delete(retiredId)
   }
 
-  const validRatings = Object.fromEntries(
-    Object.entries(ratings).filter(([id, value]) => validQuestionIds.has(id) && isQuestionRating(value))
-  ) as Record<string, QuestionRating>
-  const serialized = JSON.stringify(validRatings)
-  if (changed || serialized !== saved) storage.setItem('question-bank-ratings', serialized)
-  return validRatings
+  if (update) ratings.set(update.id, update.value)
+  // 旧版题库只限制展示范围，写回时保留新版题目的评分。
+  const serialized = JSON.stringify(Object.fromEntries(ratings))
+  if (serialized !== saved) storage.setItem('question-bank-ratings', serialized)
+  return Object.fromEntries([...ratings].filter(([id]) => validQuestionIds.has(id)))
 }
 
 export { extractAnswerPoints }
@@ -523,7 +546,8 @@ function roleSearchTerms(roles: readonly string[]): string[] {
 }
 
 function validateIndex(value: unknown): QuestionBankIndex {
-  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2) {
+  if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
+    typeof value.contentVersion !== 'string' || !value.contentVersion.trim()) {
     throw new Error('Invalid question-bank index payload')
   }
   const questions = value.questions
@@ -548,6 +572,7 @@ function validateProbes(value: unknown): InterviewProbes {
 
 function validateDetails(value: unknown): QuestionDetailShard {
   if (!isObjectRecord(value) || value.version !== 1 || value.schemaVersion !== 2 ||
+    typeof value.contentVersion !== 'string' || !value.contentVersion.trim() ||
     !isObjectRecord(value.questions) ||
     !Object.values(value.questions).every(isQuestionDetail)) {
     throw new Error('Invalid question detail shard')

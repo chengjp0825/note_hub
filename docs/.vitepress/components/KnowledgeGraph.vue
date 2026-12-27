@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
-import { data as generatedGraph } from '../../knowledge-graph.data'
+import { data as generatedGraph } from '../../knowledge-graph.data.mts'
 
 const props = withDefaults(defineProps<{ height?: number }>(), {
   height: 620

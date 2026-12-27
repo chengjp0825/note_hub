@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
+import { computeContentVersion } from '../docs/.vitepress/lib/question-bank-version.mjs'
 import path from 'node:path'
 import { parse } from 'yaml'
 import { extractAnswerPoints } from '../docs/.vitepress/lib/question-bank-markdown.mjs'
@@ -425,19 +427,24 @@ function main() {
   fs.mkdirSync(indexOutputDir, { recursive: true })
   fs.mkdirSync(detailsOutputDir, { recursive: true })
   const aliasObject = Object.fromEntries([...aliases].sort(([a], [b]) => a.localeCompare(b)))
-  writeJson(path.join(indexOutputDir, 'index.json'), {
+  const indexPayload = {
     version: 1,
     schemaVersion: 2,
     questions: index.sort((a, b) => a.id.localeCompare(b.id)),
     aliases: aliasObject,
     stats: computeQuestionBankStats(index, taxonomy.taxonomy)
-  })
+  }
+  const contentVersion = computeContentVersion(indexPayload, shards, createHash('sha256'))
+  writeJson(path.join(indexOutputDir, 'index.json'), { ...indexPayload, contentVersion })
   writeJson(path.join(indexOutputDir, 'probes.json'), {
     version: 1,
     schemaVersion: 2,
     probes: [...probes.values()]
   })
-  shards.forEach((shard, index) => writeJson(path.join(detailsOutputDir, `details-${String(index).padStart(2, '0')}.json`), shard))
+  shards.forEach((shard, index) => {
+    const name = `details-${String(index).padStart(2, '0')}.json`
+    writeJson(path.join(detailsOutputDir, name), { ...shard, contentVersion })
+  })
   const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6
   console.log(`[question-bank] Built ${files.length} questions, ${rawCount} raw records, ${probes.size} probes into 1 index and ${shardCount} detail shards in ${elapsedMs.toFixed(1)} ms.`)
 }

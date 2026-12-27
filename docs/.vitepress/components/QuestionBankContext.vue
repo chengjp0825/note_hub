@@ -17,6 +17,7 @@ const {
   company,
   activeTagLabel,
   ratings,
+  ratingLoadError,
   clear
 } = bank
 
@@ -79,14 +80,14 @@ function percent(count: number) {
       <h2>题库概览</h2>
       <dl>
         <div><dt>题目</dt><dd>{{ questions.length }}</dd></div>
-        <div><dt>已练习</dt><dd>{{ practicedCount }}</dd></div>
+        <div><dt>已练习</dt><dd>{{ ratingLoadError ? '未知' : practicedCount }}</dd></div>
         <div><dt>岗位方向</dt><dd>{{ Object.keys(labels).length }}</dd></div>
         <div><dt>公司</dt><dd>{{ companies.length }}</dd></div>
         <div><dt>技术标签</dt><dd>{{ totalTags }}</dd></div>
       </dl>
     </section>
 
-    <section class="context-section">
+    <section v-if="!ratingLoadError" class="context-section">
       <div class="context-head">
         <h2>复习进度</h2>
         <span class="progress-pct">{{ percent(practicedCount) }}%</span>

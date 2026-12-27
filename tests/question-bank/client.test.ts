@@ -11,6 +11,7 @@ import {
   normalizeQuestionQuery,
   parseQuestionBankQuery,
   resolveQuestionId,
+  saveQuestionRating,
   serializeQuestionBankQuery,
   withQuestionDrawerState,
   type InterviewProbes,
@@ -114,6 +115,59 @@ test('migrates retired ratings without overwriting current ratings and is idempo
   const conflict = migrateQuestionRatings(storage, aliases, validIds)
   assert.equal(conflict['nova-ripple-spec-016'], 'uncertain')
   assert.equal(Object.hasOwn(conflict, 'nova-low-voltage-ripple-017'), false)
+})
+
+test('keeps newer ratings across migration and saves in an older bank', () => {
+  const storage = createMemoryStorage({})
+  const current = new Set(['A', 'B'])
+  const older = new Set(['A'])
+  assert.deepEqual(saveQuestionRating(storage, {}, current, 'B', 'review'), { B: 'review' })
+  assert.deepEqual(migrateQuestionRatings(storage, {}, older), {})
+  assert.deepEqual(saveQuestionRating(storage, {}, older, 'A', 'mastered'), { A: 'mastered' })
+  assert.deepEqual(migrateQuestionRatings(storage, {}, current), { A: 'mastered', B: 'review' })
+})
+
+test('merges successive saves from tabs that loaded the same initial ratings', () => {
+  const storage = createMemoryStorage({})
+  const ids = new Set(['A', 'B'])
+  const tab = () => {
+    assert.deepEqual(migrateQuestionRatings(storage, {}, ids), {})
+    return (id: string) => saveQuestionRating(storage, {}, ids, id, 'review')
+  }
+  const first = tab()
+  const second = tab()
+  first('A')
+  assert.deepEqual(second('B'), { A: 'review', B: 'review' })
+  assert.deepEqual(migrateQuestionRatings(storage, {}, ids), { A: 'review', B: 'review' })
+})
+
+test('preserves canonical ratings through chains and skips redundant writes', () => {
+  const storage = createMemoryStorage({
+    'question-bank-ratings': JSON.stringify({ A: 'review', B: 'review', C: 'mastered' })
+  })
+  const chain = { A: 'B', B: 'C' }
+  const ids = new Set(['C', 'D'])
+  const expected = { C: 'mastered', D: 'review' }
+  assert.deepEqual(saveQuestionRating(storage, chain, ids, 'D', 'review'), expected)
+  assert.equal(storage.getItem('question-bank-ratings'), JSON.stringify(expected))
+  storage.setItem = () => { throw new Error('quota') }
+  assert.deepEqual(migrateQuestionRatings(storage, chain, ids), expected)
+  assert.deepEqual(saveQuestionRating(storage, chain, ids, 'A', 'mastered'), expected)
+  assert.throws(() => saveQuestionRating(storage, chain, ids, 'A', 'review'), /quota/)
+})
+
+test('refuses to overwrite corrupt ratings even after a successful initial read', () => {
+  const storage = createMemoryStorage({})
+  const ids = new Set(['A'])
+  migrateQuestionRatings(storage, {}, ids)
+  for (const raw of ['{', 'null', '[]', '{"A":"mastered","B":"invalid"}']) {
+    storage.setItem('question-bank-ratings', raw)
+    assert.throws(() => migrateQuestionRatings(storage, {}, ids))
+    assert.throws(() => saveQuestionRating(storage, {}, ids, 'A', 'review'))
+    assert.equal(storage.getItem('question-bank-ratings'), raw)
+  }
+  storage.getItem = () => { throw new Error('denied') }
+  assert.throws(() => saveQuestionRating(storage, {}, ids, 'A', 'review'), /denied/)
 })
 
 test('resolveQuestionId ignores prototype keys and follows alias chains', () => {
@@ -297,6 +351,7 @@ test('caches index, probes, and detail shard requests in memory', async () => {
   const index = {
     version: 1,
     schemaVersion: 2,
+    contentVersion: 'test',
     questions: [],
     aliases: {},
     stats: {
@@ -310,7 +365,7 @@ test('caches index, probes, and detail shard requests in memory', async () => {
     }
   } as unknown as QuestionBankIndex
   const probes = { version: 1, schemaVersion: 2, probes: [] } as InterviewProbes
-  const details = { version: 1, schemaVersion: 2, questions: {} } as QuestionDetailShard
+  const details = { version: 1, schemaVersion: 2, contentVersion: 'test', questions: {} } as QuestionDetailShard
   const client = createQuestionBankClient({
     loadIndex: () => { counts.index += 1; return index },
     loadProbes: () => { counts.probes += 1; return probes },
@@ -340,6 +395,7 @@ test('rejects structurally malformed nested payloads', async () => {
     loadIndex: () => ({
       version: 1,
       schemaVersion: 2,
+      contentVersion: 'test',
       questions: [{ id: 'broken' }],
       aliases: {},
       stats: {
@@ -360,6 +416,7 @@ test('rejects structurally malformed nested payloads', async () => {
     loadDetails: () => ({
       version: 1,
       schemaVersion: 2,
+      contentVersion: 'test',
       questions: { broken: { answers: {} } }
     }) as unknown as QuestionDetailShard
   })

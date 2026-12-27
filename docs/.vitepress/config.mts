@@ -1,3 +1,4 @@
+import { defineConfig } from 'vitepress'
 import { MermaidMarkdown } from 'vitepress-plugin-mermaid'
 import { readQuestionBankStats } from './lib/question-bank-config-data.mjs'
 
@@ -43,7 +44,7 @@ const questionBankSidebar = [
   }
 ]
 
-export default {
+export default defineConfig({
   lang: 'zh-CN',
   title: 'NoteHub',
   description: '笔记与技术分享',
@@ -56,7 +57,7 @@ export default {
   markdown: {
     math: true,
     config(md) {
-      MermaidMarkdown(md)
+      MermaidMarkdown(md, {})
     }
   },
 
@@ -257,4 +258,4 @@ export default {
       ],
     },
   },
-}
+})

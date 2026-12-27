@@ -18,10 +18,12 @@ const {
   answerShown,
   answerLoading,
   answerError,
+  answerOutdated,
   view,
   views,
   activeAnswer,
   ratings,
+  ratingError,
   close,
   show,
   rate,
@@ -31,6 +33,9 @@ const {
 } = bank
 
 const labels = QUESTION_ROLE_LABELS
+function refreshBank() {
+  window.location.reload()
+}
 const panel = ref<HTMLElement | null>(null)
 let previousBodyOverflow = ''
 let scrollLocked = false
@@ -167,7 +172,8 @@ onUnmounted(() => {
               </div>
               <template v-else-if="answerError">
                 <span class="answer-error">{{ answerError }}</span>
-                <button class="primary" @click="show">重新加载答案</button>
+                <button v-if="answerOutdated" class="primary" @click="refreshBank">刷新题库</button>
+                <button v-else class="primary" @click="show">重新加载答案</button>
               </template>
               <template v-else>
                 <div class="tabs" role="tablist" aria-label="回答视角">
@@ -203,6 +209,7 @@ onUnmounted(() => {
                       @click="rate(key)"
                     >{{ name }}</button>
                   </div>
+                  <span v-if="ratingError" role="alert" class="answer-error">{{ ratingError }}</span>
                   <button class="primary next" type="button" @click="openNext">下一题</button>
                 </div>
               </template>

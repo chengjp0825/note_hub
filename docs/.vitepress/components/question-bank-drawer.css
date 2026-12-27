@@ -1,6 +1,49 @@
 /* docs/.vitepress/components/question-bank-drawer.css
    题库抽屉与题库页专属布局。颜色全部来自 VitePress 与题库语义变量，自动适配明暗主题。 */
 
+/* 页面样式随组件加载，离开题库后选择器自动失效。 */
+.VPDoc:has(.bank) {
+  max-width: 1360px !important;
+  margin: 0 auto !important;
+  padding: 8px 20px 0 !important;
+}
+
+.VPDoc:has(.bank) .content-container {
+  max-width: none !important;
+}
+
+.VPDoc:has(.bank) .container {
+  display: block;
+  max-width: none;
+}
+
+.VPDoc:has(.bank) .aside {
+  display: none;
+}
+
+.VPDoc:has(.bank) .content {
+  width: 100%;
+  max-width: none;
+  padding: 0 !important;
+}
+
+.VPDoc .bank {
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .VPDoc:has(.bank),
+  .VPDoc:has(.bank) .content-container {
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .VPDoc:has(.bank) {
+    padding: 8px 12px 0 !important;
+  }
+}
+
 .VPDoc:has(.bank) .VPDocFooter {
   width: calc(100% - 262px);
 }
