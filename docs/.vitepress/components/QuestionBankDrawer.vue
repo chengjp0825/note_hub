@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { defineAsyncComponent, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { withBase } from 'vitepress'
+import { data } from '../../question-links.data.mts'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 import {
   CLASSIFICATION_LABELS,
@@ -31,6 +33,11 @@ const {
   openPrev,
   onTabKeydown
 } = bank
+
+const relatedArticles = computed(() => {
+  const id = active.value?.id
+  return data.filter(article => article.questions.some(question => question.id === id))
+})
 
 const labels = QUESTION_ROLE_LABELS
 function refreshBank() {
@@ -214,6 +221,16 @@ onUnmounted(() => {
                 </div>
               </template>
             </section>
+            <nav v-if="relatedArticles.length" class="qb-related-reading" aria-label="关联阅读">
+              <strong>关联阅读</strong>
+              <!-- 让浏览器在当前标签页导航，避免 VitePress 保存滚动位置时覆盖抽屉历史标记。 -->
+              <a v-for="article in relatedArticles" :key="article.id" :href="withBase(article.url)" target="_self">
+                {{ article.title }}
+                <small v-if="relatedArticles.some(other => other.id !== article.id && other.title === article.title)">
+                  {{ article.url }}
+                </small>
+              </a>
+            </nav>
             <details class="source-section">
               <summary>面试来源 · {{ active.sources.length }} 条</summary>
               <p class="source-notice">来源链接缺失时标记为“待核验”，公司和轮次信息仅供检索参考。</p>

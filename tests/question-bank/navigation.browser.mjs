@@ -125,6 +125,75 @@ try {
   await checkList(second, deep)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   console.log('PASS 移动端别名规范化、直接进入后关闭和未知参数保留')
+
+  // 使用独立页面，检查阅读文章时未加载完整题库或答案分片。
+  const reader = await browser.newPage()
+  reader.setDefaultTimeout(8000)
+  reader.on('pageerror', error => errors.push(error))
+  const origin = new URL(bank).origin
+  const requests = []
+  reader.on('request', request => requests.push(request.url()))
+  await reader.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort())
+  const practice = reader.getByRole('navigation', { name: '关联练习' })
+  const reading = reader.getByRole('navigation', { name: '关联阅读' })
+  const title = reader.locator('#question-drawer-title')
+  for (const [bus, count, width] of [['spi', 2, 1280], ['i2c', 1, 390]]) {
+    const article = `${origin}/protocols/hardware/${bus}.html`
+    await reader.setViewportSize({ width, height: 844 })
+    requests.length = 0
+    await reader.goto(article)
+    await practice.waitFor()
+    assert.ok(!requests.some(url => /\/assets\/chunks\/index\.[^/]+\.js$/.test(url)))
+    assert.equal(await practice.getByRole('link').count(), count)
+    for (let i = 0; i < count; i++) {
+      const entry = practice.getByRole('link').nth(i)
+      const href = new URL(await entry.getAttribute('href'), article)
+      const row = questions.find(q => q.id === href.searchParams.get('question'))
+      assert.ok(row && row.question.toLowerCase().includes(bus))
+      assert.equal(href.href, bank + '?question=' + row.id)
+      assert.ok((await entry.innerText()).includes(row.question))
+      await entry.click()
+      await title.waitFor()
+      assert.equal(await title.innerText(), row.question)
+      assert.equal(reader.url(), href.href)
+      const back = reading.getByRole('link')
+      assert.equal(new URL(await back.getAttribute('href'), bank).href, article)
+      await back.click()
+      await practice.waitFor()
+      assert.equal(reader.url(), article)
+      assert.equal(await reader.evaluate(() => document.body.style.overflow), '')
+      await reader.goBack()
+      await title.waitFor()
+      assert.equal(await title.innerText(), row.question)
+      await reader.goBack()
+      await practice.waitFor()
+      assert.equal(reader.url(), article)
+    }
+    assert.ok(!requests.some(url => /\/generated\/question-bank\/details-/.test(url)))
+  }
+  await reader.goto(bank + '?question=' + hardware[0].id)
+  await title.waitFor()
+  assert.equal(await reading.count(), 0)
+  console.log('PASS SPI、I²C 文档与题库双向导航、历史恢复和按需加载')
+
+  // 列表打开的抽屉有独立历史记录。关联阅读返回后关闭，后退一次应离开列表。
+  const previous = reader.url()
+  const listUrl = bank + '?cluster=spi-protocol'
+  const spi = questions.find(row => row.cluster === 'spi-protocol')
+  await reader.goto(listUrl)
+  await reader.locator('.list .card').filter({ hasText: spi.question }).click()
+  await reading.getByRole('link').click()
+  await practice.waitFor()
+  await reader.goBack()
+  await title.waitFor()
+  assert.equal(await title.innerText(), spi.question)
+  await reader.keyboard.press('Escape')
+  await title.waitFor({ state: 'hidden' })
+  assert.equal(reader.url(), listUrl)
+  await reader.goBack()
+  assert.equal(reader.url(), previous, '关闭抽屉后不应多出一条重复的列表记录')
+  console.log('PASS 列表进入关联阅读后返回关闭，后退一次离开列表')
 } finally {
   try {
     await browser?.close()

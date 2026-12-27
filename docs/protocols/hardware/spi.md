@@ -1,6 +1,15 @@
 ---
 title: SPI 通信协议
+knowledge:
+  id: bus-spi
+  questions:
+    - xinkailai-mcu-round2-spi-multi-slave-004
+    - xinkailai-mcu-round2-dual-mcu-spi-protocol-008
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
 
 # SPI 总线标准
 
@@ -26,3 +35,5 @@ SPI (Serial Peripheral Interface) 是由摩托罗拉公司开发的一种全双�
 | 拓扑支持 | 支持真正多主机 | 通常是单主机，多从机菊花链或星型 |
 
 </div>
+
+<RelatedQuestions />

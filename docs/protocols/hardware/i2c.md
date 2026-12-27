@@ -1,6 +1,14 @@
 ﻿---
 title: I2C 通信协议
+knowledge:
+  id: bus-i2c
+  questions:
+    - xinkailai-mcu-round2-i2c-bus-recovery-005
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
 
 # I²C总线标准与硬件开发指南
 
@@ -253,6 +261,8 @@ $$
 	4. 若恢复失败，执行掉电冷启动并记录日志，禁止继续叠加故障。
 	该流程可验证恢复能力，同时保留明确回退路径。
 
+
+<RelatedQuestions />
 
 ## 5. I3C 与 I²C Ultra Fast-mode 架构演进
 

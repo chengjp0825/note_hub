@@ -488,6 +488,25 @@
 /* =========================================
    面试来源
    ========================================= */
+.qb-related-reading {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.qb-related-reading a {
+  color: var(--qb-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qb-related-reading a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.qb-related-reading,
 .source-section {
   margin-top: 14px;
   padding: 13px 16px;
@@ -654,6 +673,7 @@
   }
 
   .recall-section,
+  .qb-related-reading,
   .source-section {
     padding: 13px 14px;
   }

@@ -61,6 +61,22 @@ aliases: []
 
 `hardware_modules` 表示板级硬件模块；研发环节写入 `design_stages`，考官提问阶段写入 `interview_role`，考察深度写入 `depth`，递进追问链写入 `cluster`。不要把阶段、测试方式或抽象方法论误作硬件模块。
 
+### 板级通信文档关联试点
+
+[SPI 总线](../protocols/hardware/spi.md) 和 [I²C 总线](../protocols/hardware/i2c.md) 在文档 frontmatter 中维护关联。例如 SPI 文章使用以下字段。
+
+```yaml
+knowledge:
+  id: bus-spi
+  questions:
+    - xinkailai-mcu-round2-spi-multi-slave-004
+    - xinkailai-mcu-round2-dual-mcu-spi-protocol-008
+```
+
+文章 ID 使用唯一的小写短横线标识，改标题时保留。按练习顺序填写正式题 ID，合并题目时同步更新引用，历史别名仅供旧链接使用。在文章需要展示练习的位置使用 `<RelatedQuestions />`，组件引入方式参见 SPI 源文档。题库会自动生成反向的“关联阅读”，无需在题目中再写文章地址。
+
+当前仅扫描 `docs/protocols/hardware/` 直属的 Markdown 文件。完整站点构建才会校验关联。修改后运行 `npm run check`，再从文章进入题目并点击关联阅读返回，确认题干和文章都正确。
+
 ## 5. 校验与构建
 
 ```powershell
