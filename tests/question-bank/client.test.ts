@@ -408,6 +408,38 @@ test('caches index, probes, and detail shard requests in memory', async () => {
   assert.deepEqual(counts, { index: 1, probes: 1, details: 1 })
 })
 
+test('兼容旧面经索引，按题号校验原始面经、公司和编题依据', async () => {
+  const source = {
+    rawQuestion: '示例原题', classification: 'GENERAL' as const, company: '华睿科技', role: '硬件',
+    rounds: ['一面'], year: null, location: null, platform: '测试', url: null, author: '示例',
+    sourceType: '测试', transcription: '示例', questionBankIds: ['sample'], probeIds: []
+  }
+  const legacy = makeQuestion({ sources: [source] })
+  const foundation = makeQuestion({ id: 'concept', companies: [], origin: 'foundation', basis: '原理练习' })
+  const scenario = { ...foundation, id: 'lab', origin: 'scenario', basis: '模拟故障' }
+  const read = (...questions: unknown[]) => createQuestionBankClient({
+    loadIndex: () => ({
+      version: 1, schemaVersion: 2, contentVersion: 'test', questions, aliases: {},
+      stats: { totalQuestions: questions.length, companies: [], roles: [], topics: [], tags: [],
+        hardwareModules: [], clusters: [] }
+    }) as QuestionBankIndex,
+    loadProbes: () => assert.fail(), loadDetails: () => assert.fail()
+  }).loadIndex()
+  const mixed = [legacy, foundation, scenario]
+  assert.deepEqual((await read(...mixed)).questions, mixed)
+  await read({ ...legacy, origin: 'interview' })
+  for (const invalid of [
+    { ...legacy, origin: null }, { ...legacy, origin: '__proto__' }, { ...legacy, basis: '编写题' },
+    { ...legacy, companies: ['其他公司'] }, { ...legacy, sources: [] },
+    { ...legacy, sources: [{ ...source, questionBankIds: ['lab'] }] },
+    { ...legacy, sources: [{ ...source, classification: 'PROJECT' }] },
+    { ...foundation, basis: '  ' }, { ...scenario, basis: undefined },
+    { ...foundation, sources: [source] }, { ...scenario, companies: ['华睿科技'] }
+  ]) {
+    await assert.rejects(read(invalid), /Invalid question-bank index payload/)
+  }
+})
+
 test('rejects null index, probes, and detail payloads with validation errors', async () => {
   const client = createQuestionBankClient({
     loadIndex: () => null as unknown as QuestionBankIndex,

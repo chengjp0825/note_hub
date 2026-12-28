@@ -1,4 +1,5 @@
 import { extractAnswerPoints } from './question-bank-markdown.mjs'
+import { questionOriginError, type QuestionOrigin } from './question-bank-origin.mjs'
 import { resolveQuestionId, type QuestionBankFilters } from './question-bank-query.ts'
 
 export * from './question-bank-query.ts'
@@ -46,6 +47,8 @@ export interface QuestionSource {
 export interface QuestionIndexItem {
   id: string
   question: string
+  origin?: QuestionOrigin
+  basis?: string
   roles: QuestionRole[]
   companies: string[]
   topic: string
@@ -443,6 +446,7 @@ function isIndexQuestion(value: unknown): value is QuestionIndexItem {
     isStringArray(value.tagSlugs) &&
     isRoleArray(value.answerViews) &&
     Array.isArray(value.sources) && value.sources.every(isQuestionSource) &&
+    questionOriginError(value) === null &&
     isStringArray(value.hardware_modules) &&
     isStringArray(value.design_stages) &&
     typeof value.interview_role === 'string' &&

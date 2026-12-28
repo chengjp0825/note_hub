@@ -48,7 +48,10 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await page.locator('.list .card').first().waitFor()
     assert.ok(await documentBefore.evaluate(previous => previous === document), '公司入口应使用 SPA 导航')
     const { stats, questions } = await readIndex(page, requests)
-    assert.deepEqual(totals.map(Number), [stats.companies.length, stats.roles.length, questions.length])
+    const interviews = questions.filter(q => q.sources.length > 0)
+    assert.deepEqual(totals.map(Number), [
+      stats.companies.length, new Set(interviews.flatMap(q => q.roles)).size, interviews.length
+    ])
     assert.deepEqual(companies, stats.companies.map(({ name, count }) => `${name} · ${count} 道题`))
     const { name, count } = stats.companies.at(-1)
     const url = new URL(page.url())
@@ -65,6 +68,40 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       isIndex(url) || isAnswer(url)), [], '公司页提前请求了题库资源')
     assert.ok(requests.slice(beforePractice).some(isIndex), '进入练习后未请求索引')
     assert.deepEqual(requests.slice(beforePractice).filter(isAnswer), [], '进入公司题目列表时提前请求了答案资源')
+  })
+
+  await scenario('按已收录的来源类别核对列表和抽屉，查看依据无需加载答案', async (page, requests) => {
+    await page.goto(bank)
+    await page.locator('.list .card').first().waitFor()
+    const { questions } = await readIndex(page, requests)
+    const samples = new Map()
+    questions.forEach((q, index) => {
+      const origin = q.origin ?? 'interview'
+      if (!samples.has(origin)) samples.set(origin, { q, index })
+    })
+    assert.ok(samples.has('interview'))
+    for (const [origin, { q, index }] of samples) {
+      await page.goto(bank + '?pageSize=100&page=' + (Math.floor(index / 100) + 1))
+      const card = page.locator('#qb-card-' + q.id)
+      await card.waitFor()
+      const fields = await card.locator('.meta-text').allTextContents()
+      await card.click()
+      const source = page.locator('.source-section')
+      const summary = source.locator('summary')
+      await summary.click()
+      if (origin === 'interview') {
+        assert.ok(fields.includes(q.companies.join('、')))
+        assert.equal(await summary.innerText(), `面试来源 · ${q.sources.length} 条`)
+        assert.equal(await source.locator('.source-card').count(), q.sources.length)
+      } else {
+        const label = { foundation: '岗位基础题', scenario: '工程场景题' }[origin]
+        assert.ok(label && fields.includes(label))
+        assert.equal(await summary.innerText(), label + ' · 编题依据')
+        assert.equal(await source.locator('.source-notice').textContent(), q.basis)
+        assert.equal(await source.locator('.source-card').count(), 0)
+      }
+    }
+    assert.deepEqual(requests.filter(isAnswer), [])
   })
 
   await scenario('查看参考回答时才加载渲染组件和答案数据', async (page, requests) => {

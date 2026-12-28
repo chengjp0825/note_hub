@@ -40,4 +40,11 @@ test('Worker 复用索引，按全字段子串筛选后仅对有词结果排名'
   assert.deepEqual(send({ ...init, questions: questions.slice(3) }), { type: 'ready' })
   assert.deepEqual(send({ type: 'search', requestId: 8, query: 'spi' }),
     { type: 'results', requestId: 8, ids: [], counts: searchQuestionIndex([], {}).counts })
+  questions.push({ ...questions[3], id: '4', question: 'UART 场景排查', companies: [],
+    sources: [], origin: 'scenario', basis: '模拟通信异常' })
+  assert.deepEqual(send(init), { type: 'ready' })
+  check({ roles: ['embedded-mcu'], topic: '总线', tagSlug: 'timing' }, ['0', '1', '2', '3', '4'])
+  check({ query: '场景排查' }, ['4'])
+  check({ company: 'Acme', query: 'UART' }, ['3'])
+  check({ company: 'Acme', query: '场景排查' }, [])
 })

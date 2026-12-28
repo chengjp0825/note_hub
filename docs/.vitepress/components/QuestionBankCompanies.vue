@@ -78,7 +78,7 @@ const companies = stats.companies.map(company => ({ ...company, profile: profile
       <div class="career-stats">
         <div><strong>{{ String(stats.companies.length).padStart(2, '0') }}</strong><span>收录公司</span></div>
         <div><strong>{{ String(stats.roleCount).padStart(2, '0') }}</strong><span>岗位视角</span></div>
-        <div><strong>{{ stats.totalQuestions }}</strong><span>工程题目</span></div>
+        <div><strong>{{ stats.totalQuestions }}</strong><span>面经题目</span></div>
       </div>
     </header>
 

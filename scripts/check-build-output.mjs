@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { computeContentVersion, requireContentVersion } from '../docs/.vitepress/lib/question-bank-version.mjs'
+import { questionOriginError } from '../docs/.vitepress/lib/question-bank-origin.mjs'
 import path from 'node:path'
 
 const repoRoot = process.cwd()
@@ -37,6 +38,8 @@ for (const question of indexPayload.questions) {
     question.shard < 0 || indexById.has(question.id)) {
     throw new Error('[build-check] Invalid or duplicate question entry in index')
   }
+  const error = questionOriginError(question)
+  if (error) throw new Error(`[build-check] ${question.id}: ${error}`)
   indexById.set(question.id, question)
 }
 

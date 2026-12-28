@@ -197,7 +197,8 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.ok(await toggle.evaluate(el => el === document.activeElement))
     console.log('PASS 多岗位与多公司标记、锚点自动展开、手动收起后返回与单项移除')
 
-    const sample = fpga[0]
+    const sample = fpga.find(q => q.companies.length === 1 && q.tags.length > 1)
+    assert.ok(sample, '需要一题带多个标签的单公司面经题来验证去重')
     await goto({ role: 'fpga', company: sample.companies[0], topic: sample.topic, tagSlug: sample.tagSlugs[0] })
     const first = page.locator('#qb-card-' + sample.id)
     assert.ok(await facets.isHidden())

@@ -8,6 +8,8 @@ topics:
       - pcb-si-pi
       - fpga-platform
       - test-measurement
+      - emc
+      - circuit-protection
   高速接口与 FPGA:
     tags:
       - fpga-platform
@@ -19,6 +21,9 @@ topics:
     tags:
       - embedded-firmware
       - timing
+      - interrupts
+      - dma
+      - rtos
   通信与网络:
     tags:
       - communications
@@ -34,6 +39,22 @@ topics:
       - debug-reliability
       - manufacturing
       - fpga-platform
+  FPGA 逻辑设计:
+    tags:
+      - rtl-design
+      - cdc
+      - timing
+      - rtl-verification
+      - fpga-platform
+  嵌入式 Linux:
+    tags:
+      - linux-driver
+      - linux-kernel
+      - linux-userspace
+      - device-tree
+      - interrupts
+      - dma
+      - debug-reliability
 tags:
   - slug: power-design
     label: 电源设计
@@ -67,6 +88,30 @@ tags:
     label: 故障定位与可靠性
   - slug: manufacturing
     label: 生产制造
+  - slug: emc
+    label: 电磁兼容
+  - slug: circuit-protection
+    label: 电路保护
+  - slug: interrupts
+    label: 中断处理
+  - slug: dma
+    label: DMA 传输
+  - slug: rtos
+    label: 实时操作系统
+  - slug: rtl-design
+    label: RTL 设计
+  - slug: cdc
+    label: 跨时钟域
+  - slug: rtl-verification
+    label: RTL 验证
+  - slug: linux-driver
+    label: Linux 设备驱动
+  - slug: linux-kernel
+    label: Linux 内核机制
+  - slug: linux-userspace
+    label: Linux 系统编程
+  - slug: device-tree
+    label: 设备树
 hardware_modules:
   - power-conversion
   - pcb-si-pi

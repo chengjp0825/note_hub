@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 import { RATING_LABELS, type QuestionRole } from '../lib/question-bank-client'
+import { ORIGIN_LABELS } from '../lib/question-bank-origin.mjs'
 
 const bank = inject(QUESTION_BANK_KEY)
 if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
@@ -24,7 +25,9 @@ const pagedCards = computed(() => pagedItems.value.map(item => {
   return {
     item,
     roleText: roles.value.length === 1 ? '' : matched.map(role => shortRoleLabels[role]).join(' / '),
-    companyText: company.value && others.length ? '另有 ' + others.join('、') : others.join('、'),
+    sourceText: item.origin && item.origin !== 'interview'
+      ? ORIGIN_LABELS[item.origin]
+      : (company.value && others.length ? '另有 ' : '') + others.join('、'),
     tags: item.tags.filter(label => label !== activeTagLabel.value).slice(0, 2)
   }
 }))
@@ -42,7 +45,7 @@ function changePage(step: number, event: MouseEvent) {
   <div v-if="loading" class="empty">正在加载题库…</div>
   <div v-else-if="items.length" class="list" :aria-busy="searching">
     <button
-      v-for="({ item, roleText, companyText, tags }, index) in pagedCards"
+      v-for="({ item, roleText, sourceText, tags }, index) in pagedCards"
       :key="item.id"
       :id="`qb-card-${item.id}`"
       type="button"
@@ -60,8 +63,8 @@ function changePage(step: number, event: MouseEvent) {
           <span v-if="failedRatingIds.has(item.id)" class="save-error">评分未保存</span>
           <span v-else-if="!ratingLoadError && Object.hasOwn(ratings, item.id)" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
           <span v-if="roleText" class="meta-text">{{ roleText }}</span>
-          <span v-if="companyText" class="meta-text">{{ companyText }}</span>
-          <span v-if="item.topic !== topic" class="meta-text" :class="{ 'meta-topic': roleText || companyText }">{{ item.topic }}</span>
+          <span v-if="sourceText" class="meta-text">{{ sourceText }}</span>
+          <span v-if="item.topic !== topic" class="meta-text" :class="{ 'meta-topic': roleText || sourceText }">{{ item.topic }}</span>
           <span v-for="label in tags" :key="label" class="meta-tag">#{{ label }}</span>
         </span>
       </span>

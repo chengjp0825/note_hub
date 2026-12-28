@@ -66,7 +66,11 @@ Vue 编译会清除 `mjx-break` 内用于公式间距的空格，因此关闭行
 
 `content/question-bank-taxonomy.yaml` 的 `version` 表示分类结构版本。分类清单、显示顺序和主题到标签的映射由该文件维护。校验器先检查结构、唯一性和标签归属，再核对 `content/question-bank-taxonomy.sha256`。指纹来自解析后的 JSON，忽略 YAML 注释和排版，保留影响统计展示的顺序。指纹用于提示维护者审查变更，无法代替人工审核。
 
-题目、经历卡与原始来源的关联仍由生成器校验。新增追问簇至少需要两道正式题。岗位标识、深度级别和经历卡数量沿用既有约束。修改分类后按 [题库维护流程](docs/contributing/question-bank-workflow.md) 核对内容并运行完整检查。
+全库没有题目的专题和标签保留在词表中，发布首题后才进入筛选统计。新增追问簇至少需要两道正式题。岗位标识、深度级别和经历卡数量沿用既有约束。修改分类后按 [题库维护流程](docs/contributing/question-bank-workflow.md) 核对内容并运行完整检查。
+
+### 题目来源
+
+生成器和缺少索引时的侧栏统计都从 `scripts/question-bank-input.mjs` 读取、校验题目和关联数据。构建输入、产物检查和客户端共用 `question-bank-origin.mjs`。旧版索引中省略 `origin` 的题仍按 `interview` 校验，要求有对应原始记录且公司集合相等。`foundation` 和 `scenario` 必须提供编题依据 `basis`，公司和原始来源数组均为空。三类题共用题号、答案分片、筛选和评分逻辑。
 
 ### 文档与题库关联
 
@@ -78,7 +82,7 @@ Vue 编译会清除 `mjx-break` 内用于公式间距的空格，因此关闭行
 
 ### 题库资源加载
 
-公司介绍使用 [VitePress 构建期加载器](https://vitepress.dev/guide/data-loading#data-from-local-files) 监听生成索引，复用已有统计和顺序。跨公司题计入各家公司的题数，页面总数取去重后的正式题数。统计随页面脚本发送，不需要额外请求。
+公司介绍使用 [VitePress 构建期加载器](https://vitepress.dev/guide/data-loading#data-from-local-files) 监听生成索引，复用已有统计和顺序。跨公司题计入各家公司的题数，页首题数和岗位数分别按面经题 ID 和适用岗位去重。统计随页面脚本发送，不需要额外请求。
 
 VitePress 1.6.4 会把页面直接动态导入的脚本加入预加载列表。`shouldPreload` 返回 `false` 时仍会生成预取提示。题库页通过 [transformHtml](https://vitepress.dev/reference/site-config#transformhtml) 移除 `QuestionAnswer` 的加载提示。用户点击“查看参考回答”后，抽屉并行请求 Markdown 渲染组件和带内容版本的答案分片，两者都就绪且题目仍有效时才显示答案和评分。旧页面的渲染脚本失效时提示刷新，保留当前题目的网址。
 

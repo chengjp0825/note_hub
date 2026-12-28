@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from '
 import { withBase } from 'vitepress'
 import { data } from '../../question-links.data.mts'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
+import { ORIGIN_LABELS } from '../lib/question-bank-origin.mjs'
 import {
   CLASSIFICATION_LABELS,
   QUESTION_ROLE_LABELS,
@@ -294,7 +295,11 @@ onUnmounted(() => {
                 </small>
               </a>
             </nav>
-            <details class="source-section">
+            <details v-if="active.origin && active.origin !== 'interview'" class="source-section">
+              <summary>{{ ORIGIN_LABELS[active.origin] }} · 编题依据</summary>
+              <p class="source-notice">{{ active.basis }}</p>
+            </details>
+            <details v-else class="source-section">
               <summary>面试来源 · {{ active.sources.length }} 条</summary>
               <p class="source-notice">来源链接缺失时标记为“待核验”，公司和轮次信息仅供检索参考。</p>
               <article
@@ -306,7 +311,7 @@ onUnmounted(() => {
                   <strong>来源 {{ index + 1 }} · {{ source.company }}</strong>
                   <span>
                     <em>{{ sourceLabel(source, 'classification') }}</em>
-                    <em :class="{ verified: source.url }">{{ source.url ? '已核验' : '待核验' }}</em>
+                    <em :class="{ verified: source.url }">{{ source.url ? '已附链接' : '待核验' }}</em>
                   </span>
                 </header>
                 <div class="source-facts">

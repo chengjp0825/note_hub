@@ -23,9 +23,12 @@ export function computeQuestionBankStats(questions, taxonomy) {
     roles: [...roles]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+    // 词表可以先于题目扩充。仅展示全库中已经有题的分类，保持词表顺序。
     topics: Object.keys(taxonomy.topics)
-      .map((name) => ({ name, count: topics.get(name) || 0 })),
-    tags: taxonomy.tags.map(({ slug, label }) => ({ slug, label, count: tags.get(slug) || 0 })),
+      .filter(name => topics.has(name))
+      .map(name => ({ name, count: topics.get(name) })),
+    tags: taxonomy.tags.filter(tag => tags.has(tag.slug))
+      .map(({ slug, label }) => ({ slug, label, count: tags.get(slug) })),
     hardwareModules: taxonomy.hardware_modules
       .map((slug) => ({ slug, count: hardwareModules.get(slug) || 0 })),
     clusters: taxonomy.clusters
