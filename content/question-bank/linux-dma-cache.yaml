@@ -1,0 +1,21 @@
+id: linux-dma-cache
+origin: interview
+question: Linux 驱动怎样为 DMA 准备一致性缓冲区或流式映射？仅凭 DMA API 能判断 CPU 是否缓存这段内存吗？
+roles: [embedded-linux]
+companies: [OPPO]
+topic: 嵌入式 Linux
+tagSlugs: [dma, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 常驻描述符环可分配一致性内存，收发载荷可做流式映射。DMA API 规定双方怎样看到更新，仅凭接口名判断不了 CPU 是否缓存，还要看平台一致性和页表属性。
+    - 先按设备寻址能力设置并检查 DMA 掩码。用 `dma_alloc_coherent()` 分配时检查返回值是否为 `NULL`，CPU 用返回的虚拟地址，设备用另行得到的 DMA 地址。
+    - 一致性内存通常无需显式刷缓存，但发布描述符时仍要用写屏障保证先写内容再置有效位。停用该环后，用原参数调用 `dma_free_coherent()`。
+    - 对物理连续、适合 DMA 的单段载荷可用 `dma_map_single()` 建立流式映射。发送选 `DMA_TO_DEVICE`，接收选 `DMA_FROM_DEVICE`，用 `dma_mapping_error()` 判错。
+    - 传输结束且不再复用时调用 `dma_unmap_single()`。若保留映射，设备完成后先同步给 CPU 再访问，CPU 修改双向缓冲区后须同步给设备再交还。
+    - 参考资料：[Linux DMA 映射类型、传输方向与同步](https://docs.kernel.org/core-api/dma-api-howto.html)、[Linux DMA 一致性内存的分配与释放](https://docs.kernel.org/core-api/dma-api.html)、[Linux v6.12 直接 DMA 分配中的缓存属性处理](https://raw.githubusercontent.com/torvalds/linux/v6.12/kernel/dma/direct.c)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

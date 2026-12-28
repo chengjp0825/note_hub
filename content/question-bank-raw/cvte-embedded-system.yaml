@@ -1,0 +1,19 @@
+# CVTE 嵌入式系统软件工程师 一面面经
+company: CVTE
+role: 嵌入式系统软件
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/950786011242430464
+author: 尤加利树与无尾熊
+source_type: 个人面经
+transcription: 原文节选（第 9、11 题，发帖于 11-13，年份未标明）
+questions:
+  - raw_question: "如果probe函数没有运行起来，可能是什么原因导致的？"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-probe-diagnosis
+  - raw_question: "U-boot里面做了什么工作？"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-bootloader-handoff

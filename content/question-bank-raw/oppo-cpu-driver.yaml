@@ -1,0 +1,15 @@
+# oppo社招面经——底层驱动软件工程师（CPU方向）
+company: OPPO
+role: 底层驱动软件工程师（CPU方向）
+year: null
+round: 二面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/736336268304322560
+author: 助力拿offer的Vincent
+source_type: 个人面经
+transcription: 原文节选（第 3 题，发帖于 2025-03-31）
+questions:
+  - raw_question: "驱动中怎么分配DMA内存？带不带Cache？"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-dma-cache

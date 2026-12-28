@@ -1,0 +1,21 @@
+id: linux-bootloader-handoff
+origin: interview
+question: 嵌入式 Linux 启动过程中，U-Boot 在移交控制权前负责哪些工作？
+roles: [embedded-linux]
+companies: [CVTE]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel, device-tree]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - U-Boot 要让内核具备运行条件，按启动配置把内核镜像和所需参数放到合适的位置，再按目标架构的启动协议跳到入口。内存初始化可能已由前级固件完成。
+    - 例如从 MMC 启动时，先把 `Image`、设备树和可选的 `initrd` 读入内存，核对各自占用范围和解压空间，避免搬移或解压时覆盖其他数据。
+    - 采用设备树启动时，准备好 `bootargs` 等参数。启用 `booti` 后可用 `booti $kernel_addr_r - $fdt_addr_r` 启动，横线表示不传初始内存盘。
+    - 以直接进入 AArch64 Linux 为例，先让 DMA 设备停止传输，按协议处理缓存并关闭 MMU，用 `x0` 传设备树物理地址，`x1` 到 `x3` 清零。
+    - 跳转之后由内核初始化自身的内存管理和驱动，再启动用户空间。引导时能从 MMC 读出镜像，并不能证明内核的 MMC 驱动已经可用。
+    - 参考资料：[U-Boot 的 booti 参数与 MMC 启动示例](https://docs.u-boot.org/en/latest/usage/cmd/booti.html)、[U-Boot 环境变量中的 bootargs](https://docs.u-boot.org/en/latest/usage/environment.html)、[AArch64 Linux 的内存、镜像放置与入口约定](https://docs.kernel.org/arch/arm64/booting.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

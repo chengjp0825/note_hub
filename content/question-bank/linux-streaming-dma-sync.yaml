@@ -1,0 +1,21 @@
+id: linux-streaming-dma-sync
+origin: foundation
+basis: 依据 Linux DMA API 的单缓冲接收示例，假设以 DMA_FROM_DEVICE 建立一次流式映射，设备多次写入，CPU 只读。
+question: 同一块流式 DMA 缓冲区反复交给设备接收数据，CPU 读取前和交还设备前各应做什么？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [dma, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先用 `dma_map_single()` 建立接收映射，检查 `dma_mapping_error()`，将返回的 DMA 地址交给设备。设备正在写入时，CPU 不能同时读取这块数据。
+    - 通过设备完成状态确认这一轮写入已经结束，再调用 `dma_sync_single_for_cpu()`，使用匹配的设备、DMA 地址、长度和方向。同步调用本身不等待设备结束传输。
+    - 通用复用流程在重新交给设备前调用 `dma_sync_single_for_device()`。内核文档的纯接收例子中，映射方向是 `DMA_FROM_DEVICE` 且 CPU 只读，因未修改数据可以省去这一步。
+    - 若 CPU 还要修改内容并让设备读取，须重新评估方向，例如使用双向映射，并在交还前执行相应同步。彻底停止复用且设备不再访问后，调用匹配的 `dma_unmap_single()`。
+    - 参考资料：[DMA 映射与一致性](https://docs.kernel.org/core-api/dma-api-howto.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

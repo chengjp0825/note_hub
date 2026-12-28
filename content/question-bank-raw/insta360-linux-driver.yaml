@@ -1,0 +1,15 @@
+# 影石 Linux驱动工程师一面面经（攒人品）
+company: 影石
+role: Linux驱动工程师
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/fdf0a26c1a604415bc633230f6af9661
+author: 小乌苏
+source_type: 个人面经
+transcription: 原文节选（第 4 题第 1 小问，发帖于 2025-08-05）
+questions:
+  - raw_question: "V4L2零拷贝机制"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - linux-v4l2-buffer-sharing

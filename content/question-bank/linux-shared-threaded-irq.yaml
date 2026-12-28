@@ -1,0 +1,21 @@
+id: linux-shared-threaded-irq
+origin: foundation
+basis: 依据 Linux 通用 IRQ 文档，假设同一中断线被多个设备共享，各设备都有能在硬中断中读取的状态位。
+question: 共享中断使用 request_threaded_irq 时，主处理函数怎样判断是否唤醒自己的中断线程？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [interrupts, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 用 `IRQF_SHARED` 注册，并传入能唯一标识本设备的非空 `dev_id`。主处理函数利用它找到本设备寄存器，检查有效且已使能的中断源。
+    - 没有本设备的待处理事件就返回 `IRQ_NONE`。如果已经在主处理函数中处理完毕，返回 `IRQ_HANDLED`，无需唤醒线程。
+    - 需要在线程中继续执行时，先保存必要状态，按器件要求屏蔽或确认本设备的中断源，再返回 `IRQ_WAKE_THREAD`。不要为此关闭整条共享中断线。
+    - 线程函数完成可睡眠的处理，清除残留状态并按需重新使能本设备中断。对电平触发源，要验证退出后没有因条件仍成立而反复进入。
+    - 参考资料：[通用中断与线程化 IRQ](https://docs.kernel.org/core-api/genericirq.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

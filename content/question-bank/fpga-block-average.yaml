@@ -1,0 +1,20 @@
+id: fpga-block-average
+origin: interview
+question: FPGA 对一组样本求平均，样本数 N 不是 2 的幂。N 固定和运行时可变时，分别怎样实现？
+roles: [fpga]
+companies: [理工雷科]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 固定 `N` 可以乘预先量化的倒数再右移，运行时可变则可用整数除法器。先约定输出的舍入规则，若要求精确整数商，近似倒数的结果要校正或改用精确除法。
+    - 对 `W` 位无符号样本，累加器用 `W+ceil(log₂ Nmax)` 位。每组锁存 `N`，为零或超过最大组长 `Nmax` 就报错，否则累加 `N` 个有效样本得到总和 `S`。
+    - 例如固定 `N=10`，用 `26/256` 近似倒数，保留完整乘积再算 `(S*26)>>8`。当 `S=69` 时得到 7，而精确商向下取整是 6，可见截掉小数也消不掉系数量化误差。
+    - 可变除数时用 `S/N` 得商 `q` 和余数 `r`。无符号四舍五入可将余数扩一位，若 `2*r >= N` 则输出 `q+1`。按相邻两组总和到达的最短间隔选择迭代或流水除法器。
+    - 参考资料：[UG958 定点常数乘法的精度与量化](https://docs.amd.com/r/en-US/ug958-vivado-sysgen-ref/CMult?contentId=8WSdYDcAWvZb_0rN0f1y4Q)、[PG151 基 2 除法的商、余数和吞吐量](https://docs.amd.com/api/khub/documents/tvTJfGUQMBC4DwiYDsl4hg/content#page=7)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

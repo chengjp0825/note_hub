@@ -1,0 +1,15 @@
+# 景嘉微社招面经——嵌入式linux驱动工程师
+company: 景嘉微
+role: 嵌入式linux驱动工程师
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/736337829726261248
+author: 助力拿offer的Vincent
+source_type: 个人面经
+transcription: 原文节选（第 8 题，发帖于 2025-03-31）
+questions:
+  - raw_question: "复位和解复位，什么场景需要一起做，什么场景需要分开？"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-reset-controller

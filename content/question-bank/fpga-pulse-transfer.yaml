@@ -1,0 +1,20 @@
+id: fpga-pulse-transfer
+origin: interview
+question: 除了请求与应答握手，怎样把单个事件脉冲可靠地传到另一个时钟域？
+roles: [fpga]
+companies: [芯动科技]
+topic: FPGA 逻辑设计
+tagSlugs: [cdc]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 直接用两级触发器同步电平，窄脉冲可能完全落在两个采样沿之间。可以在源域每次收到事件就翻转一位，目的域同步该位后与上一拍异或，检测到变化时输出一拍脉冲。
+    - 若下一次翻转发生在目的域捕获前，两个事件可能抵消。两域的初值也须一致，单侧复位可能被误认成事件。选用带内部反馈的 `XPM_CDC_PULSE` 时，先在源域捕获事件，产生同步的 `src_pulse`。
+    - 假设两侧时钟连续运行，源、目的时钟周期分别为 `Ts` 和 `Td`。该宏要求从前一脉冲下降沿到下一脉冲上升沿至少留 `2*max(Ts,Td)`。若无法限速，应考虑带缓冲的事件队列。
+    - 启用复位时，两域同时保持复位至少 `(DEST_SYNC_FF+2)*Td + 2*Ts`。期间保持源脉冲为低，忽略目的输出，复位结束后再发送新事件。
+    - 参考资料：[OpenTitan 脉冲同步器的翻转与边沿检测](https://raw.githubusercontent.com/lowRISC/opentitan/master/hw/ip/prim/rtl/prim_pulse_sync.sv)、[UG974 脉冲跨域宏的最小间隔、复位与端口](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_CDC_PULSE)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

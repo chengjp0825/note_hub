@@ -1,0 +1,20 @@
+id: fpga-combinational-latch
+origin: foundation
+basis: 依据 Vivado UG901 的锁存器推断规则，比较组合输出在所有输入分支上的赋值覆盖。
+question: 组合逻辑的 if 或 case 漏掉分支，综合为什么可能推断出锁存器？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 组合输出只能由当前输入决定。只在 `en` 为 1 时给 `y` 赋 `d`，而 `en` 为 0 时不赋值，仿真语义要求保留上一次的 `y`。综合器可能因此推断出电平敏感的锁存器。
+    - 若禁用时应该输出零，就在组合块开头给 `y` 赋零，再由使能分支覆盖。也可以写完整的 `if/else`。`case` 要覆盖所有选择值，并在每条路径上给所有输出位赋值。
+    - 在块内写 `y = y` 仍然依赖旧值。若需求是每拍按使能更新，用时钟触发的寄存器描述，并在综合日志和原理图中检查实际推断的存储单元。
+    - 参考资料：[UG901 锁存器推断](https://docs.amd.com/r/2024.2-English/ug901-vivado-synthesis/Latches)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

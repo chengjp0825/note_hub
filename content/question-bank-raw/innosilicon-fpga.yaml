@@ -1,0 +1,16 @@
+# 芯动科技FPGA工程师面经
+company: 芯动科技
+role: FPGA工程师
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/437311015408189440
+author: 清欢至味
+source_type: 个人面经
+transcription: 原文节选（第 4 题，发帖于 2022-12-27）
+questions:
+  - raw_question: "如何做脉冲同步？除了握手还有其他办法嘛？异步FIFO有哪些要点？空满信号如何判断？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-pulse-transfer
+      - fpga-async-fifo-flags

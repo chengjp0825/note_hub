@@ -1,0 +1,21 @@
+id: linux-v4l2-buffer-sharing
+origin: interview
+question: V4L2 采集视频时，怎样实现帧缓冲区的零拷贝传递？
+roles: [embedded-linux]
+companies: [影石]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, dma, linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 让采集设备和下游编码器共用同一块帧缓冲区，应用传递 DMA-BUF 文件描述符和帧布局信息，就能省掉把采集帧再复制到编码器输入缓冲区的步骤。
+    - 若采集端支持导出，以 `V4L2_MEMORY_MMAP` 申请缓冲区，再按索引用 `VIDIOC_EXPBUF` 导出文件描述符。多平面接口要为每个内存平面分别导出。
+    - 若编码器也是 V4L2 设备，在其 `OUTPUT` 队列用 `V4L2_MEMORY_DMABUF` 调用 `VIDIOC_REQBUFS` 确认支持导入，入队时填入对应的文件描述符。
+    - 采集端先入队空缓冲区并启动流。用 `VIDIOC_DQBUF` 取到完整帧后交给编码器，等编码器将该输入缓冲区出队，才把它重新排回采集队列，避免覆盖仍在读取的帧。
+    - 两端要能接受相同的像素格式、平面布局和行跨度，否则可能需要转换或复制。若 CPU 还要访问映射的帧，须先等设备完成，再用 `DMA_BUF_IOCTL_SYNC` 包住访问。
+    - 参考资料：[V4L2 导入 DMA-BUF 及缓冲区排队](https://docs.kernel.org/userspace-api/media/v4l/dmabuf.html)、[V4L2 用 VIDIOC_EXPBUF 逐平面导出](https://docs.kernel.org/userspace-api/media/v4l/vidioc-expbuf.html)、[Linux DMA-BUF 的设备同步与 CPU 访问](https://docs.kernel.org/driver-api/dma-buf.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

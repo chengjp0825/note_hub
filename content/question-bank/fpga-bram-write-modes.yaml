@@ -1,0 +1,20 @@
+id: fpga-bram-write-modes
+origin: foundation
+basis: 依据 AMD UG473 和 UG901 的单端口写模式，假定端口使能、整字写入且未启用可选输出寄存器。
+question: 以 AMD 7 系列单端口 Block RAM 为例，写入一个地址时，WRITE_FIRST、READ_FIRST 和 NO_CHANGE 的输出有什么区别？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design, fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 假设写入前输出是 `0x11`，目标地址原来存着 `0x22`，本次写入 `0x33`。三种模式都会更新存储内容，区别在写入时钟沿之后端口输出什么。
+    - `WRITE_FIRST` 给出新写入的 `0x33`，`READ_FIRST` 给出该地址被覆盖前的 `0x22`。
+    - `NO_CHANGE` 保持端口前一次的输出 `0x11`，它可以与目标地址的旧值不同。下一拍使能读同一地址且不写，三种模式都能读到 `0x33`。
+    - 参考资料：[UG473 7 系列 Block RAM](https://docs.amd.com/api/khub/documents/9gZGbqBxtlKXxBfkBt~lAg/content#page=19)、[UG901 Block RAM 读写模式](https://docs.amd.com/r/2025.1-English/ug901-vivado-synthesis/Block-RAM-Read/Write-Synchronization-Modes)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

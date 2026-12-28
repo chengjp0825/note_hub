@@ -1,0 +1,21 @@
+id: linux-encoder-debounce
+origin: interview
+question: 以输出 A、B 两相正交信号的机械旋转编码器为例，Linux 驱动怎样用定时器消抖，又尽量避免漏计和误判方向？
+roles: [embedded-linux]
+companies: [南京叶子科技公司]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, interrupts]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 一种方案是把 A、B 两相作为整体消抖。先读初态，任一相出现边沿都重启同一个短定时器。窗口内无新边沿才复读两相，若采样期间又有边沿，则丢弃这次结果并重新等待。
+    - 约定 `00 → 01 → 11 → 10 → 00` 为正向，相邻前进一步记 `+1`，反向记 `-1`。重复状态不计，触点在两态间来回跳动时，增减可以相抵。
+    - 按每周期报一步的方式，净前进或后退四次才上报。若从 `00` 直接跳到 `11`，无法判断方向，就清掉未完成的计数并从新稳定状态重新跟踪。
+    - 测出触点抖动时间和最高转速下相邻有效边沿的最短间隔。消抖窗口要能滤掉抖动，且从首次跳变到最终采样的总时间须短于该间隔，计入定时器重启、调度和读取耗时。无法兼顾时考虑硬件滤波或正交解码器。
+    - Linux v6.12 的通用编码器驱动用双边沿线程化中断判向。借鉴按键定时消抖时，若 GPIO 读取会睡眠，就让延迟工作在进程上下文读两相。
+    - 参考资料：[Linux 旋转编码器的相位与状态机](https://docs.kernel.org/input/devices/rotary-encoder.html)、[Linux v6.12 旋转编码器的双边沿与相邻状态判向](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/input/misc/rotary_encoder.c)、[Linux v6.12 GPIO 按键的定时器与延迟工作](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/input/keyboard/gpio_keys.c)。
+hardware_modules: []
+design_stages: [rtl-fw, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

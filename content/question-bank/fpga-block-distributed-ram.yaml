@@ -1,0 +1,20 @@
+id: fpga-block-distributed-ram
+origin: interview
+question: 在 AMD 7 系列 FPGA 上，如何根据容量、读延迟和端口需求选择 Block RAM 或分布式 RAM？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 在 7 系列上，小而浅、需要组合读的表优先用 SLICEM 中的分布式 RAM。较深且能接受同步读的缓存优先用 Block RAM，按深度和位宽估算会占多少个 18 或 36 Kb 块。
+    - 分布式 RAM 同步写、异步读。地址变化后数据要经过 LUT 传播延迟才稳定，若在输出加触发器缩短后级路径，读延迟就增加一拍。
+    - Block RAM 的基本同步读需要一个有效时钟沿采入地址，经过访问延迟后才出数。启用块内输出寄存器还要再等一拍，读有效信号也要相应延后。
+    - 单写多读可以用分布式 RAM，例如 `64 × 1` 单口用一个 LUT，双口用两个。若两个端口都要独立读写，可用真双口 Block RAM，并防止两口同时写同一地址。
+    - 参考资料：[UG473 真双口 Block RAM 数据通路与读操作](https://docs.amd.com/api/khub/documents/9gZGbqBxtlKXxBfkBt~lAg/content#page=16)、[UG474 分布式 RAM 读写时序](https://docs.amd.com/r/en-US/ug474_7Series_CLB/Distributed-RAM-Timing-Characteristics?contentId=_sEqsLsD7hU9i7KER7634g)、[UG474 SLICEM 分布式 RAM 端口与 LUT 用量](https://docs.amd.com/r/en-US/ug474_7Series_CLB/Distributed-RAM-SLICEM-Only?contentId=FyV9O9XKZMqwa1Cn2EqkzA)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw, selection]
+interview_role: tradeoff
+depth: L2
+cluster: null

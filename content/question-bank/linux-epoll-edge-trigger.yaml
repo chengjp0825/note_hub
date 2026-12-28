@@ -1,0 +1,21 @@
+id: linux-epoll-edge-trigger
+origin: foundation
+basis: 依据 epoll(7) 和 read(2)，假设对已连接的字节流套接字使用非阻塞模式和 EPOLLET。
+question: 使用边沿触发的 epoll 读取非阻塞套接字，一次只读走部分数据会发生什么？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 边沿触发通知的是就绪状态的变化。以已连接的字节流套接字为例，假设已有 2 KiB 数据，只取走 1 KiB 就重新等待，余下数据仍可读，却可能一直没有新的边沿唤醒应用。
+    - 在回调里循环 `read()`，返回正数就消费实际读到的字节并继续读。一次短读不代表一条业务消息已经完整，分帧由应用协议决定。
+    - 请求读取长度大于零时，返回零表示对端有序关闭了发送方向。返回负数时，`EINTR` 可重试，`EAGAIN` 或 `EWOULDBLOCK` 表示本轮已无可读数据，其他错误按连接故障处理。
+    - 如果为公平调度设置单次读取预算，在用完预算时把尚未读空的连接放回应用的就绪队列，避免只等下一次内核通知。
+    - 参考资料：[epoll(7) 边沿与水平触发](https://man7.org/linux/man-pages/man7/epoll.7.html)、[read(2) 短读与错误](https://man7.org/linux/man-pages/man2/read.2.html)、[recv(2) 字节流套接字的关闭语义](https://man7.org/linux/man-pages/man2/recv.2.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

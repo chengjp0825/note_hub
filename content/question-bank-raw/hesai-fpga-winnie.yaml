@@ -1,0 +1,15 @@
+# 禾赛FPGA 一面面经
+company: 禾赛科技
+role: FPGA
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/83a4bbf4796e474fbfa8c54fd28bfde6
+author: winnie
+source_type: 个人面经
+transcription: 原文节选（第 6 题，原帖公司简称“禾赛”，发帖于 2023-08-30）
+questions:
+  - raw_question: "为什么要用LUT/FF而不是DSP？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-lut-dsp-mapping

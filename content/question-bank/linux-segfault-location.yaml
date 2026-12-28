@@ -1,0 +1,21 @@
+id: linux-segfault-location
+origin: interview
+question: 排查段错误时，怎样从给出的地址定位到出错的源码行，用什么命令查看反汇编？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先确认地址的含义。段错误报告里的 `si_addr` 可能是读写失败的数据地址，要定位代码，应从崩溃现场的寄存器或 core 文件取出故障线程的指令地址 `PC`。
+    - 用崩溃时的映射找出 `PC` 属于哪个程序或共享库。对 PIE 和共享库，用 `PC` 减去该对象的加载偏移，不能直接减去可执行映射的起点。
+    - 按文件偏移匹配 ELF 的 `PT_LOAD` 段。若该段的 `p_vaddr` 为 `0x1000`，对应段首运行地址为 `0x701000`，加载偏移就是 `0x700000`。
+    - 若 `PC` 为 `0x701234`，用同一构建且带调试信息的文件运行 `addr2line -e app -f -i 0x1234`，查看函数、文件行号和内联调用链。
+    - 用 `objdump -d -l -S app` 对照反汇编、行号和可用源码。找到对应指令后，结合现场寄存器算出访存地址，再与故障地址比对。
+    - 参考资料：[Linux sigaction 的故障地址](https://man7.org/linux/man-pages/man2/sigaction.2.html)、[GNU addr2line 地址换算与内联调用链](https://sourceware.org/binutils/docs/binutils/addr2line.html)、[GNU objdump 反汇编、行号与源码混排](https://sourceware.org/binutils/docs/binutils/objdump.html)、[Linux dl_iterate_phdr 的段地址与加载偏移](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

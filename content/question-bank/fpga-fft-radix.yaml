@@ -1,0 +1,20 @@
+id: fpga-fft-radix
+origin: interview
+question: 在 FPGA 上实现 FFT 时，基 2 和基 4 的运算结构有何区别？
+roles: [fpga]
+companies: [华为]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 基 2 蝶形每次处理两个复数，核心是一组和与差。基 4 一次处理四个复数，先两两求和、求差，再组合成四个输出，其中乘 `±j` 可用实虚部交换和变号实现。
+    - 当 `N=4^m` 时，基 2 有 `log₂N` 级，每级 `N/2` 个蝶形。基 4 有 `log₄N` 级，每级 `N/4` 个蝶形。若 `N=2·4^m`，还要加一级基 2。
+    - 例如 1024 点时，基 2 是 10 级、每级 512 个蝶形，基 4 是 5 级、每级 256 个蝶形。这是计算次数，复用同一个蝶形单元也能逐次完成。
+    - 在 AMD FFT 核的突发架构中，基 2 蝶形较小，基 4 通常能更快处理一帧。实际吞吐量还要看旋转因子乘法、存储端口和时钟频率，不能仅凭级数减半就推断速度翻倍。
+    - 参考资料：[PG109 FFT 算法分解和各级蝶形数](https://docs.amd.com/r/en-US/pg109-xfft/Algorithm)、[PG109 突发架构的资源与变换时间](https://docs.amd.com/r/en-US/pg109-xfft/Architecture-Options)、[Arm CMSIS-DSP 基 4 复数蝶形源码](https://raw.githubusercontent.com/ARM-software/CMSIS-DSP/v1.16.2/Source/TransformFunctions/arm_cfft_radix4_f32.c)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

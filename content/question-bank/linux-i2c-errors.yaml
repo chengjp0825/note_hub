@@ -1,0 +1,21 @@
+id: linux-i2c-errors
+origin: interview
+question: Linux 驱动调用 I²C 传输接口返回错误时，怎样根据错误码和总线现象缩小排查范围？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 具体能返回哪些错误码取决于接口、控制器驱动和内核版本。先核对返回约定，再对照同一次传输的波形。`i2c_transfer()` 返回完成的消息数，提交两条只返回一条也算未完成，负值才是错误码。
+    - 按通用约定，`-ENXIO` 常指地址阶段没收到应答。若地址后确实出现 NACK，先核对七位地址、供电和复位状态，若写数据时才被拒绝，再查寄存器和写入顺序。
+    - Linux v6.12 的 `rk3x` 驱动收到 NACK 且未设置 `I2C_M_IGNORE_NAK` 时按 `-ENXIO` 处理。该分支没区分阶段，单凭它不能判定地址错了。
+    - 该驱动等待传输完成超时会返回 `-ETIMEDOUT`。若 SCL 长时间为低，查时钟拉伸或线路被拉低。若波形已结束，查控制器状态和中断是否得到处理。
+    - 通用的 `-EAGAIN` 可能表示多主仲裁失败，也可能是原子上下文抢不到总线。要结合调用上下文和波形区分，再判断这笔操作能否安全重试。
+    - 参考资料：[Linux I²C 与 SMBus 的错误码约定](https://docs.kernel.org/i2c/fault-codes.html)、[Linux v6.12 rk3x 的 NACK 与超时处理](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/busses/i2c-rk3x.c)、[Linux v6.12 i2c_transfer 的返回约定与重试](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/i2c-core-base.c)。
+hardware_modules: [board-bus]
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

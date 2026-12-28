@@ -1,0 +1,21 @@
+id: linux-workqueue-teardown
+origin: scenario
+basis: 依据 Linux IRQ 和工作队列文档，假设中断能排入工作项，回调也可能再次排队，设备对象在解绑时释放。
+question: 驱动解绑后，工作队列偶尔还在访问已释放的设备对象，如何安排停中断、取消工作和释放资源的顺序？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel, interrupts, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先列出所有能排队的路径。用同一套同步规则发布停止状态，让中断、定时器和工作回调都停止提交新工作。只取消一次工作项会留下再次入队的窗口。
+    - 在设备侧屏蔽自己的中断源，等待已在运行的处理函数退出。手工申请的中断可在可睡眠上下文调用 `free_irq(irq, dev_id)`，共享线上必须用注册时的同一标识。
+    - 阻断提交后，对普通工作用 `cancel_work_sync()`，对延迟工作用 `cancel_delayed_work_sync()`。等待前释放处理函数可能获取的锁，避免解绑路径和回调相互等待。
+    - 确认无人再访问寄存器或私有数据，最后才解除映射和释放对象。用中断持续到达、回调正执行和多次绑定解绑三种时机检查是否仍有迟到的访问。
+    - 参考资料：[工作队列](https://docs.kernel.org/core-api/workqueue.html)、[通用中断与线程化 IRQ](https://docs.kernel.org/core-api/genericirq.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L3
+cluster: null

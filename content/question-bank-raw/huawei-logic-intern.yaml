@@ -1,0 +1,19 @@
+# 华为硬件逻辑（实习）面经
+company: 华为
+role: 硬件逻辑（实习）
+year: null
+round: 一面技术面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/c3eb8ff7c70948fc8e0d764b486ddae9?sourceSSR=dynamic
+author: 嘎嘣脆想要offer
+source_type: 个人面经
+transcription: 原文节选（第 5 题及手写题 Q3，发帖于 2023-06-20）
+questions:
+  - raw_question: "FFT的实现？基2基4？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-fft-radix
+  - raw_question: "一个带掩码的数据比较器"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-masked-comparator

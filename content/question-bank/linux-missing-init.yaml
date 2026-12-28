@@ -1,0 +1,21 @@
+id: linux-missing-init
+origin: scenario
+basis: 依据内核 init 启动排障文档，假设挂载已成功，需要区分实际启动目标、程序格式和运行依赖。
+question: 内核已经挂载根文件系统，启动日志仍提示找不到可执行的 init，下一步如何排查？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 从启动日志确认挂载的是预期分区，核对内核命令行中的 `root=` 和 `init=`。若使用 initramfs，还要分清早期 `/init`、`rdinit=` 与切换根文件系统后要运行的程序。
+    - 在目标根文件系统中检查入口是否存在、符号链接是否有效、是否有执行权限。脚本还要检查首行的解释器路径、换行格式，以及该解释器能否运行。
+    - 对 ELF 文件用 `readelf -h` 核对目标架构和位数，用 `readelf -l` 找程序解释器，用 `readelf -d` 查共享库依赖。加载器缺失会让一个确实存在的文件也无法执行。
+    - 结合内核报告的执行错误定位阶段。若动态加载器已经启动，随后才报告某个库缺失，排查重点就转向用户空间运行库和搜索路径。
+    - 参考资料：[找不到 init 的启动排查](https://docs.kernel.org/admin-guide/init.html)、[内核启动参数](https://docs.kernel.org/admin-guide/kernel-parameters.html)、[execve 的执行错误](https://man7.org/linux/man-pages/man2/execve.2.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

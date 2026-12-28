@@ -1,0 +1,19 @@
+# 理工雷科-FPGA面经分享
+company: 理工雷科
+role: FPGA
+year: 2024
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/16eddbf6d2ad46db9eec58c4eb4ce9ae
+author: 欣兰
+source_type: 个人面经
+transcription: 原文节选（芯片配置与累加平均追问，发帖于 2024-08-24）
+questions:
+  - raw_question: "spi总线，极性相位之类的"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-spi-sampling-edges
+  - raw_question: "不是2的整数次幂该怎么设计"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-block-average

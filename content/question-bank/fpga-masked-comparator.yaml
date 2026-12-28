@@ -1,0 +1,19 @@
+id: fpga-masked-comparator
+origin: interview
+question: 怎样用 RTL 实现一个只比较掩码指定比特位的数据比较器？
+roles: [fpga]
+companies: [华为]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 约定掩码位为 `1` 时比较，为 `0` 时忽略。第 `i` 位只有在 `mask[i] & (a[i] ^ b[i])` 为真时才算失配。
+    - 让两个输入和掩码等宽，用 `assign equal = ~|((a ^ b) & mask);`。按位异或找出差异，按位与筛选，再用归约或非判断是否全为零。
+    - 例如用 `8'hF0` 比较 `8'hA5` 和 `8'hA9`，高四位相同就匹配。掩码全零时恒匹配，全一时等价于整字比较。
+    - 参考资料：[UG901 综合支持的 SystemVerilog 运算符](https://docs.amd.com/r/en-US/ug901-vivado-synthesis/Operators)、[UG901 Verilog 内建逻辑门](https://docs.amd.com/r/en-US/ug901-vivado-synthesis/Built-In-Logic-Gates)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

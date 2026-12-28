@@ -1,0 +1,20 @@
+id: fpga-spi-sampling-edges
+origin: interview
+question: FPGA 通过 SPI 配置采集芯片时，CPOL 和 CPHA 如何决定采样边沿？
+roles: [fpga]
+companies: [理工雷科]
+topic: 通信与网络
+tagSlugs: [communications]
+answers:
+  fpga: |-
+    ## 作答要点
+    - FPGA 作主机时，`CPOL` 决定 SCK 空闲电平，`CPHA` 决定采样相位。从片选有效后数，`CPHA=0` 在每周期第一个边沿采样，`CPHA=1` 在第二个边沿采样。
+    - 按 `(CPOL, CPHA)` 排列，空闲低时 `(0,0)` 采上升沿、`(0,1)` 采下降沿。空闲高时首个边沿向下，`(1,0)` 采下降沿、`(1,1)` 采上升沿。
+    - 写配置时，`CPHA=0` 要在首个采样沿前把首位放到 MOSI 上，之后用另一边沿换位。`CPHA=1` 则可在第一个边沿推出首位，供第二个边沿采样。
+    - 按采集芯片手册核对片选到首个时钟沿的最短间隔，以及 MOSI 在芯片引脚处的建立和保持时间。即使模式选对，时钟过快也可能写错首位。
+    - 参考资料：[PG153 SPI 时钟极性与相位控制](https://docs.amd.com/r/en-US/pg153-axi-quad-spi/Clocking-SPI-Clock-Phase-and-Polarity-Control?contentId=klhtgnfIepoBcO1MA52RPQ)。
+hardware_modules: [fpga-platform, board-bus]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null
