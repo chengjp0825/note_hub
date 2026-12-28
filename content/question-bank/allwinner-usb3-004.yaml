@@ -9,16 +9,18 @@ topic: 通信与网络
 answers:
   hardware: |-
     ## 作答要点
-    - USB 3.0（USB 3.2 Gen 1）信号速率为 5Gb/s；
-    - USB 2.0 有 Low-speed 1.5Mb/s、Full-speed 12Mb/s、High-speed 480Mb/s。
-    - 这里的 Gb/s 是线路速率，不等于应用层 MB/s，实际吞吐还受编码、协议、主机控制器、存储和调度开销影响。
-    - 设计时分别核对 SuperSpeed TX/RX 差分阻抗、回损、连接器、ESD 器件和 USB2 D+/D−，并验证降速和兼容性。
-    - 参考：[USB-IF 文档中心](https://www.usb.org/documents)
+    - USB 2.0 定义低速 1.5 Mb/s、全速 12 Mb/s 和高速 480 Mb/s，三者都走 D+、D−。
+    - USB 3.2 的 Gen 1×1 为 5 Gb/s，Gen 2×1 和 Gen 1×2 均为 10 Gb/s，Gen 2×2 为 20 Gb/s。前一个数字决定单通道速率，乘号后是每个方向的通道数。
+    - 逐段核对主机、集线器、线缆和设备的能力。用主机端口状态或协议分析仪确认实际速度与通道数，只有 480 Mb/s 时检查 SuperSpeed 触点、收发通道和线缆。
+    - 标称值表示链路信号速率。换算业务吞吐时还要扣除编码和协议开销，并考虑控制器、设备与存储性能。
+    - 参考：[USB-IF 的 USB 3.2 速率说明](https://usb.org/usb-32-0)。
   embedded-linux: |-
     ## 作答要点
-    - Linux 侧用 `lsusb -t` 看实际协商到的速度和链路层级，用 `usbtop` 或应用吞吐测试区分协议与存储瓶颈；
-    - 不要仅凭设备标称“USB3”判断已经以 5Gb/s 运行。
-    - USB-IF 的命名将 5/10/20Gbps 分别对应 USB 3.2 Gen 1/2/2x2。
+    - 在 `lsusb -t` 中找到目标设备所在行，沿树向上核对中间集线器。根集线器的速率只反映对应总线的能力。
+    - 设备行的 1.5M、12M 和 480M 对应低速、全速和高速。5000M、10000M 和 20000M 分别对应 USB 3.x 的 5、10 和 20 Gb/s。
+    - 在设备对应的 sysfs 目录读取 `speed`（Mb/s）。10 Gb/s 可能来自 Gen 2×1 或 Gen 1×2，内核提供 `rx_lanes`、`tx_lanes` 时再核对收发通道数。
+    - 若速度低于预期，先绕开集线器，用已知正常的端口和线缆复测。若协商正常而吞吐偏低，再检查传输大小、并发请求和存储瓶颈。
+    - 参考：[Linux USB 设备属性实现](https://github.com/torvalds/linux/blob/master/drivers/usb/core/sysfs.c)。
 tagSlugs:
   - high-speed-interface
 hardware_modules:

@@ -8,9 +8,11 @@ topic: MCU 与嵌入式软件
 answers:
   embedded-mcu: |-
     ## 作答要点
-    - 中断里应尽快退出，不能使用依赖任务调度的阻塞延时，也不应长时间忙等待。
-    - 忙等待会占用 CPU，时间受时钟、优化和中断打断影响；SysTick 通常提供系统节拍，任务延时可让出 CPU，但不等于硬实时定时。
-    - 中断只记录时间戳、置位事件或发送 FromISR 通知，把延时和业务处理放到任务或硬件定时器中。
+    - 中断服务函数应尽快完成必要的硬件操作，不调用会使任务阻塞的延时函数。长时间占用 CPU 会推迟同级和低优先级中断及任务。
+    - 忙等待描述 CPU 如何等待，SysTick 是提供时间基准的计数器。即使以 SysTick 计时，轮询节拍变量的代码仍可能是忙等待。
+    - 例如 STM32F4 HAL 默认的 `HAL_Delay` 轮询软件节拍。若更新节拍的中断不能抢占当前 ISR，计数就不会前进，延时可能永远不结束。
+    - 短而精确的输出时序优先交给定时器比较或 PWM。其他工作由 ISR 记录时间戳、清除中断源，再用允许的中断安全接口通知任务处理。
+    - 参考：[STM32F4 HAL 时基与延时实现](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal.c)。
 tagSlugs:
   - timing
   - embedded-firmware

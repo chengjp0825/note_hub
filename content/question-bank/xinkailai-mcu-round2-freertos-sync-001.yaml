@@ -8,11 +8,12 @@ topic: MCU 与嵌入式软件
 answers:
   embedded-mcu: |-
     ## 作答要点
-    - 信号量用于同步事件或互斥，不承担业务数据传递；互斥锁还需要优先级继承。
-    - 任务通知适合单接收任务的轻量事件、计数或一个 32 位值，开销最低。
-    - 队列适合传递结构化数据、多个生产者/消费者和需要排队的消息，并明确长度、超时和溢出策略。
-    - 中断中只调用 FromISR API，并通过唤醒高优先级任务完成后续处理。
-    - 参考：[FreeRTOS 任务通知 API](https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/04-xTaskNotify)。
+    - 只需唤醒任务时可用二值信号量。多次触发可能合并，若要保留次数可用计数信号量，并检查达到上限时的发送结果。
+    - 只有一个目标任务且只需事件位、计数或一个 32 位值时，可用任务通知。按位设置会合并相同事件，覆盖写会丢掉未处理的旧值，按业务选择通知方式。
+    - 要逐条传递带时间戳的样本时用队列。队列按项复制，传指针时只复制指针，必须约定谁持有缓冲区、何时归还以及队满时如何处理。
+    - 互斥锁有任务所有权和优先级继承，用于任务间保护共享资源。ISR 不能获取或释放互斥锁。
+    - 中断优先级须符合移植层的系统调用限制。使用对应的 `FromISR` API，检查返回值，将 `xHigherPriorityTaskWoken` 初始化为 `pdFALSE`，若被置真则按移植层约定请求切换。
+    - 参考：[FreeRTOS 互斥锁](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/02-Queues-mutexes-and-semaphores/04-Mutexes) 和 [中断发送队列项](https://www.freertos.org/Documentation/02-Kernel/04-API-references/06-Queues/06-xQueueSendToBackFromISR)。
 tagSlugs:
   - embedded-firmware
   - timing

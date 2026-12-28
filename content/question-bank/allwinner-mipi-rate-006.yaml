@@ -9,16 +9,18 @@ topic: 高速接口与 FPGA
 answers:
   hardware: |-
     ## 作答要点
-    - MIPI 屏链路的实际速率不是固定“一个数”，由分辨率、刷新率、颜色位宽、lane 数和 blanking 决定。
-    - 可用 `lane_rate≈pixel_rate×bits_per_pixel/lanes`（再考虑协议开销）估算，再与 SoC D-PHY、面板和 PCB 能力取小值。
-    - 最终以 DRM/设备树配置和示波器/协议分析仪测得的 HS 速率为准；
-    - MIPI D-PHY 同时包含高速差分传输和低功耗状态，不能把像素时钟直接当作 lane rate。
-    - 参考：[MIPI D-PHY 官方介绍](https://www.mipi.org/specifications/d-phy)
+    - 先限定为未压缩 DSI 视频模式。用有效像素数、刷新率和线上每像素位数计算有效载荷下限，再按实际视频模式核对消隐期和可用的高速发送时间。
+    - 以像素时钟含消隐的 148.5 MHz、RGB888、4 条数据 lane 为例，按像素节拍初估每 lane 为 `148.5 × 24 / 4 = 891 Mb/s`。时钟 lane 不参与分摊。
+    - 按每行实际发送的包头、有效数据、校验及模式开销核算，在可用的 HS 时间内发完。突发模式的瞬时需求可能高于平均值，注意避免重复计算消隐。
+    - 检查主控、PHY、面板和通道共同允许的速率范围及 PLL 档位。需求超过上限时应增加可用 lane 或调整显示模式，直接把速率压到上限可能导致行数据发不完。
+    - 验证实际线速率、行时序和连续刷新稳定性，检查 FIFO 欠载、花屏及温度边界。
   embedded-linux: |-
     ## 作答要点
-    - 从 Linux 侧读取面板 mode、lane 数、bpp 和驱动日志，核对设备树 `data-lanes`、时钟/速率配置与面板 datasheet；
-    - 出现花屏时再结合 PHY lock、D-PHY 错误计数和抓波形判断是速率、时序还是信号完整性问题。
-    - 不要只凭“能点亮”推断链路已经在目标速率稳定运行。
+    - 从当前 DRM 显示模式读取像素时钟和行场总周期，再查面板或桥驱动实际设置的 `lanes`、`format` 和 `mode_flags`。设备树是否声明 lane 数取决于对应绑定。
+    - 按线上格式计算位数。Linux DSI 中 `RGB666_PACKED` 为 18 位，松散打包的 `RGB666` 占 24 位。按像素时钟乘线上位数再除以数据 lane 数，初估每 lane 的比特率。
+    - 核对主机驱动对 burst、消隐、包开销和 PLL 取整的处理。区分像素时钟、lane 比特率和字节时钟，检查最终配置是否同时符合面板和主机要求。
+    - 对照实际模式、PHY 状态和主机 FIFO 错误。若降低刷新率后恢复，继续检查带宽、时序和信号裕量，不能据此单独认定硬件故障。
+    - 参考：[Linux DSI 像素格式与位数](https://github.com/torvalds/linux/blob/master/include/drm/drm_mipi_dsi.h)。
 tagSlugs:
   - high-speed-interface
 hardware_modules:

@@ -8,10 +8,11 @@ topic: 通信与网络
 answers:
   embedded-mcu: |-
     ## 作答要点
-    - 先确认每个 CS 是否独立、默认电平是否正确，以及未选中的从设备是否真正释放 MISO。
-    - 用示波器核对 CS、SCK、MOSI、MISO 的时序、CPOL/CPHA、频率和片选建立保持时间。
-    - 降低速率并单设备隔离复现，再检查线长、串扰、电平转换、电源和地弹噪声。
-    - 软件侧增加超时、总线互斥、错误重试和设备复位，保留原始波形与错误计数。
+    - 先逐个接入从机，找到出错的组合。检查各 CS 的独立控制、复位默认状态和切换间隔，确认任一时刻只有目标器件被选中。
+    - 检查未选中的从机是否释放 MISO。以 ESP32 的 SPI 从机为例，CS 无效时仍可能驱动 MISO。出现总线争用时要考虑三态缓冲隔离或分总线。
+    - 逐设备核对 CPOL、CPHA、位序、最高时钟和片选建立保持时间。抓取从上一个 CS 撤销到下一次首位采样的波形，降速复测并检查线长、串扰和电平转换。
+    - 软件互斥范围要覆盖模式切换、片选、收发和结束处理。等最后一位真正发完再释放总线，记录超时与错误计数，并验证并发访问和连续切换。
+    - 参考：[ESP-IDF 的 ESP32 SPI 从机限制](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/spi_slave.html)。
 tagSlugs:
   - communications
 hardware_modules:
