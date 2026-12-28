@@ -9,7 +9,7 @@ if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
 
 const ratingLabels = RATING_LABELS
-const { ratingLoadError, searching, recoveryOptions } = bank
+const { ratingLoadError, searching, recoveryOptions, scrollToQuestionList } = bank
 const shortRoleLabels: Record<string, string> = {
   hardware: '硬件',
   'embedded-linux': '嵌入式 Linux',
@@ -23,16 +23,11 @@ function roleSummary(roles: string[]) {
     .join(' / ')
 }
 
-function depthClass(depth: string) {
-  return `depth-${depth.toLowerCase()}`
-}
-
-function prevPage() {
-  if (page.value > 1) page.value -= 1
-}
-
-function nextPage() {
-  if (page.value < pageCount.value) page.value += 1
+function changePage(step: number, event: MouseEvent) {
+  const next = page.value + step
+  if (searching.value || next < 1 || next > pageCount.value) return
+  page.value = next
+  scrollToQuestionList(event.detail === 0)
 }
 </script>
 
@@ -55,33 +50,17 @@ function nextPage() {
       <span class="card-main">
         <strong>{{ item.question }}</strong>
         <span class="card-meta">
-          <span
-            v-if="ratings[item.id]"
-            class="rating-dot"
-            :class="`rating-${ratings[item.id]}`"
-            role="img"
-            :title="ratingLabels[ratings[item.id]]"
-            :aria-label="ratingLabels[ratings[item.id]]"
-          />
-          <span
-            class="depth"
-            :class="depthClass(item.depth)"
-            :title="`难度 ${item.depth}`"
-          >{{ item.depth }}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="depth" :class="`depth-${item.depth}`" :title="`难度 ${item.depth}`">{{ item.depth }}</span>
+          <span v-if="ratings[item.id]" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
           <span class="meta-text">{{ roleSummary(item.roles) }}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
           <span class="meta-text">{{ item.companies.join('、') }}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span class="meta-text">{{ item.topic }}</span>
-          <template v-if="item.tags.length">
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-tag">#{{ item.tags[0] }}</span>
-            <span v-if="item.tags[1]" class="meta-tag">#{{ item.tags[1] }}</span>
-          </template>
+          <span class="meta-text meta-topic">{{ item.topic }}</span>
+          <span v-for="tag in item.tags.slice(0, 2)" :key="tag" class="meta-tag">#{{ tag }}</span>
         </span>
       </span>
-      <span class="arrow" aria-hidden="true">→</span>
+      <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 3 5 5-5 5" />
+      </svg>
     </button>
   </div>
   <div v-else-if="message || searching" class="empty" role="status">{{ message || '正在筛选…' }}</div>
@@ -94,9 +73,9 @@ function nextPage() {
     </div>
   </div>
   <nav v-if="pageCount > 1" class="pagination" aria-label="题目分页">
-    <button type="button" :disabled="searching || page === 1" @click="prevPage">上一页</button>
+    <button type="button" :disabled="searching || page === 1" @click="changePage(-1, $event)">上一页</button>
     <span>第 {{ page }} / {{ pageCount }} 页</span>
-    <button type="button" :disabled="searching || page === pageCount" @click="nextPage">下一页</button>
+    <button type="button" :disabled="searching || page === pageCount" @click="changePage(1, $event)">下一页</button>
   </nav>
 </template>
 
@@ -108,48 +87,23 @@ function nextPage() {
 }
 
 .card {
-  position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  grid-template-columns: 26px minmax(0, 1fr) 16px;
   align-items: start;
-  gap: 10px;
-  box-sizing: border-box;
+  gap: 12px;
   width: 100%;
-  min-height: 96px;
-  margin: 0;
-  padding: 16px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+  padding: 16px 10px;
   color: var(--vp-c-text-1);
   text-align: left;
-  font: inherit;
-  cursor: pointer;
   transition: background-color 0.16s ease;
 }
 
-.card::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 14px;
-  height: 1px;
-  background: var(--qb-border);
-  transition: opacity 0.16s ease;
-}
-
-.card:last-child::after {
-  display: none;
+.card + .card {
+  border-top: 1px solid var(--qb-border);
 }
 
 .card:hover {
-  background: color-mix(in srgb, var(--vp-c-text-1) 5%, transparent);
-}
-
-.card:hover::after,
-.card.active::after {
-  opacity: 0;
+  background: var(--qb-accent-tint);
 }
 
 .card:focus-visible {
@@ -163,15 +117,14 @@ function nextPage() {
 }
 
 .card .index {
-  padding-top: 2px;
   color: var(--vp-c-text-2);
-  font: 600 0.78rem/1.5 var(--vp-font-family-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font: 500 0.8125rem/24px var(--vp-font-family-mono);
 }
 
 .card:hover .index,
-.card.active .index {
+.card:hover .arrow,
+.card.active .index,
+.card.active .arrow {
   color: var(--qb-accent-strong);
 }
 
@@ -179,109 +132,67 @@ function nextPage() {
   display: grid;
   gap: 8px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card strong {
-  display: block;
-  min-width: 0;
-  color: var(--vp-c-text-1);
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  line-height: 1.55;
 }
 
 .card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 4px 12px;
   min-width: 0;
   color: var(--vp-c-text-2);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
-.depth {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-}
-
-.depth-1 {
-  background: var(--vp-c-green-soft);
-  color: var(--vp-c-green-1);
-}
-
-.depth-2 {
-  background: var(--vp-c-yellow-soft);
-  color: var(--vp-c-yellow-1);
-}
-
-.depth-3 {
-  background: var(--vp-c-red-soft);
-  color: var(--vp-c-red-1);
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 .rating-dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 550;
+}
+
+.rating-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
+  background: currentColor;
 }
 
-.rating-dot.rating-mastered {
-  background: var(--vp-c-green-1);
+.rating-mastered {
+  color: var(--vp-c-green-1);
 }
 
-.rating-dot.rating-uncertain {
-  background: var(--vp-c-yellow-1);
+.rating-uncertain {
+  color: var(--vp-c-yellow-1);
 }
 
-.rating-dot.rating-review {
-  background: var(--vp-c-red-1);
-}
-
-.meta-sep {
-  color: var(--vp-c-text-2);
-  opacity: 0.55;
-}
-
-.meta-text {
-  color: var(--vp-c-text-2);
-  overflow-wrap: anywhere;
+.rating-review {
+  color: var(--vp-c-red-1);
 }
 
 .meta-tag {
-  color: var(--vp-c-text-2);
-  opacity: 0.72;
-  overflow-wrap: anywhere;
+  font-size: 0.75rem;
 }
 
 .arrow {
+  width: 16px;
+  height: 16px;
+  align-self: center;
   color: var(--vp-c-text-3);
-  opacity: 0.55;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  text-align: right;
-  transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.16s ease, color 0.16s ease;
 }
 
 .card:hover .arrow {
-  color: var(--vp-c-text-1);
-  opacity: 1;
   transform: translateX(2px);
-}
-
-.card.active .arrow {
-  color: var(--qb-accent-strong);
-  opacity: 1;
 }
 
 .empty {
@@ -359,15 +270,18 @@ function nextPage() {
 
 @media (max-width: 640px) {
   .card {
-    grid-template-columns: 24px minmax(0, 1fr) 14px;
+    grid-template-columns: 20px minmax(0, 1fr) 14px;
     gap: 6px;
-    min-height: 0;
-    padding: 14px 10px;
+    padding: 14px 0;
   }
 
-  .card::after {
-    right: 10px;
-    left: 10px;
+  .arrow {
+    width: 14px;
+    height: 14px;
+  }
+
+  .card:hover .arrow {
+    transform: none;
   }
 
   .card strong {
@@ -375,7 +289,13 @@ function nextPage() {
   }
 
   .card-meta {
-    font-size: 0.74rem;
+    gap: 4px 9px;
+    font-size: 0.76rem;
+  }
+
+  .meta-tag,
+  .meta-topic {
+    display: none;
   }
 
   .pagination {
@@ -384,7 +304,7 @@ function nextPage() {
 
   .pagination button {
     min-width: 74px;
-    height: 34px;
+    height: 40px;
   }
 }
 </style>

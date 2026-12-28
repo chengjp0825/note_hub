@@ -113,17 +113,19 @@ export function useQuestionNavigation(options: NavigationOptions) {
     const pageChanged = lastPage !== page.value || lastSize !== pageSize.value
     if (!filtersChanged && !pageChanged) return
     writeUrl()
-    if (pageChanged) scrollToQuestionList()
   })
 
-  function scrollToQuestionList(behavior: ScrollBehavior = 'smooth') {
+  // 筛选和编辑每页数量也会重置页码，只有主动翻页才移动视口和焦点。
+  function scrollToQuestionList(keyboard: boolean) {
     nextTick(() => {
       if (!isCurrentPage() || typeof document === 'undefined') return
       const target = document.querySelector('.bank .count')
       if (!target) return
       const navHeight = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vp-nav-height')) || 64
       const top = target.getBoundingClientRect().top + window.scrollY - navHeight - 16
-      window.scrollTo({ top: Math.max(0, top), behavior })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.querySelector<HTMLElement>('.bank .list .card')?.focus({ preventScroll: true })
+      window.scrollTo({ top: Math.max(0, top), behavior: keyboard || reduceMotion ? 'instant' : 'smooth' })
     })
   }
 

@@ -7,12 +7,13 @@
   --vp-c-brand-3: #93c5fd;
 
   /* 题库界面语义 token：基于 VitePress 变量，亮色与暗色分别适配 */
-  --qb-page-bg: var(--vp-c-bg-alt);
   --qb-surface: var(--vp-c-bg);
   --qb-surface-2: var(--vp-c-bg-soft);
   --qb-border: var(--vp-c-divider);
   --qb-border-strong: color-mix(in srgb, var(--vp-c-divider) 55%, var(--vp-c-text-3));
   --qb-accent-strong: color-mix(in srgb, var(--vp-c-brand-1) 72%, #000);
+  --qb-primary: color-mix(in srgb, var(--vp-c-brand-1) 76%, #000);
+  --qb-primary-hover: color-mix(in srgb, var(--vp-c-brand-1) 66%, #000);
   --qb-accent-soft: color-mix(in srgb, var(--vp-c-brand-1) 13%, transparent);
   --qb-accent-tint: color-mix(in srgb, var(--vp-c-brand-1) 6%, transparent);
   --qb-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -36,18 +37,9 @@ body.question-bank-sidebar-ready .VPSidebarItem.question-bank-current > .item > 
   background-color: var(--vp-c-brand-1) !important;
 }
 
-/* 题库页：页面浅底 + 实体卡片表面；常驻滚动条槽位，
-   打开抽屉锁定时仅切换 body overflow，不产生横向像素偏移。 */
+/* 打开题库抽屉时保留页面滚动条槽位，避免背景内容横向跳动。 */
 html:has(.bank) {
   scrollbar-gutter: stable;
-}
-
-body:has(.bank) {
-  background: var(--qb-page-bg);
-}
-
-body:has(.bank) .VPContent {
-  background: var(--qb-page-bg);
 }
 
 /* VitePress 顶部导航在平板宽度会保留一条超出内容；题库页不让它扩大页面滚动宽度。 */
@@ -65,7 +57,6 @@ body:has(.bank) .VPNav {
   --vp-sidebar-bg-color: #0a0a0a;
   --vp-nav-bg-color: #0a0a0a;
 
-  --qb-page-bg: var(--vp-c-bg);
   --qb-surface: var(--vp-c-bg-alt);
   --qb-surface-2: var(--vp-c-bg-elv);
   --qb-border: var(--vp-c-divider);

@@ -31,6 +31,7 @@ const {
   singleTabOnly,
   practice,
   activeIndex,
+  items,
   canGoPrev,
   canGoNext,
   close,
@@ -51,6 +52,13 @@ const labels = QUESTION_ROLE_LABELS
 function refreshBank() {
   window.location.reload()
 }
+const recall = ref<HTMLElement | null>(null)
+function showAnswer() {
+  // 查看或重试按钮会被加载状态替换，让键盘焦点留在同一个回答区。
+  recall.value?.focus({ preventScroll: true })
+  void show()
+}
+
 const panel = ref<HTMLElement | null>(null)
 const body = ref<HTMLElement | null>(null)
 let previousBodyOverflow = ''
@@ -161,7 +169,9 @@ onUnmounted(() => {
             <p v-if="practice" aria-live="polite" :title="practice.title + ' · ' + active.id">
               {{ activeIndex + 1 }} / {{ practice.items.length }} · {{ practice.title }}
             </p>
-            <p v-else>QUESTION / {{ active.id }}</p>
+            <p v-else :title="active.id" aria-live="polite">
+              <span v-if="activeIndex >= 0">{{ activeIndex + 1 }} / {{ items.length }} · </span>{{ active.topic }}
+            </p>
             <div class="drawer-bar-actions">
               <button type="button" class="nav-btn" :disabled="!canGoPrev" aria-label="上一题" title="上一题（←）" @click="openPrev">←</button>
               <button type="button" class="nav-btn" :disabled="!canGoNext" aria-label="下一题" title="下一题（→）" @click="openNext">→</button>
@@ -171,17 +181,16 @@ onUnmounted(() => {
           <div ref="body" class="drawer-body">
             <h2 id="question-drawer-title">{{ active.question }}</h2>
             <div class="question-context">
-              <div><b>所属专题</b><span>{{ active.topic }}</span></div>
-              <div><b>适用岗位</b><span>{{ active.roles.map((role) => labels[role]).join('、') }}</span></div>
-              <div><b>技术标签</b><span>{{ active.tags.join('、') }}</span></div>
-              <div><b>难度 · 视角</b><span>{{ active.depth }} · {{ active.answerViews.length }} 个回答视角</span></div>
+              <span class="depth" :class="`depth-${active.depth}`" :title="`难度 ${active.depth}`">{{ active.depth }}</span>
+              <span v-if="practice">{{ active.topic }}</span>
+              <span>{{ active.roles.map((role) => labels[role]).join('、') }}</span>
+              <span v-for="tag in active.tags" :key="tag">#{{ tag }}</span>
             </div>
-            <section class="recall-section">
-              <p>{{ answerShown ? '参考回答' : '主动回忆' }}</p>
-              <template v-if="!answerShown">
-                <span>先给出直接结论，再说明判断依据、实施步骤和验证方法。</span>
-                <button class="primary" @click="show">查看参考回答</button>
-              </template>
+            <section ref="recall" class="recall-section" tabindex="-1" aria-label="参考回答">
+              <div v-if="!answerShown" class="recall-prompt">
+                <span>先试着回答，再核对{{ views.length > 1 ? ` ${views.length} 个岗位的` : '' }}作答要点。</span>
+                <button class="primary" @click="showAnswer">查看参考回答</button>
+              </div>
               <div v-else-if="answerLoading" class="answer-loading" aria-live="polite">
                 <span>正在加载答案…</span>
                 <i></i>
@@ -191,7 +200,7 @@ onUnmounted(() => {
               <template v-else-if="answerError">
                 <span class="answer-error">{{ answerError }}</span>
                 <button v-if="answerNeedsRefresh" class="primary" @click="refreshBank">刷新题库</button>
-                <button v-else class="primary" @click="show">重新加载答案</button>
+                <button v-else class="primary" @click="showAnswer">重新加载答案</button>
               </template>
               <template v-else>
                 <div class="tabs" role="tablist" aria-label="回答视角">

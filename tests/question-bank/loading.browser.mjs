@@ -104,6 +104,9 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       await page.locator('.answer-loading').getByText('正在加载答案…').waitFor()
       assert.equal(await panel.count(), 0)
       assert.equal(await page.locator('.practice-actions').count(), 0)
+      assert.ok(await page.locator('.recall-section').evaluate(el => el === document.activeElement))
+      await page.keyboard.press('Tab')
+      assert.ok(await page.locator('[role=dialog]').evaluate(el => el.contains(document.activeElement)))
     } finally {
       shard.resolve()
       renderer.resolve()
@@ -121,6 +124,20 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       assert.equal(url.pathname, `/generated/question-bank/details-${part}.json`)
       assert.deepEqual(url.searchParams.getAll('v'), [contentVersion])
     }
+  })
+
+  await scenario('分片加载失败时可以留在回答区用键盘重试', async page => {
+    await page.route(isDetails, route => route.fulfill({ status: 503, body: 'unavailable' }), { times: 1 })
+    await page.goto(bank)
+    await page.locator('.list .card').first().click()
+    await page.getByRole('button', { name: '查看参考回答' }).press('Enter')
+    const retry = page.getByRole('button', { name: '重新加载答案' })
+    await retry.waitFor()
+    await page.keyboard.press('Tab')
+    assert.ok(await retry.evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Enter')
+    await page.locator('#question-answer-panel').waitFor()
+    assert.ok(await page.locator('.recall-section').evaluate(el => el === document.activeElement))
   })
 
   await scenario('答案脚本过期时提示刷新，保留题目并恢复视角切换', async (page, requests) => {

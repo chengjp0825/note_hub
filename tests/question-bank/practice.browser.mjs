@@ -76,6 +76,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     const fpgaButton = page.locator('#filters-role button').filter({ hasText: 'FPGA 工程师' })
     await fpgaButton.click()
     await settled(questions.filter(q => q.roles.some(r => ['hardware', 'fpga'].includes(r))).length)
+    await page.getByText('满足任一岗位', { exact: true }).waitFor()
     await fpgaButton.hover()
     assert.ok(await page.locator('#filters-role > div').evaluate(async el => {
       await Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished))
@@ -89,17 +90,35 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
           return bounds.left >= row.left - 1 && bounds.right <= row.right + 1
         })
     }))
-    for (const selector of ['#filters-topic', '#filters-tag']) {
+    const expandable = ['#filters-topic', '#filters-tag']
+    for (const selector of expandable) {
       const row = page.locator(selector + ' > div')
       const more = row.locator('.tag-more')
+      assert.ok(await more.evaluate(el => {
+        const bounds = el.getBoundingClientRect()
+        const row = el.parentElement.getBoundingClientRect()
+        return bounds.width > 0 && bounds.left >= row.left - 1 && bounds.right <= row.right + 1
+      }), selector + ' 收起时应直接看到更多入口')
       await more.click()
       assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+    }
+    // 直接刷新时要同时恢复按钮语义和实际可见选项。
+    await page.reload()
+    await settled(questions.filter(q => q.roles.some(r => ['hardware', 'fpga'].includes(r))).length)
+    for (const selector of expandable) {
+      const row = page.locator(selector + ' > div')
+      const more = row.locator('.tag-more')
+      assert.equal(await more.getAttribute('aria-expanded'), 'true')
+      assert.equal(await row.locator('button:visible').count(), await row.locator('button').count())
       await more.click()
+      assert.equal(await more.getAttribute('aria-expanded'), 'false')
+      assert.ok(await row.locator('button:visible').count() < await row.locator('button').count())
     }
     await checkLayout()
     await goto({ role: 'fpga', topic: '通信与网络', source: '保留', pageSize: '5' })
     await settled(0)
     assert.ok(await topic('通信与网络').isEnabled())
+    assert.ok(await topic('通信与网络').isVisible(), '无结果时仍能看到当前专题')
     await btn('清除专题 · 查看 ' + fpga.length + ' 题').click()
     await settled(fpga.length)
     assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), { role: 'fpga', source: '保留', pageSize: '5' })
@@ -177,6 +196,20 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await settled(fpga.length)
     await review.filter({ hasText: '复习薄弱题 3' }).waitFor()
     await checkLayout()
+    // 有复习和清除入口时会折成两行，Tab 顺序仍应从左到右、从上到下。
+    const tools = page.locator('.count input, .count button')
+    const positions = await tools.evaluateAll(controls => controls.map(control => {
+      const { left, top, height } = control.getBoundingClientRect()
+      return { left, y: top + height / 2 }
+    }))
+    await tools.first().focus()
+    for (let i = 1; i < positions.length; i++) {
+      const prev = positions[i - 1]
+      const next = positions[i]
+      assert.ok(next.y > prev.y + 1 || (Math.abs(next.y - prev.y) <= 1 && next.left > prev.left))
+      await page.keyboard.press('Tab')
+      assert.ok(await tools.nth(i).evaluate(el => document.activeElement === el))
+    }
     // 在同一轮事件循环里检查防抖期间的状态，不依赖 Worker 的实际响应速度。
     assert.ok(await page.locator('.tools input').evaluate(async input => {
       input.value = 'never-a-valid-question'
@@ -192,6 +225,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await review.click()
     await checkTitle(queue[0])
     assert.match(await header.innerText(), /1 \/ 3.*薄弱题复习/)
+    assert.ok(await page.locator('.question-context').getByText(queue[0].topic, { exact: true }).isVisible())
     assert.ok(await btn('上一题').isDisabled())
     await show.click()
     const mastered = page.locator('.practice-actions .rating-mastered')
@@ -258,6 +292,8 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
 
     const question = 'xinkailai-mcu-round2-i2c-bus-recovery-005'
     await goto({ question, practiceArticle: 'bus-i2c' })
+    const articleRow = questions.find(row => row.id === question)
+    await page.locator('.question-context').getByText(articleRow.topic, { exact: true }).waitFor()
     await show.click()
     const read = page.locator('.practice-actions .next')
     await read.waitFor()
@@ -285,6 +321,39 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.equal(await page.evaluate(([key, id]) => JSON.parse(localStorage.getItem(key))[id],
       [storageKey, question]), 'mastered')
     console.log('PASS 单题练习的键盘焦点以及评分保存后返回原文')
+
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await goto({ role: 'fpga', pageSize: '5', page: '2' })
+    await settled(fpga.length)
+    assert.ok(await page.locator('.bank').evaluate(el => el.clientWidth > innerWidth / 2),
+      '题库主栏不应被空的文章目录挤窄')
+    const search = page.locator('.tools input')
+    await search.fill('DDR')
+    await page.waitForURL(url => url.searchParams.get('q') === 'DDR' && !url.searchParams.has('page'))
+    await page.locator('.count[aria-busy=false]').waitFor()
+    assert.ok(await search.evaluate(async input => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return input === document.activeElement && scrollY <= 1
+    }), '搜索重置页码时不得把输入框卷出屏幕')
+    await btn('清除关键词').click()
+    await settled(fpga.length)
+    assert.ok(await search.evaluate(input => input === document.activeElement && !input.value))
+    await btn('下一页').press('Enter')
+    await page.locator('.count b').filter({ hasText: '第 2 /' }).waitFor()
+    const firstCard = page.locator('.list .card').first()
+    assert.equal(await firstCard.locator('strong').innerText(), fpga[5].question)
+    assert.ok(await firstCard.evaluate(el => {
+      const bounds = el.getBoundingClientRect()
+      return document.activeElement === el && bounds.top >= 0 && bounds.bottom <= innerHeight
+    }), '键盘翻页后首题应在视口内并获得焦点')
+    await page.keyboard.press('Enter')
+    await checkTitle(fpga[5])
+    await show.press('Enter')
+    await page.locator('#question-answer-panel').waitFor()
+    assert.ok(await page.locator('.recall-section').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Tab')
+    assert.ok(await page.locator('[role=tab][aria-selected=true]').evaluate(el => el === document.activeElement))
+    console.log('PASS 搜索原位编辑、键盘翻页和回答视角焦点')
   } finally {
     await context.close()
   }
