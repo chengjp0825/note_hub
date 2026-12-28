@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 
@@ -7,6 +7,7 @@ const bank = inject(QUESTION_BANK_KEY)
 if (!bank) throw new Error('QuestionBankFilters must be used inside QuestionBank')
 
 const {
+  loading,
   query,
   roles,
   company,
@@ -54,7 +55,93 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const randomButton = ref<HTMLButtonElement | null>(null)
 const canReview = computed(() => !ratingLoadError.value && reviewItems.value.length > 0)
 const canResume = computed(() => !ratingLoadError.value && remainingItems.value.length > 0)
+const primaryAction = computed(() => canResume.value ? 'resume' : canReview.value ? 'review' : 'random')
 const reviewScope = '包含所有结果页，先复习「需要复习」，再复习「还模糊」。'
+
+const panelButton = ref<HTMLButtonElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+const panelExpanded = ref(false)
+let narrow: MediaQueryList
+const preferenceKey = () => narrow.matches ? 'question-bank-filters-mobile' : 'question-bank-filters-desktop'
+const isFilterAnchor = () => ['#filters-topic', '#filters-company', '#filters-tag'].includes(location.hash)
+
+// 总开关独立于专题、标签各自的“更多”，横竖屏切换时不覆盖另一种布局的偏好。
+function restorePanel() {
+  let saved = null
+  try {
+    saved = sessionStorage.getItem(preferenceKey())
+  } catch {
+    // 存储不可用时仍允许本页手动切换。
+  }
+  panelExpanded.value = saved === null ? !narrow.matches : saved === 'open'
+  if (!panelExpanded.value && panel.value?.contains(document.activeElement)) {
+    panelButton.value?.focus({ preventScroll: true })
+  }
+}
+
+function togglePanel() {
+  panelExpanded.value = !panelExpanded.value
+  // 锚点跳转会自动打开筛选。手动收起后，抽屉后退重建组件时要尊重本条历史记录。
+  if (isFilterAnchor()) {
+    history.replaceState({ ...history.state, questionBankFiltersClosed: !panelExpanded.value }, '')
+  }
+  try {
+    sessionStorage.setItem(preferenceKey(), panelExpanded.value ? 'open' : 'closed')
+  } catch {
+    // 无法持久化时保留当前组件状态。
+  }
+}
+
+// 从公司页或侧栏进来时目标必须可见，但不应覆盖手动保存的展开偏好。
+function revealAnchor() {
+  if (!isFilterAnchor() || history.state?.questionBankFiltersClosed) return
+  panelExpanded.value = true
+  if (loading.value || history.state?.scrollPosition != null) return
+  // 路由可能在筛选展开、选项渲染之前就已滚动。等本轮布局完成后只补齐视口外的目标。
+  const hash = location.hash
+  nextTick(() => requestAnimationFrame(() => {
+    if (!panelExpanded.value || hash !== location.hash || history.state?.questionBankDrawer) return
+    const group = panel.value?.querySelector(hash)
+    const target = group?.querySelector('[aria-pressed="true"]') ?? group
+    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }))
+}
+
+watch(loading, revealAnchor)
+
+onMounted(() => {
+  narrow = window.matchMedia('(max-width: 640px)')
+  restorePanel()
+  revealAnchor()
+  narrow.addEventListener('change', restorePanel)
+  window.addEventListener('hashchange', revealAnchor)
+  window.addEventListener('question-bank-route-change', revealAnchor)
+})
+
+onUnmounted(() => {
+  narrow.removeEventListener('change', restorePanel)
+  window.removeEventListener('hashchange', revealAnchor)
+  window.removeEventListener('question-bank-route-change', revealAnchor)
+})
+
+const removableFilters = computed(() => {
+  const filters: { label: string, value: string, remove: () => void }[] = []
+  if (!panelExpanded.value) {
+    if (topic.value) filters.push({ label: '专题', value: topic.value, remove: selectAllTopic })
+    if (company.value) filters.push({ label: '公司', value: company.value, remove: selectAllCompany })
+    if (activeTagLabel.value) filters.push({ label: '技术标签', value: activeTagLabel.value, remove: selectAllTag })
+  }
+  if (clusterLabel.value) filters.push({ label: '题组', value: clusterLabel.value, remove: () => { cluster.value = null } })
+  if (moduleLabels.value.length) filters.push({
+    label: '模块', value: moduleLabels.value.join('、'), remove: () => { hardwareModules.value = [] }
+  })
+  return filters
+})
+
+function removeFilter(remove: () => void) {
+  remove()
+  panelButton.value?.focus({ preventScroll: true })
+}
 
 // 关闭抽屉后，排队中的写入或其他标签页仍可能移除当前聚焦的入口。
 watch([canReview, canResume], ([review, resume]) => {
@@ -139,82 +226,104 @@ const toggleTagsExpanded = () => {
         <span v-else class="filter-help optional">可多选</span>
       </div>
     </div>
-    <div id="filters-topic" class="filter-group" role="group" aria-label="专题筛选">
-      <b>专题</b>
-      <div>
-        <button type="button" :aria-pressed="!topic" :class="{ on: !topic }" @click="selectAllTopic">全部</button>
-        <button
-          v-for="name in visibleTopics"
-          :key="name"
-          type="button"
-          :aria-pressed="topic === name"
-          :disabled="topic !== name && (searching || !choiceCounts.topics.has(name))"
-          :class="{ on: topic === name, 'extra-option': !topicsExpanded && name !== topicPreview }"
-          @click="toggleTopic(name)"
-        >{{ name }} <small>{{ choiceCounts.topics.get(name) ?? 0 }}</small></button>
-        <button
-          v-if="visibleTopics.length > 1"
-          class="tag-more"
-          :class="{ 'mobile-more': !remainingTopicCount }"
-          :aria-label="topicsExpanded ? '收起专题' : '展开更多专题'"
-          type="button"
-          :aria-expanded="topicsExpanded"
-          @click="toggleTopicsExpanded"
-        >
-          {{ topicsExpanded ? '收起' : '更多' }}<span v-if="!topicsExpanded" class="more-count">{{ remainingTopicCount }}</span>
-        </button>
-      </div>
+    <div class="filter-controls">
+      <button
+        ref="panelButton"
+        class="filter-toggle"
+        type="button"
+        aria-controls="qb-facets"
+        :aria-expanded="panelExpanded"
+        @click="togglePanel"
+      >{{ panelExpanded ? '收起筛选' : '更多筛选' }}</button>
+      <span v-if="!panelExpanded" class="filter-hint">专题 · 公司 · 标签</span>
+      <button v-if="hasActiveFilters" type="button" class="clear" @click="removeFilter(clear)">清除筛选</button>
     </div>
-    <div id="filters-company" class="filter-group" role="group" aria-label="公司筛选">
-      <b>公司</b>
-      <div>
-        <button type="button" :aria-pressed="!company" :class="{ on: !company }" @click="selectAllCompany">全部</button>
-        <button
-          v-for="name in companies"
-          :key="name"
-          type="button"
-          :aria-pressed="company === name"
-          :disabled="company !== name && (searching || !choiceCounts.companies.has(name))"
-          :title="`${name} · ${choiceCounts.companies.get(name) ?? 0} 题`"
-          :class="{ on: company === name }"
-          @click="toggleCompany(name)"
-        >{{ name }}<small v-if="roles.length || topic || activeTagLabel || query || cluster || hardwareModules.length">{{
-          choiceCounts.companies.get(name) ?? 0
-        }}</small></button>
+    <div
+      v-show="panelExpanded"
+      id="qb-facets"
+      ref="panel"
+      @keydown.esc.stop="togglePanel(); panelButton?.focus()"
+    >
+      <div id="filters-topic" class="filter-group" role="group" aria-label="专题筛选">
+        <b>专题</b>
+        <div>
+          <button type="button" :aria-pressed="!topic" :class="{ on: !topic }" @click="selectAllTopic">全部</button>
+          <button
+            v-for="name in visibleTopics"
+            :key="name"
+            type="button"
+            :aria-pressed="topic === name"
+            :disabled="topic !== name && (searching || !choiceCounts.topics.has(name))"
+            :class="{ on: topic === name, 'extra-option': !topicsExpanded && name !== topicPreview }"
+            @click="toggleTopic(name)"
+          >{{ name }} <small>{{ choiceCounts.topics.get(name) ?? 0 }}</small></button>
+          <button
+            v-if="visibleTopics.length > 1"
+            class="tag-more"
+            :class="{ 'mobile-more': !remainingTopicCount }"
+            :aria-label="topicsExpanded ? '收起专题' : '展开更多专题'"
+            type="button"
+            :aria-expanded="topicsExpanded"
+            @click="toggleTopicsExpanded"
+          >
+            {{ topicsExpanded ? '收起' : '更多' }}<span v-if="!topicsExpanded" class="more-count">{{ remainingTopicCount }}</span>
+          </button>
+        </div>
       </div>
-    </div>
-    <div id="filters-tag" class="filter-group" role="group" aria-label="技术标签筛选">
-      <b>技术标签</b>
-      <div>
-        <button type="button" :aria-pressed="!activeTagLabel" :class="{ on: !activeTagLabel }" @click="selectAllTag">全部</button>
-        <button
-          v-for="name in visibleTags"
-          :key="name"
-          type="button"
-          :aria-pressed="activeTagLabel === name"
-          :disabled="activeTagLabel !== name && (searching || !choiceCounts.tags.has(name))"
-          :class="{ on: activeTagLabel === name, 'extra-option': !tagsExpanded && name !== tagPreview }"
-          @click="toggleTag(name)"
-        >{{ name }} <small>{{ choiceCounts.tags.get(name) ?? 0 }}</small></button>
-        <button
-          v-if="visibleTags.length > 1"
-          class="tag-more"
-          :class="{ 'mobile-more': !remainingTagCount }"
-          :aria-label="tagsExpanded ? '收起技术标签' : '展开更多技术标签'"
-          type="button"
-          :aria-expanded="tagsExpanded"
-          @click="toggleTagsExpanded"
-        >
-          {{ tagsExpanded ? '收起' : '更多' }}<span v-if="!tagsExpanded" class="more-count">{{ remainingTagCount }}</span>
-        </button>
+      <div id="filters-company" class="filter-group" role="group" aria-label="公司筛选">
+        <b>公司</b>
+        <div>
+          <button type="button" :aria-pressed="!company" :class="{ on: !company }" @click="selectAllCompany">全部</button>
+          <button
+            v-for="name in companies"
+            :key="name"
+            type="button"
+            :aria-pressed="company === name"
+            :disabled="company !== name && (searching || !choiceCounts.companies.has(name))"
+            :title="`${name} · ${choiceCounts.companies.get(name) ?? 0} 题`"
+            :class="{ on: company === name }"
+            @click="toggleCompany(name)"
+          >{{ name }}<small v-if="roles.length || topic || activeTagLabel || query || cluster || hardwareModules.length">{{
+            choiceCounts.companies.get(name) ?? 0
+          }}</small></button>
+        </div>
+      </div>
+      <div id="filters-tag" class="filter-group" role="group" aria-label="技术标签筛选">
+        <b>技术标签</b>
+        <div>
+          <button type="button" :aria-pressed="!activeTagLabel" :class="{ on: !activeTagLabel }" @click="selectAllTag">全部</button>
+          <button
+            v-for="name in visibleTags"
+            :key="name"
+            type="button"
+            :aria-pressed="activeTagLabel === name"
+            :disabled="activeTagLabel !== name && (searching || !choiceCounts.tags.has(name))"
+            :class="{ on: activeTagLabel === name, 'extra-option': !tagsExpanded && name !== tagPreview }"
+            @click="toggleTag(name)"
+          >{{ name }} <small>{{ choiceCounts.tags.get(name) ?? 0 }}</small></button>
+          <button
+            v-if="visibleTags.length > 1"
+            class="tag-more"
+            :class="{ 'mobile-more': !remainingTagCount }"
+            :aria-label="tagsExpanded ? '收起技术标签' : '展开更多技术标签'"
+            type="button"
+            :aria-expanded="tagsExpanded"
+            @click="toggleTagsExpanded"
+          >
+            {{ tagsExpanded ? '收起' : '更多' }}<span v-if="!tagsExpanded" class="more-count">{{ remainingTagCount }}</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
-  <div v-if="cluster || hardwareModules.length" class="scope">
-    <button v-if="cluster" type="button" :aria-label="'清除题组 ' + clusterLabel" @click="cluster = null">题组 · {{ clusterLabel }} ×</button>
-    <button v-if="hardwareModules.length" type="button" :aria-label="'清除模块 ' + moduleLabels.join('、')" @click="hardwareModules = []">
-      模块 · {{ moduleLabels.join('、') }} ×
-    </button>
+  <div v-if="removableFilters.length" class="scope">
+    <button
+      v-for="filter in removableFilters"
+      :key="filter.label"
+      type="button"
+      :aria-label="'清除' + filter.label + ' ' + filter.value"
+      @click="removeFilter(filter.remove)"
+    >{{ filter.label }} · {{ filter.value }} ×</button>
   </div>
   <div class="count" aria-live="polite" :aria-busy="searching">
     <div class="count-info">
@@ -236,24 +345,47 @@ const toggleTagsExpanded = () => {
         题
       </label>
     </div>
-    <div class="count-actions">
-      <button v-if="items.length" id="qb-random" ref="randomButton" type="button" class="random" :disabled="searching" @click="openRandom">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.4-1.6 5-4m4-5c1.4-2 2.4-3 4-3h3m-3-3 3 3-3 3" />
+    <div v-if="items.length" class="count-actions">
+      <button
+        v-if="canResume"
+        id="qb-resume"
+        type="button"
+        class="resume"
+        :class="{ 'is-primary': primaryAction === 'resume' }"
+        :disabled="searching"
+        :aria-label="(reviewedCount ? '继续练习' : '顺序练习') + '，按当前顺序练习所有分页中未练的 ' + remainingItems.length + ' 题'"
+        @click="startRemaining(remainingItems, $event)"
+      >
+        {{ reviewedCount ? '继续练习' : '顺序练习' }}
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8h10M9 4l4 4-4 4" />
         </svg>
-        随机练习
       </button>
       <button
         v-if="canReview"
         id="qb-review"
         type="button"
         class="review"
+        :class="{ 'is-primary': primaryAction === 'review' }"
         :disabled="searching"
         :title="reviewScope"
         :aria-description="reviewScope"
         @click="startReview(reviewItems, $event)"
       >复习薄弱题 {{ reviewItems.length }}</button>
-      <button v-if="hasActiveFilters" type="button" class="clear" @click="clear">清除筛选</button>
+      <button
+        id="qb-random"
+        ref="randomButton"
+        type="button"
+        class="random"
+        :class="{ 'is-primary': primaryAction === 'random' }"
+        :disabled="searching"
+        @click="openRandom"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.4-1.6 5-4m4-5c1.4-2 2.4-3 4-3h3m-3-3 3 3-3 3" />
+        </svg>
+        随机练习
+      </button>
     </div>
     <div
       v-if="items.length && !ratingLoadError"
@@ -264,21 +396,7 @@ const toggleTagsExpanded = () => {
       <span class="track" aria-hidden="true">
         <span :style="{ width: (reviewedCount / items.length) * 100 + '%' }" />
       </span>
-      <button
-        v-if="canResume"
-        id="qb-resume"
-        type="button"
-        class="resume"
-        :disabled="searching"
-        :aria-label="(reviewedCount ? '继续练习' : '顺序练习') + '，按当前顺序练习所有分页中未练的 ' + remainingItems.length + ' 题'"
-        @click="startRemaining(remainingItems, $event)"
-      >
-        {{ reviewedCount ? '继续练习' : '顺序练习' }}
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 8h10M9 4l4 4-4 4" />
-        </svg>
-      </button>
-      <span v-else>已全部练习</span>
+      <span v-if="!remainingItems.length">已全部练习</span>
     </div>
   </div>
 </template>
@@ -286,12 +404,14 @@ const toggleTagsExpanded = () => {
 <style scoped>
 .tools {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   min-width: 0;
   padding-bottom: 18px;
 }
 
 .tools header {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -355,6 +475,24 @@ const toggleTagsExpanded = () => {
   color: var(--vp-c-text-2);
 }
 
+#qb-facets {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+}
+
+.filter-controls {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.filter-hint {
+  display: none;
+}
+
 .filter-group {
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr);
@@ -377,6 +515,7 @@ const toggleTagsExpanded = () => {
 }
 
 .filter-group button,
+.filter-controls button,
 .count button,
 .scope button {
   display: inline-flex;
@@ -400,7 +539,7 @@ const toggleTagsExpanded = () => {
 }
 
 .filter-group button:not(:disabled, .on):hover,
-.count .clear:hover {
+.filter-controls button:hover {
   background: var(--qb-surface-2);
   color: var(--qb-accent-strong);
 }
@@ -434,11 +573,19 @@ const toggleTagsExpanded = () => {
   padding-inline-start: 4px;
 }
 
-.filter-group .tag-more {
+.filter-group .tag-more,
+.filter-controls .filter-toggle {
   color: var(--qb-accent-strong);
 }
 
-.tag-more::after {
+.filter-controls button {
+  padding-inline: 6px;
+  color: var(--vp-c-text-2);
+  font-size: 0.8125rem;
+}
+
+.tag-more::after,
+.filter-toggle::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -448,7 +595,8 @@ const toggleTagsExpanded = () => {
   transform: rotate(45deg);
 }
 
-.tag-more[aria-expanded="true"]::after {
+.tag-more[aria-expanded="true"]::after,
+.filter-toggle[aria-expanded="true"]::after {
   margin-block: 3px 0;
   transform: rotate(225deg);
 }
@@ -456,6 +604,21 @@ const toggleTagsExpanded = () => {
 .role-short,
 .filter-group .mobile-more {
   display: none;
+}
+
+/* 双侧栏会压缩题库正文，按岗位行的实际宽度决定是否用短名称。 */
+#filters-role {
+  container-type: inline-size;
+}
+
+@container (max-width: 530px) {
+  .role-name {
+    display: none;
+  }
+
+  .role-short {
+    display: inline;
+  }
 }
 
 .count,
@@ -474,7 +637,7 @@ const toggleTagsExpanded = () => {
 
 .count {
   justify-content: space-between;
-  padding: 12px 0;
+  padding: 12px 0 10px;
   border-top: 1px solid var(--qb-border);
 }
 
@@ -494,6 +657,7 @@ const toggleTagsExpanded = () => {
   font-size: 0.8125rem;
   font-weight: 550;
   border-radius: 8px;
+  white-space: nowrap;
 }
 
 .scope button,
@@ -509,23 +673,29 @@ const toggleTagsExpanded = () => {
 }
 
 .count .random {
-  gap: 7px;
+  gap: 5px;
+  padding-inline: 6px;
+  color: var(--vp-c-text-2);
+}
+
+.count .random:hover {
+  background: var(--qb-surface-2);
+  color: var(--qb-accent-strong);
+}
+
+.count button.is-primary {
+  padding-inline: 12px;
+  border-color: transparent;
   background: var(--qb-primary);
   color: var(--vp-c-white);
 }
 
-.count .random:not(:disabled):hover {
+.count button.is-primary:not(:disabled):hover {
   background: var(--qb-primary-hover);
 }
 
-.count .random:disabled {
+.count button:disabled {
   opacity: 0.6;
-}
-
-.count .clear {
-  padding-inline: 6px;
-  color: var(--vp-c-text-2);
-  font-weight: 400;
 }
 
 .scope-progress {
@@ -533,7 +703,7 @@ const toggleTagsExpanded = () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 32px;
+  min-height: 20px;
   color: var(--vp-c-text-2);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -562,15 +732,6 @@ const toggleTagsExpanded = () => {
   background: currentColor;
 }
 
-.count .resume {
-  padding-inline: 6px;
-  color: var(--qb-accent-strong);
-}
-
-.resume:hover:not(:disabled) {
-  background: var(--qb-accent-tint);
-}
-
 .page-size {
   display: flex;
   align-items: center;
@@ -593,6 +754,13 @@ const toggleTagsExpanded = () => {
   outline: 0;
 }
 
+/* 宽屏已有常驻右栏的清除按钮。 */
+@media (min-width: 1101px) {
+  .filter-controls .clear {
+    display: none;
+  }
+}
+
 @media (min-width: 641px) and (max-width: 1400px) {
   .filter-group {
     grid-template-columns: 56px minmax(0, 1fr);
@@ -611,13 +779,14 @@ const toggleTagsExpanded = () => {
 
 @media (max-width: 640px) {
   .tools {
+    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
   }
 
   .tools header {
     gap: 10px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .tools h1 {
@@ -647,10 +816,31 @@ const toggleTagsExpanded = () => {
     gap: 3px;
   }
 
-  .filter-group button {
+  .filter-group button,
+  .filter-controls button {
     padding: 4px 7px;
     font-size: 0.8125rem;
     min-height: 34px;
+  }
+
+  .filter-controls {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .filter-controls .filter-toggle {
+    margin-left: -7px;
+  }
+
+  .filter-hint {
+    display: inline;
+    color: var(--vp-c-text-2);
+    font-size: 0.75rem;
+  }
+
+  .filter-controls .clear {
+    margin-left: auto;
   }
 
   #filters-company > div {
@@ -682,7 +872,7 @@ const toggleTagsExpanded = () => {
   }
 
   .count {
-    padding: 10px 0;
+    padding: 8px 0;
     row-gap: 8px;
   }
 
@@ -696,15 +886,8 @@ const toggleTagsExpanded = () => {
     justify-content: space-between;
   }
 
-  .count-actions {
-    justify-content: flex-end;
-  }
-
-  .count-actions:empty {
-    display: none;
-  }
-
-  .count button {
+  .count button,
+  .count button.is-primary {
     padding-inline: 9px;
     min-height: 36px;
   }
@@ -713,12 +896,9 @@ const toggleTagsExpanded = () => {
     gap: 4px;
   }
 
-  .count .clear {
+  .count .random:not(.is-primary) {
     margin-left: auto;
-  }
-
-  .count-actions:has(.review) {
-    justify-content: flex-start;
+    padding-inline: 6px;
   }
 }
 
@@ -731,24 +911,24 @@ const toggleTagsExpanded = () => {
     padding-inline: 2px;
   }
 
-  .count button {
+  .count button,
+  .count button.is-primary {
     padding-inline: 6px;
   }
 }
 
 @media (max-width: 359px) {
-  .tools header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+  .search {
+    gap: 5px;
+    padding-inline: 8px;
   }
 
-  .search {
-    width: 100%;
+  .filter-controls {
+    flex-wrap: wrap;
   }
 
   .count-actions {
     flex-basis: 100%;
-    justify-content: flex-start;
   }
 }
 </style>

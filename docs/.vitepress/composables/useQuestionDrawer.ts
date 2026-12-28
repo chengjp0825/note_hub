@@ -199,7 +199,8 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
         focusTarget = (restored && restored.matches('.bank .review, .bank .resume, .bank .random, .bank .card') && restored) ||
           (kind === 'review' && document.querySelector<HTMLElement>('.bank .review')) ||
           (kind === 'remaining' && document.querySelector<HTMLElement>('.bank .resume')) ||
-          document.querySelector<HTMLElement>('.bank .random, .bank .clear')
+          document.querySelector<HTMLElement>('.bank .random') ||
+          document.querySelector<HTMLElement>('.bank .filter-toggle')
       }
       focusTarget?.focus({ preventScroll: true })
     })

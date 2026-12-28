@@ -1,27 +1,33 @@
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
-import { QUESTION_ROLE_LABELS, RATING_LABELS } from '../lib/question-bank-client'
+import { RATING_LABELS, type QuestionRole } from '../lib/question-bank-client'
 
 const bank = inject(QUESTION_BANK_KEY)
 if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
-
-const ratingLabels = RATING_LABELS
+const { roles, company, topic, activeTagLabel } = bank
 const { ratingLoadError, failedRatingIds, searching, recoveryOptions, scrollToQuestionList } = bank
-const shortRoleLabels: Record<string, string> = {
+const ratingLabels = RATING_LABELS
+const shortRoleLabels: Record<QuestionRole, string> = {
   hardware: '硬件',
-  'embedded-linux': '嵌入式 Linux',
-  'embedded-mcu': '嵌入式 MCU',
+  'embedded-linux': 'Linux',
+  'embedded-mcu': 'MCU',
   fpga: 'FPGA'
 }
 
-function roleSummary(roles: string[]) {
-  return roles
-    .map((role) => shortRoleLabels[role] || QUESTION_ROLE_LABELS[role as keyof typeof QUESTION_ROLE_LABELS] || role)
-    .join(' / ')
-}
+// 单选岗位时列表已有统一范围。多选是并集，保留每道题实际命中的岗位。
+const pagedCards = computed(() => pagedItems.value.map(item => {
+  const matched = roles.value.length ? item.roles.filter(role => roles.value.includes(role)) : item.roles
+  const others = item.companies.filter(name => name !== company.value)
+  return {
+    item,
+    roleText: roles.value.length === 1 ? '' : matched.map(role => shortRoleLabels[role]).join(' / '),
+    companyText: company.value && others.length ? '另有 ' + others.join('、') : others.join('、'),
+    tags: item.tags.filter(label => label !== activeTagLabel.value).slice(0, 2)
+  }
+}))
 
 function changePage(step: number, event: MouseEvent) {
   const next = page.value + step
@@ -36,7 +42,7 @@ function changePage(step: number, event: MouseEvent) {
   <div v-if="loading" class="empty">正在加载题库…</div>
   <div v-else-if="items.length" class="list" :aria-busy="searching">
     <button
-      v-for="(item, index) in pagedItems"
+      v-for="({ item, roleText, companyText, tags }, index) in pagedCards"
       :key="item.id"
       :id="`qb-card-${item.id}`"
       type="button"
@@ -53,10 +59,10 @@ function changePage(step: number, event: MouseEvent) {
           <span class="depth" :class="`depth-${item.depth}`" :title="`难度 ${item.depth}`">{{ item.depth }}</span>
           <span v-if="failedRatingIds.has(item.id)" class="save-error">评分未保存</span>
           <span v-else-if="!ratingLoadError && Object.hasOwn(ratings, item.id)" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
-          <span class="meta-text">{{ roleSummary(item.roles) }}</span>
-          <span class="meta-text">{{ item.companies.join('、') }}</span>
-          <span class="meta-text meta-topic">{{ item.topic }}</span>
-          <span v-for="tag in item.tags.slice(0, 2)" :key="tag" class="meta-tag">#{{ tag }}</span>
+          <span v-if="roleText" class="meta-text">{{ roleText }}</span>
+          <span v-if="companyText" class="meta-text">{{ companyText }}</span>
+          <span v-if="item.topic !== topic" class="meta-text" :class="{ 'meta-topic': roleText || companyText }">{{ item.topic }}</span>
+          <span v-for="label in tags" :key="label" class="meta-tag">#{{ label }}</span>
         </span>
       </span>
       <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -137,9 +143,10 @@ function changePage(step: number, event: MouseEvent) {
 }
 
 .card strong {
+  color: var(--vp-c-text-1);
   font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.55;
+  font-weight: 650;
+  line-height: 1.5;
 }
 
 .card-meta {
@@ -153,11 +160,17 @@ function changePage(step: number, event: MouseEvent) {
   line-height: 1.55;
 }
 
+.depth {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .rating-dot {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 550;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .rating-dot::before {
@@ -179,6 +192,16 @@ function changePage(step: number, event: MouseEvent) {
 .rating-review,
 .save-error {
   color: var(--vp-c-red-1);
+}
+
+.save-error {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.meta-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .meta-tag {
@@ -291,7 +314,7 @@ function changePage(step: number, event: MouseEvent) {
   }
 
   .card-meta {
-    gap: 4px 9px;
+    gap: 3px 8px;
     font-size: 0.76rem;
   }
 

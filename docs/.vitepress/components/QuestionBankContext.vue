@@ -27,6 +27,12 @@ const {
 } = bank
 
 const labels = QUESTION_ROLE_LABELS
+
+function clearFilters() {
+  clear()
+  // 右栏会随条件清空一起消失，键盘用户可以从常驻按钮继续调整筛选。
+  document.querySelector<HTMLButtonElement>('.bank .filter-toggle')?.focus()
+}
 </script>
 
 <template>
@@ -34,7 +40,7 @@ const labels = QUESTION_ROLE_LABELS
     <section v-if="hasActiveFilters" class="context-section">
       <div class="context-head">
         <h2>当前筛选</h2>
-        <button type="button" class="context-clear" @click="clear">一键清空</button>
+        <button type="button" class="context-clear" @click="clearFilters">清除筛选</button>
       </div>
       <div class="context-filter-groups">
         <div v-if="activeFilterQuery" class="context-filter-group">

@@ -14,6 +14,14 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   const title = page.locator('#question-drawer-title')
   const next = page.locator('.drawer-bar [aria-label="下一题"]')
   const resume = page.locator('#qb-resume')
+  const checkPrimary = async (id, label) => {
+    const primary = page.locator('.count-actions .is-primary')
+    await primary.filter({ hasText: label }).waitFor()
+    assert.equal(await primary.count(), 1)
+    assert.equal(await primary.getAttribute('id'), id)
+    assert.ok(await primary.isEnabled())
+    assert.equal(await page.locator('.count-actions button').first().getAttribute('id'), id)
+  }
   const show = page.locator('.recall-prompt .primary')
   const mastered = page.locator('.practice-actions .rating-mastered')
   const focus = selector => page.locator(selector + ':focus').waitFor()
@@ -27,6 +35,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   try {
     await page.goto(bank + '?' + new URLSearchParams(params))
     await resume.filter({ hasText: '顺序练习' }).waitFor()
+    await checkPrimary('qb-resume', '顺序练习')
     const fpga = await page.evaluate(async () => {
       const chunk = performance.getEntriesByType('resource').find(e => /\/assets\/chunks\/index\.[^/]+\.js$/.test(e.name))
       return (await import(chunk.name)).default.questions.filter(q => q.roles.includes('fpga'))
@@ -37,6 +46,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [key, ratings])
     await page.reload()
     await resume.filter({ hasText: '继续练习' }).waitFor()
+    await checkPrimary('qb-resume', '继续练习')
     assert.equal(await page.locator('.scope-total').innerText(), '本组已练 ' + (fpga.length - 3) + ' / ' + fpga.length)
     await resume.click()
     await checkStep(queue[0], 1)
@@ -106,6 +116,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await title.waitFor({ state: 'hidden' })
     await focus('#qb-random')
     assert.equal(await resume.count(), 0)
+    await checkPrimary('qb-random', '随机练习')
     assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), params)
     console.log('PASS 跨页续练、刷新与历史恢复、分享链接、跨标签评分和完成后的焦点')
 
@@ -148,6 +159,26 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await page.locator('.scope-progress.complete').waitFor()
     await focus('#qb-random')
     console.log('PASS 关闭练习后评分才写入，入口消失时焦点仍保留在练习区')
+
+    // 所有题都已评分，另一页改评后优先复习。随机按钮一直保留，不能抢走或丢失焦点。
+    await other.evaluate(([key, id]) => {
+      const result = JSON.parse(localStorage.getItem(key))
+      result[id] = 'review'
+      localStorage.setItem(key, JSON.stringify(result))
+    }, [key, queue[2].id])
+    await checkPrimary('qb-review', '复习薄弱题 1')
+    await focus('#qb-random')
+    await page.locator('#qb-review').click()
+    await title.filter({ hasText: queue[2].question }).waitFor()
+    assert.match(await page.locator('.drawer-bar p').innerText(), /薄弱题复习/)
+    await show.click()
+    await mastered.click()
+    await page.locator('.practice-actions .rating-mastered[aria-pressed=true]').waitFor()
+    await page.getByRole('button', { name: '结束复习' }).click()
+    await title.waitFor({ state: 'hidden' })
+    await focus('#qb-random')
+    await checkPrimary('qb-random', '随机练习')
+    console.log('PASS 顺序、继续、薄弱题复习和全部掌握后的主按钮与焦点')
 
     await page.goto(bank + '?role=embedded-mcu')
     const cards = page.locator('.list .card')
