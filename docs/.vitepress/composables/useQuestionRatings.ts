@@ -20,6 +20,10 @@ export function useQuestionRatings(
   const saves = shallowReactive(new Map<string, symbol | 'failed'>())
   const currentSave = computed(() => active.value && saves.get(active.value.id))
   const ratingSaving = computed(() => typeof currentSave.value === 'symbol')
+  // 写锁可能在切题后才释放。列表和练习序号都要指向实际写入失败的题。
+  const failedRatingIds = computed(() => new Set(
+    [...saves].filter(([, state]) => state === 'failed').map(([id]) => id)
+  ))
   // 返回文章是整页导航，切到下一题后也要等待之前排队的评分写完。
   const pendingRatings = computed(() => [...saves.values()].some(save => typeof save === 'symbol'))
   const ratingError = computed(() => currentSave.value === 'failed'
@@ -107,5 +111,5 @@ export function useQuestionRatings(
     window.removeEventListener('pageshow', onPageShow)
   })
 
-  return { ratings, ratingError, ratingSaving, pendingRatings, singleTabOnly, ratingLoadError, loadRatings, rate }
+  return { ratings, ratingError, ratingSaving, failedRatingIds, pendingRatings, singleTabOnly, ratingLoadError, loadRatings, rate }
 }

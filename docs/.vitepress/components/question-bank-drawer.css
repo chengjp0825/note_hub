@@ -166,7 +166,8 @@ body .VPDoc:has(.bank) {
 .drawer-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 24px clamp(16px, 4vw, 32px) 36px;
+  /* 下方留白放在末项，避免吸底评分栏下方又露出一行被遮住的答案。 */
+  padding: 24px clamp(16px, 4vw, 32px) 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -181,6 +182,12 @@ body .VPDoc:has(.bank) {
   overflow-wrap: anywhere;
   line-height: 1.48;
   letter-spacing: -0.015em;
+}
+
+.drawer-body > h2:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 /* =========================================
@@ -421,24 +428,45 @@ body .VPDoc:has(.bank) {
    ========================================= */
 .practice-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
   align-items: center;
   margin-top: 24px;
-  padding-top: 20px;
+  padding: 12px 0;
   border-top: 1px solid var(--qb-border);
+  background: var(--qb-surface);
+}
+
+/* 失败提示复用评分标题的位置，按钮继续可见。短屏和附加说明回到文档流。 */
+@media (min-height: 560px) and (min-width: 360px) {
+  .practice-actions:not(:has(small, [aria-disabled="true"])) {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .drawer-body:has(.practice-actions) {
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
+
+.practice-actions button:focus-visible,
+.practice-actions a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 .practice-actions > b,
-.practice-actions > span,
 .practice-actions > small {
   grid-column: 1 / -1;
 }
 
 .practice-actions > b {
-  color: var(--vp-c-text-1);
+  color: var(--vp-c-text-2);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .practice-actions > div {
@@ -523,7 +551,7 @@ body .VPDoc:has(.bank) {
 
 .qb-related-reading,
 .source-section {
-  margin-top: 14px;
+  margin: 14px 0 36px;
   padding: 13px 16px;
   border: 1px solid var(--qb-border);
   border-radius: 12px;
@@ -675,7 +703,7 @@ body .VPDoc:has(.bank) {
   }
 
   .drawer-body {
-    padding: 14px 14px 28px;
+    padding: 14px 14px 0;
   }
 
   .drawer-body > h2 {
@@ -705,21 +733,33 @@ body .VPDoc:has(.bank) {
   }
 
   .practice-actions {
-    grid-template-columns: minmax(0, 1fr);
+    column-gap: 8px;
   }
 
   .practice-actions .next {
-    grid-area: auto;
+    min-width: 72px;
+    padding-inline: 10px;
+  }
+
+  .practice-actions > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 4px;
   }
 
   .practice-actions button:not(.primary) {
-    flex: 1 1 auto;
-    padding-inline: 6px;
+    min-height: 40px;
+    padding-inline: 3px;
+    border-radius: 8px;
   }
 
   .qb-related-reading,
   .source-section {
     padding: 13px 14px;
+  }
+
+  .source-section {
+    margin-bottom: 28px;
   }
 
   .source-card header,
@@ -729,6 +769,16 @@ body .VPDoc:has(.bank) {
 
   .source-card header > span {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 359px) {
+  .practice-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .practice-actions .next {
+    grid-area: auto;
   }
 }
 

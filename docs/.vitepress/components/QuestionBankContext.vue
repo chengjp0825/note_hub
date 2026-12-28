@@ -81,22 +81,22 @@ const labels = QUESTION_ROLE_LABELS
         <span
           v-if="ratingCounts.mastered"
           class="seg mastered"
-          :style="{ width: `${percent(ratingCounts.mastered)}%` }"
+          :style="{ flexGrow: ratingCounts.mastered }"
         />
         <span
           v-if="ratingCounts.uncertain"
           class="seg uncertain"
-          :style="{ width: `${percent(ratingCounts.uncertain)}%` }"
+          :style="{ flexGrow: ratingCounts.uncertain }"
         />
         <span
           v-if="ratingCounts.review"
           class="seg review"
-          :style="{ width: `${percent(ratingCounts.review)}%` }"
+          :style="{ flexGrow: ratingCounts.review }"
         />
         <span
           v-if="unpracticedCount"
           class="seg unpracticed"
-          :style="{ width: `${percent(unpracticedCount)}%` }"
+          :style="{ flexGrow: unpracticedCount }"
         />
       </div>
       <ul class="progress-legend">

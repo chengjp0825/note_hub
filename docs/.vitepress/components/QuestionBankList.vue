@@ -9,7 +9,7 @@ if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
 
 const ratingLabels = RATING_LABELS
-const { ratingLoadError, searching, recoveryOptions, scrollToQuestionList } = bank
+const { ratingLoadError, failedRatingIds, searching, recoveryOptions, scrollToQuestionList } = bank
 const shortRoleLabels: Record<string, string> = {
   hardware: '硬件',
   'embedded-linux': '嵌入式 Linux',
@@ -51,7 +51,8 @@ function changePage(step: number, event: MouseEvent) {
         <strong>{{ item.question }}</strong>
         <span class="card-meta">
           <span class="depth" :class="`depth-${item.depth}`" :title="`难度 ${item.depth}`">{{ item.depth }}</span>
-          <span v-if="ratings[item.id]" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
+          <span v-if="failedRatingIds.has(item.id)" class="save-error">评分未保存</span>
+          <span v-else-if="!ratingLoadError && Object.hasOwn(ratings, item.id)" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
           <span class="meta-text">{{ roleSummary(item.roles) }}</span>
           <span class="meta-text">{{ item.companies.join('、') }}</span>
           <span class="meta-text meta-topic">{{ item.topic }}</span>
@@ -175,7 +176,8 @@ function changePage(step: number, event: MouseEvent) {
   color: var(--vp-c-yellow-1);
 }
 
-.rating-review {
+.rating-review,
+.save-error {
   color: var(--vp-c-red-1);
 }
 

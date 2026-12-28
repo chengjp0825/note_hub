@@ -59,6 +59,24 @@ function mount(t: TestContext, history = false) {
   return { drawer, items, roles, writes, pending, unmount }
 }
 
+test('顺序练习固定开练时的剩余题目，不跳入其他题或循环', t => {
+  const { drawer, writes } = mount(t)
+  const remaining = [b, a]
+  drawer.startRemaining([])
+  assert.equal(writes.mock.callCount(), 0)
+  drawer.startRemaining(remaining)
+  remaining.splice(0, 2, outside)
+  assert.equal(drawer.practice.value.kind, 'remaining')
+  assert.equal(drawer.active.value.id, 'b')
+  assert.equal(drawer.canGoPrev.value, false)
+  drawer.openNext()
+  assert.equal(drawer.active.value.id, 'a')
+  assert.equal(drawer.canGoNext.value, false)
+  drawer.openNext()
+  drawer.openPrev()
+  assert.deepEqual(writes.mock.calls.map(call => call.arguments), [['b', 'push'], ['a', 'replace'], ['b', 'replace']])
+})
+
 test('A → B → A 时旧成功和旧失败均不能结束新请求或写入答案', async t => {
   const { drawer, pending } = mount(t)
   drawer.open(a)

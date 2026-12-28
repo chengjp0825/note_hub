@@ -161,3 +161,20 @@ test('薄弱题从当前完整结果中先取需要复习再取还模糊，同�
   items.value = [rows[0]]
   assert.deepEqual(reviewItems.value, [])
 })
+
+test('顺序练习按筛选结果排除三种已评分题，范围变化不影响全库，清空后恢复', () => {
+  const extra = item('constructor', '甲', '通信', ['SPI'])
+  const questions = shallowRef([...rows, extra])
+  const items = shallowRef([rows[2], extra, rows[0], rows[1]])
+  const ratings = shallowRef<Record<string, QuestionRating>>({ a: 'mastered', b: 'review', c: 'uncertain' })
+  const { remainingItems, reviewedCount, totalReviewedCount } = useQuestionProgress(questions, items, ratings)
+  assert.deepEqual(remainingItems.value, [extra])
+  items.value = [extra, rows[1]]
+  assert.equal(reviewedCount.value, 1)
+  assert.equal(totalReviewedCount.value, 3)
+  ratings.value = {}
+  assert.deepEqual(remainingItems.value, [extra, rows[1]])
+  assert.equal(reviewedCount.value, 0)
+  items.value = []
+  assert.deepEqual(remainingItems.value, [])
+})

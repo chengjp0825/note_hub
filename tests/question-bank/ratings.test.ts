@@ -110,7 +110,7 @@ test('同步只读取本地评分最新值，忽略无关事件，处理清除�
 
 test('拒锁时不绕过保护，保存错误只属于原题，重试成功可恢复', async t => {
   const errors = t.mock.method(console, 'error', () => {})
-  const { queue, loadRatings, rate, storage, active, a, b, ratingLoadError, ratingError, singleTabOnly } = mount(t)
+  const { queue, loadRatings, rate, storage, active, a, b, ratingLoadError, ratingError, failedRatingIds, singleTabOnly } = mount(t)
   storage.raw = '{"old":"review"}'
   const loading = loadRatings()
   queue.shift()!.reject(new Error('denied'))
@@ -124,12 +124,14 @@ test('拒锁时不绕过保护，保存错误只属于原题，重试成功可�
   assert.equal(storage.setItem.mock.callCount(), 0)
   assert.equal(errors.mock.callCount(), 2)
   assert.equal(ratingError.value, '')
+  assert.deepEqual([...failedRatingIds.value], [a.id])
   active.value = a
   assert.match(ratingError.value, /未保存/)
   const retry = rate('mastered')
   queue.shift()!.resolve()
   await retry
   assert.equal(ratingError.value, '')
+  assert.equal(failedRatingIds.value.size, 0)
   assert.equal(ratingLoadError.value, '')
   assert.deepEqual(JSON.parse(storage.raw), { a: 'mastered' })
 })

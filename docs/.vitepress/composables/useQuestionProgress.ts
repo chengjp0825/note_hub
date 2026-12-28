@@ -19,9 +19,9 @@ export function useQuestionProgress(
     const { mastered, uncertain, review } = ratingCounts.value
     return mastered + uncertain + review
   })
-  const reviewedCount = computed(() =>
-    items.value.reduce((count, { id }) => count + Number(Object.hasOwn(ratings.value, id)), 0)
-  )
+  // 练习范围跨越所有结果页。按题号排除已自评的题，多个岗位共用一次评分。
+  const remainingItems = computed(() => items.value.filter(({ id }) => !Object.hasOwn(ratings.value, id)))
+  const reviewedCount = computed(() => items.value.length - remainingItems.value.length)
   const unpracticedCount = computed(() => questions.value.length - totalReviewedCount.value)
   const reviewItems = computed(() => {
     const required: QuestionIndexItem[] = []
@@ -38,5 +38,5 @@ export function useQuestionProgress(
     return questions.value.length ? Math.round(count / questions.value.length * 100) : 0
   }
 
-  return { ratingCounts, totalReviewedCount, reviewedCount, unpracticedCount, reviewItems, percent }
+  return { ratingCounts, totalReviewedCount, reviewedCount, unpracticedCount, reviewItems, remainingItems, percent }
 }

@@ -2,8 +2,10 @@ import { computed, nextTick, onScopeDispose, ref, shallowRef, type Ref } from 'v
 import { questionBankClient } from '../lib/question-bank-data'
 import type { QuestionDetail, QuestionIndexItem, QuestionRole } from '../lib/question-bank-client'
 
+export const roundTitles = { review: '薄弱题复习', remaining: '顺序练习' } as const
+
 export interface PracticeRound {
-  kind: 'article' | 'review'
+  kind: 'article' | keyof typeof roundTitles
   title: string
   articleUrl?: string
   items: readonly QuestionIndexItem[]
@@ -113,10 +115,18 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
     setQuestionUrl(question.id, replacing ? 'replace' : 'push')
   }
 
-  function startReview(questions: QuestionIndexItem[], event?: MouseEvent) {
+  function startRound(kind: keyof typeof roundTitles, questions: QuestionIndexItem[], event?: MouseEvent) {
     if (!questions.length) return
-    // 只冻结本轮顺序。改评与跨页同步仍实时更新评分和下次复习范围。
-    open(questions[0], event, { kind: 'review', title: '薄弱题复习', items: questions.slice() })
+    // 本轮题序在开始时确定，改评或其他标签页写入只影响下次选题。
+    open(questions[0], event, { kind, title: roundTitles[kind], items: questions.slice() })
+  }
+
+  function startReview(questions: QuestionIndexItem[], event?: MouseEvent) {
+    startRound('review', questions, event)
+  }
+
+  function startRemaining(questions: QuestionIndexItem[], event?: MouseEvent) {
+    startRound('remaining', questions, event)
   }
 
   function openRandom(event?: MouseEvent) {
@@ -174,7 +184,7 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
 
   function deactivate(openerId?: string) {
     resetAnswer()
-    const wasReview = practice.value?.kind === 'review'
+    const kind = practice.value?.kind
     practice.value = null
     active.value = null
     view.value = null
@@ -186,8 +196,9 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
       // 前进恢复的抽屉没有原始点击元素，改评也可能让复习入口消失。
       if ((!target || target.isConnected === false) && typeof document !== 'undefined') {
         const restored = openerId && document.getElementById(openerId)
-        focusTarget = (restored && restored.matches('.bank .review, .bank .random, .bank .card') && restored) ||
-          (wasReview && document.querySelector<HTMLElement>('.bank .review')) ||
+        focusTarget = (restored && restored.matches('.bank .review, .bank .resume, .bank .random, .bank .card') && restored) ||
+          (kind === 'review' && document.querySelector<HTMLElement>('.bank .review')) ||
+          (kind === 'remaining' && document.querySelector<HTMLElement>('.bank .resume')) ||
           document.querySelector<HTMLElement>('.bank .random, .bank .clear')
       }
       focusTarget?.focus({ preventScroll: true })
@@ -210,7 +221,7 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
     const next = list[nextIndex]
     if (!next || next.id === active.value.id) return
     activate(next)
-    setQuestionUrl(next.id)
+    setQuestionUrl(next.id, 'replace')
   }
 
   function openNext() {
@@ -224,9 +235,9 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
   function onTabKeydown(event: KeyboardEvent, current: QuestionRole) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-    event.preventDefault()
     const options = views.value
-    if (!options.length) return
+    if (options.length < 2) return
+    event.preventDefault()
     const currentIndex = options.indexOf(current)
     const nextIndex = event.key === 'Home'
       ? 0
@@ -245,7 +256,7 @@ export function useQuestionDrawer({ items, roles, setQuestionUrl, backFromDrawer
 
   return {
     getOpenerId: () => opener?.id,
-    practice, activeIndex, canGoPrev, canGoNext, startReview,
+    practice, activeIndex, canGoPrev, canGoNext, startReview, startRemaining,
     active, view, views, activeAnswer, activeAnswerPoints,
     answerRenderer, answerShown, answerLoading, answerError, answerNeedsRefresh,
     show, open, openRandom, close, openNext, openPrev, onTabKeydown, applyQuestionFromUrl

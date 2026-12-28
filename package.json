@@ -23,6 +23,7 @@
     "test:question-performance": "node tests/question-bank/performance.browser.mjs",
     "test:question-navigation": "node tests/question-bank/navigation.browser.mjs",
     "test:question-practice": "node tests/question-bank/practice.browser.mjs",
+    "test:question-continuation": "node tests/question-bank/continuation.browser.mjs",
     "test:question-loading": "node tests/question-bank/loading.browser.mjs",
     "test:graph": "node --experimental-strip-types --test tests/knowledge-graph.test.ts",
     "test:site-interactions": "node tests/site-interactions.browser.mjs",

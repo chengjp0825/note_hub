@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 
@@ -22,6 +22,9 @@ const {
   items,
   choiceCounts,
   searching,
+  reviewedCount,
+  remainingItems,
+  startRemaining,
   reviewItems,
   startReview,
   ratingLoadError,
@@ -48,6 +51,18 @@ const {
 const labels = QUESTION_ROLE_LABELS
 const allRolesSelected = () => roles.value.length === 0
 const searchInput = ref<HTMLInputElement | null>(null)
+const randomButton = ref<HTMLButtonElement | null>(null)
+const canReview = computed(() => !ratingLoadError.value && reviewItems.value.length > 0)
+const canResume = computed(() => !ratingLoadError.value && remainingItems.value.length > 0)
+const reviewScope = '包含所有结果页，先复习「需要复习」，再复习「还模糊」。'
+
+// 关闭抽屉后，排队中的写入或其他标签页仍可能移除当前聚焦的入口。
+watch([canReview, canResume], ([review, resume]) => {
+  const id = document.activeElement?.id
+  if ((!review && id === 'qb-review') || (!resume && id === 'qb-resume')) {
+    randomButton.value?.focus({ preventScroll: true })
+  }
+})
 
 // 展开状态来自浏览器会话，折叠样式随索引加载后的选项生成，避免水合时沿用服务端的收起状态。
 // 窄屏收起时优先展示选中的条件，其次展示当前可选的一项。
@@ -222,22 +237,48 @@ const toggleTagsExpanded = () => {
       </label>
     </div>
     <div class="count-actions">
-      <button v-if="items.length" id="qb-random" type="button" class="random" :disabled="searching" @click="openRandom">
+      <button v-if="items.length" id="qb-random" ref="randomButton" type="button" class="random" :disabled="searching" @click="openRandom">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.4-1.6 5-4m4-5c1.4-2 2.4-3 4-3h3m-3-3 3 3-3 3" />
         </svg>
         随机练习
       </button>
       <button
-        v-if="reviewItems.length && !ratingLoadError"
+        v-if="canReview"
         id="qb-review"
         type="button"
         class="review"
         :disabled="searching"
-        title="按当前筛选范围，先复习「需要复习」，再复习「还模糊」"
+        :title="reviewScope"
+        :aria-description="reviewScope"
         @click="startReview(reviewItems, $event)"
       >复习薄弱题 {{ reviewItems.length }}</button>
       <button v-if="hasActiveFilters" type="button" class="clear" @click="clear">清除筛选</button>
+    </div>
+    <div
+      v-if="items.length && !ratingLoadError"
+      class="scope-progress"
+      :class="{ complete: !remainingItems.length }"
+    >
+      <span class="scope-total">{{ hasActiveFilters ? '本组' : '全库' }}已练 {{ reviewedCount }} / {{ items.length }}</span>
+      <span class="track" aria-hidden="true">
+        <span :style="{ width: (reviewedCount / items.length) * 100 + '%' }" />
+      </span>
+      <button
+        v-if="canResume"
+        id="qb-resume"
+        type="button"
+        class="resume"
+        :disabled="searching"
+        :aria-label="(reviewedCount ? '继续练习' : '顺序练习') + '，按当前顺序练习所有分页中未练的 ' + remainingItems.length + ' 题'"
+        @click="startRemaining(remainingItems, $event)"
+      >
+        {{ reviewedCount ? '继续练习' : '顺序练习' }}
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8h10M9 4l4 4-4 4" />
+        </svg>
+      </button>
+      <span v-else>已全部练习</span>
     </div>
   </div>
 </template>
@@ -433,7 +474,7 @@ const toggleTagsExpanded = () => {
 
 .count {
   justify-content: space-between;
-  padding: 14px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--qb-border);
 }
 
@@ -485,6 +526,49 @@ const toggleTagsExpanded = () => {
   padding-inline: 6px;
   color: var(--vp-c-text-2);
   font-weight: 400;
+}
+
+.scope-progress {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  color: var(--vp-c-text-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-progress .track {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  background: var(--qb-border);
+  border-radius: 4px;
+}
+
+.scope-progress .track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--vp-c-brand-1);
+}
+
+.scope-progress.complete {
+  color: var(--vp-c-green-1);
+}
+
+.scope-progress.complete .track span {
+  background: currentColor;
+}
+
+.count .resume {
+  padding-inline: 6px;
+  color: var(--qb-accent-strong);
+}
+
+.resume:hover:not(:disabled) {
+  background: var(--qb-accent-tint);
 }
 
 .page-size {

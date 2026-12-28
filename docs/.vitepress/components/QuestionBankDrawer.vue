@@ -24,6 +24,7 @@ const {
   views,
   activeAnswer,
   ratings,
+  failedRatingIds,
   ratingError,
   ratingLoadError,
   ratingSaving,
@@ -49,6 +50,23 @@ const relatedArticles = computed(() => {
 })
 
 const labels = QUESTION_ROLE_LABELS
+const missedRating = computed(() => {
+  if (!failedRatingIds.value.size) return 0
+  const sequence = practice.value?.items ?? items.value
+  return sequence.findIndex(({ id }) => id !== active.value?.id && failedRatingIds.value.has(id)) + 1
+})
+const confirmedRating = computed(() => {
+  const id = active.value?.id
+  return id && !ratingLoadError.value && Object.hasOwn(ratings.value, id) ? ratings.value[id] : null
+})
+const prompt = computed(() => {
+  const round = practice.value
+  if (round && round.items.length > 1 && activeIndex.value === 0) {
+    if (round.kind === 'review') return '复习所有结果页的薄弱题，先看「需要复习」，再看「还模糊」。'
+    if (round.kind === 'remaining') return '按列表顺序练习未评分的题，范围包含所有分页。'
+  }
+  return views.value.length > 1 ? `先试着回答，再核对 ${views.value.length} 个岗位的作答要点。` : '先试着回答，再核对作答要点。'
+})
 function refreshBank() {
   window.location.reload()
 }
@@ -61,6 +79,7 @@ function showAnswer() {
 
 const panel = ref<HTMLElement | null>(null)
 const body = ref<HTMLElement | null>(null)
+const heading = ref<HTMLElement | null>(null)
 let previousBodyOverflow = ''
 let scrollLocked = false
 
@@ -103,7 +122,7 @@ function onKeydown(event: KeyboardEvent) {
   if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !event.defaultPrevented &&
     !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
     const role = (event.target as HTMLElement | null)?.getAttribute?.('role')
-    if (role === 'tab') return
+    if (role === 'tab' && views.value.length > 1) return
     event.preventDefault()
     if (event.key === 'ArrowRight') openNext()
     else openPrev()
@@ -142,8 +161,11 @@ watch(active, (question, previous) => {
   lockPageScroll(Boolean(question))
   if (!question) return
   nextTick(() => {
+    if (active.value !== question) return
     if (!previous || previous.id !== question.id) body.value?.scrollTo({ top: 0 })
-    panel.value?.focus({ preventScroll: true })
+    // 连续按键切题时保留顶栏焦点，其他入口先读题干，下一次 Tab 直达查看按钮。
+    if (panel.value?.querySelector('.nav-btn:focus:enabled')) return
+    heading.value?.focus({ preventScroll: true })
   })
 }, { immediate: true })
 
@@ -179,16 +201,18 @@ onUnmounted(() => {
             </div>
           </header>
           <div ref="body" class="drawer-body">
-            <h2 id="question-drawer-title">{{ active.question }}</h2>
+            <h2 id="question-drawer-title" ref="heading" tabindex="-1">{{ active.question }}</h2>
             <div class="question-context">
               <span class="depth" :class="`depth-${active.depth}`" :title="`难度 ${active.depth}`">{{ active.depth }}</span>
               <span v-if="practice">{{ active.topic }}</span>
               <span>{{ active.roles.map((role) => labels[role]).join('、') }}</span>
               <span v-for="tag in active.tags" :key="tag">#{{ tag }}</span>
             </div>
+            <p v-if="ratingError && !answerShown" class="answer-error" role="alert">本题评分未保存，展开参考回答后可重新评分。</p>
+            <p v-else-if="missedRating" class="answer-error" role="alert">第 {{ missedRating }} 题的评分未保存，请回到该题重试。</p>
             <section ref="recall" class="recall-section" tabindex="-1" aria-label="参考回答">
               <div v-if="!answerShown" class="recall-prompt">
-                <span>先试着回答，再核对{{ views.length > 1 ? ` ${views.length} 个岗位的` : '' }}作答要点。</span>
+                <span>{{ prompt }}</span>
                 <button class="primary" @click="showAnswer">查看参考回答</button>
               </div>
               <div v-else-if="answerLoading" class="answer-loading" aria-live="polite">
@@ -225,20 +249,20 @@ onUnmounted(() => {
                   :content="activeAnswer"
                 />
                 <div class="practice-actions">
-                  <b aria-live="polite">{{ ratingSaving ? '正在保存评分…' : '这道题掌握得怎么样？' }}</b>
+                  <b v-if="ratingError || ratingLoadError" role="alert" class="answer-error">{{ ratingLoadError || ratingError }}</b>
+                  <b v-else aria-live="polite">
+                    {{ ratingSaving ? '正在保存评分…' : confirmedRating ? '已标记为「' + RATING_LABELS[confirmedRating] + '」' : '这道题掌握得怎么样？' }}
+                  </b>
                   <div :aria-busy="ratingSaving">
                     <button
                       v-for="(name, key) in RATING_LABELS"
                       :key="key"
                       type="button"
-                      :class="[{ on: ratings[active.id] === key }, `rating-${key}`]"
-                      :aria-pressed="ratings[active.id] === key"
+                      :class="[{ on: confirmedRating === key }, `rating-${key}`]"
+                      :aria-pressed="confirmedRating === key"
                       @click="rate(key)"
                     >{{ name }}</button>
                   </div>
-                  <span v-if="ratingError || ratingLoadError" role="alert" class="answer-error">
-                    {{ ratingError || ratingLoadError }}
-                  </span>
                   <small v-if="singleTabOnly">当前浏览器无法协调多页写入，请只在一个标签页评分。</small>
                   <button v-if="canGoNext" class="primary next" type="button" @click="openNext">下一题</button>
                   <a
@@ -249,7 +273,7 @@ onUnmounted(() => {
                     target="_self"
                   >{{ pendingRatings ? '等待评分保存…' : '返回原文' }}</a>
                   <button v-else class="primary next" type="button" @click="close">
-                    {{ practice?.kind === 'review' ? '结束复习' : '返回列表' }}
+                    {{ practice?.kind === 'review' ? '结束复习' : practice?.kind === 'remaining' ? '结束练习' : '返回列表' }}
                   </button>
                 </div>
               </template>

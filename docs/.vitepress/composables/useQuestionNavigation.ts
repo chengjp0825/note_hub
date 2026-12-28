@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
-import { useQuestionDrawer, type PracticeRound } from './useQuestionDrawer'
+import { roundTitles, useQuestionDrawer, type PracticeRound } from './useQuestionDrawer'
 import { useQuestionPagination } from './useQuestionPagination'
 import {
   parseQuestionBankQuery,
@@ -88,18 +88,22 @@ export function useQuestionNavigation(options: NavigationOptions) {
       return { kind: 'article', title: '关联已变更，仅查看本题', items: [question] }
     }
     const state = window.history.state
-    const ids: unknown = state?.questionBankReview
-    if (!state?.questionBankDrawer || !Object.hasOwn(state, 'questionBankReview')) return null
-    // 发布后旧题号可能已合并或下线。失效记录不能把复习范围扩大成整个列表。
+    if (!state?.questionBankDrawer) return null
+    const review = Object.hasOwn(state, 'questionBankReview')
+    const remaining = Object.hasOwn(state, 'questionBankRemaining')
+    if (!review && !remaining) return null
+    const kind = remaining ? 'remaining' : 'review'
+    const ids: unknown = remaining ? state.questionBankRemaining : state.questionBankReview
+    // 发布后旧题号可能已合并或下线。失效记录不能把本轮范围扩大成整个列表。
     const restored = new Set<string>()
     const available = new Map(items.value.map(q => [q.id, q]))
-    if (Array.isArray(ids) && ids.every(id => typeof id === 'string')) {
+    if (review !== remaining && Array.isArray(ids) && ids.every(id => typeof id === 'string')) {
       for (const id of ids) restored.add(resolveQuestionId(id, aliases.value))
     }
     const ordered = [...restored].flatMap(id => available.get(id) ?? [])
     return restored.has(question.id) && ordered.length === restored.size
-      ? { kind: 'review', title: '薄弱题复习', items: ordered }
-      : { kind: 'review', title: '复习范围已变更，仅查看本题', items: [question] }
+      ? { kind, title: roundTitles[kind], items: ordered }
+      : { kind, title: '练习范围已变更，仅查看本题', items: [question] }
   }
 
   // 对比最后一次同步的值，区分用户操作和历史恢复，不依赖 nextTick 的回调顺序。
@@ -144,11 +148,13 @@ export function useQuestionNavigation(options: NavigationOptions) {
     }
     const state = withQuestionDrawerState(history.state, Boolean(id), mode)
     delete state.questionBankOpener
-    // 本机复习顺序只属于当前抽屉的历史记录，复制链接不泄露个人队列。
-    if (id && drawer.practice.value?.kind === 'review') {
-      state.questionBankReview = drawer.practice.value.items.map(q => q.id)
-    } else {
-      delete state.questionBankReview
+    // 个人练习顺序只保存在本条历史记录，分享链接仍是普通题目。
+    delete state.questionBankReview
+    delete state.questionBankRemaining
+    const round = drawer.practice.value
+    if (id && round && round.kind !== 'article') {
+      const key = round.kind === 'review' ? 'questionBankReview' : 'questionBankRemaining'
+      state[key] = round.items.map(q => q.id)
     }
     history[mode === 'push' ? 'pushState' : 'replaceState'](state, '', url.pathname + url.search + url.hash)
     lastSearch = url.search
