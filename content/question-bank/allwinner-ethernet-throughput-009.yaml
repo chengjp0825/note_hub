@@ -14,6 +14,7 @@ answers:
     - 已协商到 1 Gb/s 全双工时，固定对端、MTU、流数和测试时长，分别测试收发方向。把压测前后两端的 CRC、丢包和链路重连次数作差。
     - 若接收端 CRC 增加，用已知正常的线缆、端口和板卡逐项替换。铜缆侧检查连接器、磁性器件和 PHY 供电，板内为 RGMII 时再检查对应方向的时钟偏斜。
     - 若链路稳定、无明显帧错误而吞吐低，再比对主机负载和接收缓冲不足计数。同一套硬件更换内核时也要核对 PHY 初始化差异。
+    - 参考资料：[TI DP83867IR 的千兆铜缆收发与自协商](https://www.ti.com/lit/ds/symlink/dp83867ir.pdf)、[Linux 接口统计中的帧错误和丢包计数](https://docs.kernel.org/networking/statistics.html)。
   embedded-linux: |-
     ## 作答要点
     - 用 `ethtool eth0` 核对本端和对端通告、当前速率、双工及链路状态。只协商到百兆时，先排除对端限制和线缆问题。

@@ -4,11 +4,49 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { parse, stringify } from 'yaml'
+import { readQuestionBankInput } from '../../scripts/question-bank-input.mjs'
+import { approved, readSourceReview, verifyIds, verifySources } from './review.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
 const script = path.join(root, 'scripts/build-question-bank.mjs')
 const config = new URL('../../docs/.vitepress/lib/question-bank-config-data.mjs', import.meta.url)
 const companiesLoader = new URL('../../docs/question-companies.data.mts', import.meta.url)
+
+test('正式题和别名与独立清单相符，索引和源文件同时漏题也应失败', () => {
+  const { questions, aliases } = readQuestionBankInput()
+  verifyIds(questions.map(q => q.id), '源题库')
+  assert.equal(aliases.get('allwinner-power-sequence-010'), 'nova-power-test-015')
+  assert.equal(aliases.get('nova-low-voltage-ripple-017'), 'nova-ripple-spec-016')
+  assert.throws(() => verifyIds(approved.slice(1), '漏题'), /清单不符/)
+  assert.throws(() => verifyIds([...approved, approved[0]], '重复'), /清单不符/)
+})
+
+test('复核清单涵盖全部原档，题单、机构来源和变更的历史关联不能冒充已核面经', () => {
+  const { sources, review } = readSourceReview()
+  verifySources(sources, review)
+  const change = (file, edit) => {
+    const copy = structuredClone(sources)
+    edit(copy.get(file))
+    return () => verifySources(copy, review)
+  }
+  const current = 'hisilicon-board-development.yaml'
+  assert.throws(change(current, s => { s.source_type = '培训机构题集' }), /本人经历/)
+  assert.throws(change(current, s => { s.url = null }), /本人经历/)
+  assert.throws(change(current, s => { s.round = '一面' }), /原问或关联/)
+  assert.throws(change(current, s => { s.year = 2025 }), /原问或关联/)
+  assert.throws(change(current, s => { s.questions[0].raw_question += '追问' }), /原问或关联/)
+  assert.throws(change('cvte-hardware-components.yaml', s => { s.source_type = '个人面经' }), /来源状态/)
+  assert.throws(change(current, s => { s.url += '0' }), /原问或关联/)
+  assert.throws(change('nova-hardware-round1.yaml', s => { s.questions[2].question_bank_ids = [] }), /原问或关联/)
+  assert.throws(change('allwinner-hardware-round1.yaml', s => {
+    s.questions.find(q => q.probe_ids?.length && !q.question_bank_ids.length).probe_ids = []
+  }), /原问或关联/)
+  assert.throws(change('innosilicon-fpga.yaml', s => {
+    s.questions.find(q => q.question_bank_ids.length > 1).question_bank_ids.pop()
+  }), /原问或关联/)
+  sources.delete(current)
+  assert.throws(() => verifySources(sources, review), /一一对应/)
+})
 
 function workspace(t) {
   const build = path.join(root, '.notehub-build')

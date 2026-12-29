@@ -1,0 +1,21 @@
+id: chip-ate-bus-turnaround
+origin: scenario
+basis: 采用 TI SN74LVC245A 在 3.3 V ± 0.3 V、−40～85 ℃ 和手册测试负载下的关断时间。题设以 DUT 引脚处的实际边沿为准。
+question: SN74LVC245A 在 3.3 V ± 0.3 V、−40～85 ℃、手册图 6-1 负载下从 A 向 B 驱动。按引脚边沿计，拉高 OE 后 ATE 等 6 ns 就接管 B 总线，能保证不争用吗？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, timing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 以 3.3 V ± 0.3 V、−40～85 ℃ 和手册规定的负载为例。原方向为 A 到 B，先让测试机在 B 侧保持高阻，拉高低有效的 OE 禁止芯片输出。发出禁止命令后，输出驱动还要一段时间才能关断。
+    - 查第 5.6 节，上述条件下关断时间上限为 7.5 ns。最早在 6 ns 接管会少留 1.5 ns，无法保证前一驱动已经释放。两端恰好同值也不能证明时序安全。
+    - 按最晚关断和测试机最早开始驱动的差值留出余量。若边沿相对误差最坏还会缩短间隔 1 ns，标称间隔至少要有 8.5 ns 才覆盖这两项。
+    - 在禁止输出期间切换方向并释放 A 侧驱动。B 侧数据稳定后再使能芯片，按使能及传播延迟安排 A 侧比较，换负载后要复核引脚波形。
+    - 参考资料：[TI SN74LVC245A Rev. Y 第 5.6 节关断时间及图 6-1](https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf#page=7)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

@@ -1,0 +1,21 @@
+id: chip-ate-scrub-envelope
+origin: scenario
+basis: 参考 Martens 与 Levy 给出的针痕包络和禁入区定义。示例使用假定的矩形允许区和显微测量误差，实际边界由焊盘图纸给出。
+question: 晶圆测试时探针落点在焊盘内，电测也通过，为什么针痕仍可能越界？怎样判定？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 落点只代表接触开始的位置。针尖滑动后会留下有长度和宽度的痕迹，要把整条针痕外缘与图纸允许区比较，特别检查靠近钝化层的末端。
+    - 例如沿滑动方向的开口为 0～60 µm，两端各禁入 5 µm，允许范围就是 5～55 µm。针痕从 21 µm 延伸到 57 µm，末端越过允许边界 2 µm。
+    - 若末端定位误差为 ±1 µm，最靠内也到 56 µm，仍可确认越界。若测得 55 µm 且误差相同，真实位置可能在界内或界外，须提高定位精度后再判。
+    - 同时复核横向外缘和重复触测留下的全部痕迹。按针号与晶圆区域统计偏移方向，区分整体定位偏差和个别针尖异常，另按要求检查深度。
+    - 参考资料：[FormFactor 收录的 SWTW 2004 论文演示稿第 5 页 Scrub Mark Metrics](https://www.formfactor.com/wp-content/uploads/S04_02_Martens.pdf#page=5)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

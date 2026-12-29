@@ -7,7 +7,7 @@ platform: 牛客
 url: https://www.nowcoder.com/feed/main/detail/23dcc3bfc2a24689a80314cb7196b586
 author: 圣代奶油冰淇淋
 source_type: 个人面经
-transcription: 原文节选（实习和项目第 1 题，八股第 1、2、4、8 题，编辑于 2025-11-06）
+transcription: 原文节选（实习和项目第 1 题，八股第 1、2、4、8、10 题，编辑于 2025-11-06）
 questions:
   - raw_question: "用TVS和浪涌保护器对应的钳位到的浪涌电压是多少？"
     classification: GENERALIZABLE
@@ -29,3 +29,7 @@ questions:
     classification: GENERAL
     question_bank_ids:
       - hardware-difference-amplifier
+  - raw_question: "画出buck和boost拓扑结构，并写出Vin和Vout关系"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-buck-boost-voltage-ratios

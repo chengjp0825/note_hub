@@ -1,0 +1,21 @@
+id: sipi-reference-plane-transition
+origin: scenario
+basis: 依据 TI AFE79xx 布局指南的混合信号分域要求，假设单端高速数字线换层，原参考面为数字地，候选新参考面为另一数字地层或数字电源层。
+question: 高速数字线换层后改参考数字电源面，能沿用换地层时的地过孔方案吗？附近只有跨数字电源与模拟地的电容怎么办？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 沿走线标出换层前后紧邻的完整参考面，追踪高频回流如何在信号孔旁换面。优先调整层序或走线，让全线参考连续的数字地。
+    - 若两面同属数字地，在信号孔旁用地过孔连接两面，并确认焊盘实际接入两层。若新参考面是数字电源，地孔无法把回流直接送上电源面，电源与地也不能短接。
+    - 确实无法改线时，在换层处就近用数字电源与数字地之间的电容提供交流通路。按 AFE79xx 的分域要求，跨数字电源与模拟地的电容会把数字噪声引入模拟域，不能借用。
+    - 复核时逐端检查电容网络、接入平面和过孔位置。即使网络正确，若回流仍须绕过平面开槽才能到达电容，也应调整布局。
+    - 参考资料：[TI SBAA405B 第 10.6 节图 10-7、10-8 及地孔要求](https://www.ti.com/lit/an/sbaa405b/sbaa405b.pdf#page=26)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

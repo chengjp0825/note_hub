@@ -104,6 +104,41 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.deepEqual(requests.filter(isAnswer), [])
   })
 
+  await scenario('可直接核对个人面经和历史记录的类型、原问、公司及出处', async (page, requests) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto(bank)
+    await page.locator('.list .card').first().waitFor()
+    const { questions } = await readIndex(page, requests)
+    const shared = questions.find(q => q.id === 'sipi-trace-impedance-factors')
+    assert.deepEqual(shared.sources.map(s => s.company).sort(), ['京东物流', '英伟达'].sort())
+    assert.ok(shared.sources.every(s => s.sourceType === '个人面经'))
+    // 历史档案补证后可退出旧类别，仍须逐类抽验剩余记录。
+    const samples = new Map([['个人面经', shared]])
+    for (const q of questions) {
+      for (const { sourceType } of q.sources) {
+        if (!samples.has(sourceType)) samples.set(sourceType, q)
+      }
+    }
+    for (const q of new Set(samples.values())) {
+      await page.goto(bank + '?question=' + q.id)
+      await page.locator('.source-section summary').click()
+      const cards = page.locator('.source-card')
+      assert.equal(await cards.count(), q.sources.length)
+      for (const [i, source] of q.sources.entries()) {
+        const card = cards.nth(i)
+        assert.ok((await card.locator('header strong').innerText()).includes(source.company))
+        assert.equal(await card.locator('blockquote').textContent(), source.rawQuestion)
+        assert.ok((await card.locator('footer').innerText()).includes(source.sourceType))
+        const link = card.locator('footer a')
+        if (source.url) assert.equal(await link.getAttribute('href'), source.url)
+        else assert.equal(await link.count(), 0)
+      }
+      assert.ok(await page.locator('.drawer-body').evaluate(el => el.scrollWidth <= el.clientWidth))
+    }
+    assert.deepEqual(requests.filter(isAnswer), [])
+  })
+
   await scenario('查看参考回答时才加载渲染组件和答案数据', async (page, requests) => {
     await page.goto(bank)
     const card = page.locator('.list .card').first()

@@ -21,6 +21,10 @@ description: 维护岗位题库、原始来源与面试准备 Probe 的数据规
 
 ### 记录原始面经
 
+新增面经要能回到当事人的原帖，找到具体问题和面试过程。只看到题单、搜索摘要或转述时先暂缓。培训机构题集、课程推广和无法确认归属的汇编不收录，也不要改写成自编题。原厂文档能支持解法，不能证明某家公司问过这道题。
+
+在 `content/question-bank-raw/review.json` 记录核查日期、判断依据、条数和原档指纹。复核通过后，把新增的正式题号逐行加入 `tests/question-bank/approved-ids.txt`，不要从生成索引覆盖清单。合并题目时一并检查旧别名和所有原问的去向。详见仓库的 `content/question-bank-raw/README.md`。
+
 先保存原始题干，之后再形成规范题。`raw_question` 是原始证据，禁止改写或复制记录以表示拆题。每个 raw 题目对象包含 `raw_question`、`classification`、`question_bank_ids`，可选 `probe_ids`；来源文件还包含公司、岗位、轮次、平台、链接、作者、来源类型等字段。
 
 `classification` 使用 `GENERAL`、`GENERALIZABLE`、`PROJECT`、`BEHAVIORAL`。关联正式题的 raw 记录只能是 `GENERAL` 或 `GENERALIZABLE`。`question_bank_ids` 可为空或关联多个正式题；`probe_ids` 可将个人经历维度关联到 Prep 卡。同一 raw 来源可同时关联通用题和 Probe，不应创建派生 raw 副本。不要添加未实现的 `canonical_question` 字段；规范题干以正式题文件为准。
@@ -86,6 +90,7 @@ knowledge:
   questions:
     - xinkailai-mcu-round2-spi-multi-slave-004
     - xinkailai-mcu-round2-dual-mcu-spi-protocol-008
+    - fpga-spi-sampling-edges
 ```
 
 文章 ID 由小写字母、数字和短横线组成，在两个目录中全局唯一。改标题或改文件名时保留文章 ID。按练习顺序填写正式题 ID，每篇文章中同一题只列一次。合并题目时同步更新引用，历史别名仅供旧链接使用。
@@ -102,7 +107,7 @@ import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
 
 多篇文章可以引用同一道题。例如 [AC 耦合](../should-know/si-pi/ac-coupling.md) 和 [差分信号](../should-know/si-pi/differential-signaling-lvds.md) 都引用 PCIe 链路排障题。题库会自动列出两篇“关联阅读”，无需在题目中维护文章地址。
 
-运行 `npm run check`，由完整站点构建检查目录、题号和实际渲染的练习链接。再从文章进入题目并逐一检查返回链接。已配置浏览器测试环境时可运行 `npm run test:question-navigation`，新增关联时同步补充导航用例。
+把审阅过的文章路径、ID 和题序同步到 `tests/question-bank/practice-articles.mjs`。运行 `npm run check` 检查目录、题号、渲染后的链接和题干。再运行 `npm run test:question-navigation`，逐题检查前后切换与返回原文。
 
 ## 5. 校验与构建
 

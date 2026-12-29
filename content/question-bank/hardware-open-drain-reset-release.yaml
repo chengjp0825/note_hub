@@ -1,0 +1,21 @@
+id: hardware-open-drain-reset-release
+origin: scenario
+basis: 结合 TI 开漏 PG 接口与 ADI 复位延时原理设计。两路 PG 均在电源异常时拉低，监控器已供电且输入低时清零计时。忽略传播延迟及上拉充电时间。
+question: 两路开漏 PG 并接上拉，分别在 4 ms、7 ms 释放。监控器要求连续高电平 5 ms 才解除复位。第一路在 9～10 ms 又有效拉低，最早何时能解除复位？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 共线表示所有电源都就绪，任一路下拉都能否决释放。第一路在 4 ms 松开时，第二路仍拉低，因此监控器到 7 ms 才开始计时。
+    - 若 1 ms 低脉冲满足监控器的有效脉宽要求，9 ms 时此前累计的 2 ms 作废。10 ms 后重新连续为高，最早在 15 ms 解除复位。
+    - 检查各 PG 的掉电状态。若某一路尚未供电时输出高阻，常供电上拉可能提前给出高电平。还要核对允许上拉电压和单路灌电流。
+    - 在监控器输入端按高电平阈值量实际起点，和复位输出一起捕获。若脉冲被去毛刺电路滤除，则仍可能在 12 ms 释放。
+    - 参考资料：[TI TPS75005 第 6 页 PG 引脚说明](https://www.ti.com/lit/ds/symlink/tps75005.pdf#page=6)、[ADI Supervisors in Multivoltage Systems，Reset Period 与 Reset Output](https://www.analog.com/en/resources/technical-articles/supervisors-in-multivoltage-systems.html)。
+hardware_modules: [power-conversion, mcu-periph]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

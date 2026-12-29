@@ -1,0 +1,21 @@
+id: sipi-odd-mode-spacing
+origin: foundation
+basis: 依据 TI《LVDS Owner’s Manual》第 5.1 节，限定对称边耦合微带线，固定线宽、铜厚、介质和参考面，只改变两线边缘间距。
+question: 两根孤立时各为 50 Ω 的微带线靠近后，为什么差分阻抗会低于 100 Ω？怎样用奇模阻抗复核间距？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 差分激励时两线电压等幅反相，线间电场增强。间距缩小会加强耦合，降低每根线的奇模阻抗 `Zodd`。孤立走线的 50 Ω 不能直接代入。
+    - 对称线对的差分电压是单线对称面电压的两倍，差分阻抗为 `2 × Zodd`。目标若为 100 Ω ±5%，每线奇模阻抗应在 47.5～52.5 Ω。
+    - 假设截面求解器给出 46 Ω，则差分阻抗为 92 Ω，低于下限。保持其余条件不变，增大间距后若求得 49 Ω，对应 98 Ω，标称截面通过。
+    - 扫间距时还要检查蚀刻和压合公差。若仅在焊盘附近收窄间距，应把这段过渡单独建模，不能用整段均匀线的阻抗替代。
+    - 参考资料：[TI《LVDS Owner’s Manual》第 4 版第 5.1 节图 5-1](https://www.ti.com/lit/ug/snla187/snla187.pdf#page=39)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

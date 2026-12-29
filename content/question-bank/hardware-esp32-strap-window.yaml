@@ -1,0 +1,21 @@
+id: hardware-esp32-strap-window
+origin: scenario
+basis: 按 ESP32 系列数据手册 v5.3 的上电绑带时序编题。假设使用默认启动配置、GPIO2 为低、供电稳定，外设通过复用引脚影响 GPIO0。
+question: ESP32 使用默认启动配置，GPIO2 为低。GPIO0 在 CHIP_PU 拉高时为高，0.6 ms 后被外设拉低，偶尔未从 Flash 启动。怎样判断绑带时序？为什么启动后只读 GPIO0 不能定因？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先核对启动真值表。GPIO0 为高选择 SPI Boot，GPIO0 与 GPIO2 同为低则选择联合下载启动。此处 GPIO2 已为低，GPIO0 的采样值决定两者的选择。
+    - 上电时先满足表 2-4 的要求，在 CHIP_PU 拉高前给 3.3 V 电源至少 50 μs 稳定时间。表 3-2 中绑带的 tSU 最小值为 0 ms，不能据此省去电源稳定时间。拉高后绑带须保持至少 1 ms，0.6 ms 少了 0.4 ms。
+    - 保持时间不足只能说明启动选择无保证。GPIO_IN_REG 反映当前输入电平，若能在同次启动中读取 GPIO_STRAP_REG，其位 4 才反映 GPIO0 的锁存值。
+    - 同步捕获 CHIP_PU、GPIO0 和 GPIO2，按引脚阈值量保持时间。让外设在保持窗口结束并留出余量后再驱动，重复冷启动并核对启动模式。
+    - 参考资料：[ESP32 系列数据手册 v5.3 表 2-4、3-2、3-3](https://documentation.espressif.com/esp32_datasheet_en.pdf#page=19)、[ESP32 技术参考手册寄存器 6.13、6.14](https://documentation.espressif.com/esp32_technical_reference_manual_en.pdf#page=141)。
+hardware_modules: [mcu-periph]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

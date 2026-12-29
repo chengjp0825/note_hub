@@ -1,0 +1,23 @@
+// 独立于页面声明和生成索引，避免两处同时漏掉练习时检查仍通过。
+export const practiceArticles = [
+  {
+    path: '/protocols/hardware/spi.html', id: 'bus-spi', bus: 'spi',
+    questions: ['xinkailai-mcu-round2-spi-multi-slave-004', 'xinkailai-mcu-round2-dual-mcu-spi-protocol-008', 'fpga-spi-sampling-edges']
+  },
+  {
+    path: '/protocols/hardware/i2c.html', id: 'bus-i2c', bus: 'i2c',
+    questions: ['xinkailai-mcu-round2-i2c-bus-recovery-005', 'linux-i2c-errors']
+  },
+  {
+    path: '/should-know/si-pi/ac-coupling.html', id: 'si-ac-coupling',
+    questions: ['huarui-hardware-round2-pcie-link-debug-008', 'allwinner-usb-disconnect-013']
+  },
+  {
+    path: '/should-know/si-pi/differential-signaling-lvds.html', id: 'si-differential-signaling',
+    questions: ['allwinner-mipi-signal-005', 'huarui-hardware-round2-pcie-link-debug-008', 'sipi-mode-conversion']
+  },
+  {
+    path: '/should-know/si-pi/pre-emphasis-de-emphasis.html', id: 'si-emphasis',
+    questions: ['huarui-hardware-round2-high-speed-interfaces-014', 'sipi-eye-closure']
+  }
+]

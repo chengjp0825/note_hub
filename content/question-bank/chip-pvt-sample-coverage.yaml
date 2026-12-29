@@ -1,0 +1,21 @@
+id: chip-pvt-sample-coverage
+origin: scenario
+basis: 依据 NI 的 PVT 表征流程与 ADI 对工艺角的说明，假设样片有可追溯的快、典型、慢三组工艺标记，覆盖率只统计计划中的离散组合。
+question: 首硅只拿到典型工艺样片，已经扫完所有计划电压和温度，能否说 PVT 验证完成？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先核对工艺分组依据。工艺差异由样片携带，改变同一颗的供电和温度只能增加该样片的工作条件，不能补出缺失的工艺组。
+    - 若计划包含 3 个工艺组、每组 3 档电压和 2 档温度，共有 18 个组合。典型组全测也只覆盖 6 个组合，重复测 10 颗同组样片仍是 6 个。
+    - 拆开记录每个组合的独立样片数、批次、重复次数及通过情况。按计划补齐快、慢组，并确认实测电压、温度和功能激励满足对应条件。
+    - 报告中区分未测、已测失败和已测通过。即使 18 个组合均通过，也没有证明相邻采样点之间都通过，更不能据此估算量产失效率。
+    - 参考资料：[NI 硅后验证 Automation Using Standardized and Scalable Infrastructure](https://www.ni.com/en/solutions/semiconductor/validation-lab-innovations/how-modern-lab-approaches-optimize-post-silicon-validation.html)、[ADI 工艺角与图 3](https://www.analog.com/en/resources/technical-articles/typically-testing-typical-in-a-typical-manner.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

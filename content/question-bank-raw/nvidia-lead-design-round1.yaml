@@ -1,0 +1,15 @@
+# 英伟达 两场技术面经Lead design engineer
+company: 英伟达
+role: Lead Design Engineer
+year: 2020
+round: 技术一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/353157116896681984
+author: 毕设还有一百天
+source_type: 个人面经
+transcription: 原文节选（项目困难之后、工厂工艺参数之前，面试于 2020-09-22，编辑于 2020-10-08）
+questions:
+  - raw_question: "PCB走线中阻抗的影响因素"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-trace-impedance-factors

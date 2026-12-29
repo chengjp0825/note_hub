@@ -1,0 +1,21 @@
+id: chip-deep-sleep-wakeup-mask
+origin: scenario
+basis: 依据 ESP-IDF v5.1 对 ESP32 的 EXT1 唤醒定义。假设只启用 GPIO32、GPIO33 的任一高电平唤醒，两个输入均有确定的外部偏置。
+question: ESP32 用 EXT1 唤醒，刚进深睡就醒，事后读 GPIO 却都为低。怎样复现并确认触发引脚？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 假设仅选 GPIO32、GPIO33，模式为 ANY_HIGH，任一为高即满足条件。事后读数不能还原触发瞬间，需同步记录两根线与入睡标记。
+    - 先读 `esp_sleep_get_wakeup_cause()`，确认为 EXT1 后再取 `esp_sleep_get_ext1_wakeup_status()`。保存完整 64 位掩码，截为 32 位会丢掉本例两根线。
+    - 先让两脚持续为低作为对照，再在确认入睡后分别只让一脚保持高电平。GPIO32 对应 `0x100000000`，GPIO33 对应 `0x200000000`，核对每轮原因、掩码和波形。
+    - 唤醒后若需将引脚作为普通数字 GPIO 复读，先调用 `rtc_gpio_deinit()`。再复现入睡前就有一路为高的情况。若唤醒原因并非 EXT1，零掩码不能证明两路均无毛刺。
+    - 参考资料：[ESP-IDF v5.1 Sleep Modes 的 External Wakeup (ext1) 与唤醒状态 API](https://docs.espressif.com/projects/esp-idf/en/v5.1/esp32/api-reference/system/sleep_modes.html#external-wakeup-ext1)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

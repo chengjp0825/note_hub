@@ -1,0 +1,21 @@
+id: hardware-bias-current-balance
+origin: foundation
+basis: 依据 ADI MT-038 图 3 分析同相放大器的直流误差。两输入偏置电流均流入运放，忽略输入失调电压、漏电与阻值公差，电路在线性区工作。
+question: 同相放大器的反馈电阻和反相端接地电阻均为 200 kΩ，信号源内阻为 100 kΩ。正、负输入偏置电流分别为 20 nA、22 nA，还应在正端串 100 kΩ 做补偿吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 将独立信号电压置零看直流等效电阻。反相端为 `200 kΩ ∥ 200 kΩ = 100 kΩ`，同相端已有 100 kΩ 源内阻，两侧已经匹配。
+    - 同相端电压降低 `20 nA × 100 kΩ = 2 mV`，经闭环增益 2 使输出降低 4 mV。反相端电流由反馈支路补给，使输出增加 `22 nA × 200 kΩ = 4.4 mV`。
+    - 净输出误差为 +0.4 mV。再串 100 kΩ 后，同相端贡献变成 −8 mV，合计 −3.6 mV，误差反而增大。
+    - 这种抵消依赖两端电流同向且接近。源阻抗变化大或偏置电流方向不定时，应分别按两端电流与电阻的最坏组合核算。
+    - 参考资料：[ADI MT-038 第 3～4 页，外部偏置电流补偿与图 3](https://www.analog.com/media/en/training-seminars/tutorials/MT-038.pdf#page=3)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic]
+interview_role: principle
+depth: L2
+cluster: null

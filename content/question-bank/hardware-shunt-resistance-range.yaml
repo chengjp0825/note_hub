@@ -1,0 +1,21 @@
+id: hardware-shunt-resistance-range
+origin: scenario
+basis: 由 TI SBOA170D 的失调与损耗权衡设计。题给压降上限已扣除放大器余量，仅分配失调误差，先按实际阻值求解。
+question: 测量 0.1～5 A 直流，要求最小电流处 20 μV 输入失调引起的误差不超过 2%，满载分流压降不超过 60 mV、损耗不超过 0.25 W。能用 ±1% 的分流电阻吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 失调折算成电流误差为 `|Vos| / R`。在 0.1 A 处允许误差为 2 mA，因此实际阻值至少为 `20 μV / 2 mA = 10 mΩ`。
+    - 量程要求 `R ≤ 60 mV / 5 A = 12 mΩ`。按 `P = I²R`，连续损耗又把上限压到 `0.25 W / (5 A)² = 10 mΩ`。
+    - 实际阻值只能取 10 mΩ。标称 10 mΩ 的负偏差会超出失调预算，正偏差会超出损耗预算，移动标称值也无法保证整批合格。
+    - 若将最大失调降到 15 μV，下限变为 7.5 mΩ，9 mΩ ±1% 的初始范围可容纳。还要留出温漂、自热余量，并另算阻值偏差造成的增益误差。
+    - 参考资料：[TI SBOA170D 图 1 后的分流阻值与测量误差分析](https://www.ti.com/document-viewer/lit/html/SBOA170D)。
+hardware_modules: [analog-acquisition]
+design_stages: [selection, schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

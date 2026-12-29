@@ -1,0 +1,20 @@
+id: sipi-trace-impedance-factors
+origin: interview
+question: 哪些因素会影响 PCB 走线的特性阻抗？它们分别怎样改变阻抗？
+roles: [hardware]
+companies: [英伟达, 京东物流]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 以连续地平面上方的单端表层微带线为例。固定其余条件，线宽 `W` 增大或铜厚 `T` 增加，走线与参考面的电容耦合增强，特性阻抗下降。
+    - 走线到参考面的距离 `H` 增大，耦合减弱，阻抗上升。介质相对介电常数 `εr` 增大则单位长度电容增加，阻抗下降。
+    - 按 MT-094 式 3 粗估，三种尺寸取相同单位时，`Z₀ ≈ 87 / √(εr + 1.41) × ln[5.98H / (0.8W + T)] Ω`。假设 `εr = 4`、介质厚 6 mil、铜厚 1.4 mil，若设计线宽为 10 mil，蚀刻后只剩 9 mil，估值从约 50.1 Ω 升到 53.4 Ω。
+    - 若目标为 50 Ω ±5%，上限是 52.5 Ω，单看线宽偏差就有超限风险。把成品线宽、铜厚和压合后介质厚度的公差组合交给板厂复算，计入阻焊和邻近铺铜，再用同叠层阻抗测试条核验。
+    - 参考资料：[ADI MT-094 第 3 页图 2、式 3](https://www.analog.com/media/en/training-seminars/tutorials/mt-094.pdf#page=3)、[TI SLAAET6 第 3.1 节走线截面与阻抗](https://www.ti.com/lit/pdf/SLAAET6#page=6)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

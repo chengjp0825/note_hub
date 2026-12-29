@@ -102,7 +102,12 @@ function lockPageScroll(locked: boolean) {
 function focusablePanelElements() {
   return panel.value
     ? [...panel.value.querySelectorAll<HTMLElement>('button,[href],summary,input,select,textarea,[tabindex]')]
-      .filter(element => element.tabIndex >= 0 && !element.hasAttribute('disabled') && element.getClientRects().length)
+      .filter(element => {
+        // Chrome 可能为收起的 details 内部链接返回布局框，但 Tab 只会停在摘要上。
+        const collapsed = element.closest('details:not([open])')
+        if (collapsed && collapsed.querySelector(':scope > summary') !== element) return false
+        return element.tabIndex >= 0 && !element.hasAttribute('disabled') && element.getClientRects().length
+      })
     : []
 }
 

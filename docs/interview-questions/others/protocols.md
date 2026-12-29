@@ -519,80 +519,43 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 
 ### 9. epoll vs select vs poll
 
-::: warning ❓ Linux I/O多路复用你怎么选？epoll为什么性能最好？
+::: warning ❓ Linux I/O 多路复用怎么选？什么时候适合用 epoll？
 面试官笑了笑："epoll、select、poll的区别是什么？epoll的边缘触发和水平触发有什么区别？"
 
 ::: details 💡 点击查看满分回答
-**epoll是Linux高性能I/O多路复用的首选。**
+**先看连接数、活跃比例和注册变化频率。**
 
-**select：**
-- **文件描述符限制**：FD_SETSIZE（通常1024）
-- **时间复杂度**：O(n)，每次都要遍历所有fd
-- **数据结构**：位图表示fd集合
-- **优点**：跨平台，简单
-- **缺点**：性能差，fd限制
+| 接口 | 程序每次等待时要做什么 | 常见限制 |
+|---|---|---|
+| [select](https://man7.org/linux/man-pages/man2/select.2.html) | 提交描述符集合，返回后按就绪结果检查并重建集合 | glibc 的 `fd_set` 通常只能表示编号小于 1024 的描述符 |
+| [poll](https://man7.org/linux/man-pages/man2/poll.2.html) | 提交描述符数组，再扫描各项 `revents` | Linux 对数组长度有资源限制，扫描开销随集合变大 |
+| [epoll](https://man7.org/linux/man-pages/man7/epoll.7.html) | 通过 `epoll_ctl` 维护关注集合，`epoll_wait` 把就绪事件返回到用户缓冲区 | 注册、唤醒和处理事件均有成本，关注项也受资源限制 |
 
-**poll：**
-- **文件描述符限制**：无理论限制
-- **时间复杂度**：O(n)，遍历pollfd数组
-- **数据结构**：pollfd结构体数组
-- **优点**：无fd限制，支持更多事件
-- **缺点**：仍需遍历，性能随连接数下降
+连接很多、注册稳定且每次活跃的连接很少时，epoll 可减少重复扫描。若所有连接都很活跃，应用仍要处理每个就绪事件，实际吞吐需要按工作负载测量。
 
-**epoll：**
-- **文件描述符限制**：仅受内存限制
-- **时间复杂度**：O(1)，事件就绪时回调
-- **数据结构**：红黑树 + 就绪链表
-- **优点**：高性能，事件驱动
-- **缺点**：Linux专用
+**假设 TCP 缓冲区里有 2 KiB，应用只读了 1 KiB。** 默认的水平触发（LT）下，只要仍然可读，下次等待还可返回该事件。边缘触发（ET）下，即使还有数据，也不能指望下一次等待会再次提醒。因此用非阻塞套接字，把本轮数据读到暂时不可读，或者显式安排后续处理再让出执行权。
 
-**epoll工作模式：**
-
-**水平触发（LT）：**
-- **触发条件**：fd有数据可读时
-- **处理方式**：可读就一直触发，直到数据读完
-- **编程简单**：类似select/poll的行为
-- **适用场景**：不确定每次能读多少数据
-
-**边缘触发（ET）：**
-- **触发条件**：fd状态变化时（如从无数据到有数据）
-- **处理方式**：只触发一次，需一次性读完所有数据
-- **性能更好**：减少epoll_wait调用次数
-- **编程复杂**：需小心处理缓冲区
-
-**epoll使用示例：**
 ```cpp
-#include <sys/epoll.h>
-
-int epoll_fd = epoll_create1(0);
-struct epoll_event event;
-event.events = EPOLLIN | EPOLLET;  // 边缘触发
-event.data.fd = sock_fd;
-epoll_ctl(epoll_fd, EPOLL_CTL_ADD, sock_fd, &event);
-
-while (true) {
-    int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);
-    for (int i = 0; i < n; ++i) {
-        if (events[i].events & EPOLLIN) {
-            // 处理可读事件
-            read_all_data(events[i].data.fd);
-        }
+// 处理已注册 EPOLLIN | EPOLLET 的非阻塞 TCP 套接字
+char buf[4096];
+for (;;) {
+    const auto n = recv(fd, buf, sizeof(buf), 0);
+    if (n > 0) {
+        consume(buf, n);  // 交给应用层组帧
+        continue;
     }
+    if (n == 0) {
+        on_peer_eof(fd);  // 按协议处理半关闭和剩余发送数据
+        break;
+    }
+    if (errno == EINTR) continue;
+    if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+    on_read_error(fd, errno);
+    break;
 }
 ```
 
-**性能对比：**
-- **小连接数**：三者性能相近
-- **大连接数**：epoll性能远超select/poll
-- **活跃连接多**：epoll优势明显
-- **CPU使用率**：epoll最低
-
-**选择原则：**
-- **跨平台用select**：兼容性要求高
-- **中等连接用poll**：无fd限制
-- **高并发用epoll**：Linux高性能服务器
-- **边缘触发**：性能敏感，编程熟练
-- **水平触发**：编程简单，可靠性高
+[练习边缘触发漏读](/question-bank/?question=linux-epoll-edge-trigger)
 :::
 
 ### 10. 异步编程模型

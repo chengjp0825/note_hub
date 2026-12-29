@@ -1,0 +1,21 @@
+id: chip-ate-loaded-output-levels
+origin: foundation
+basis: 依据 TI SN74LVC245A 第 5.5 节，取 3 V、25 ℃ 和单路输出作例。假定负载准确，读数已折算到器件引脚，暂忽略测量不确定度。
+question: SN74LVC245A 空载能翻转，怎样在 3 V、25 ℃ 下验证它输出和吸收 24 mA 时的 VOH、VOL？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 使能一个确定方向，先让被测脚稳定输出高电平。按电流流入器件为正的约定，IOH 为 −24 mA，测试负载吸收电流，测得的 VOH 应不低于 2.3 V。
+    - 再切到低电平输出，负载向该脚提供电流，IOL 为 +24 mA，器件灌电流。此时 VOL 应不高于 0.55 V。核对仪器自身的电流符号，确认两次都达到目标负载。
+    - 例如高电平测得 2.25 V，比下限低 50 mV，低电平测得 0.50 V，比上限低 50 mV。仅低电平项通过，空载翻转不能替代这两项测试。
+    - 若仪器已触及电压限制或夹具压降未经校正，应先确认测试条件。切换到全温规格也要重查对应列，不能沿用 25 ℃ 的下限。
+    - 参考资料：[TI SN74LVC245A Rev. Y 第 5.5 节 Electrical Characteristics](https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf#page=6)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

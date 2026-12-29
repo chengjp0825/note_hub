@@ -1,0 +1,21 @@
+id: sipi-ibis-package-boundary
+origin: foundation
+basis: 依据 IBIS 7.2 的封装默认值与引脚覆盖规则，限定使用集总 RLC 的普通信号引脚，不启用更高层级封装模型。
+question: IBIS 文件的 [Package] 和 [Pin] 都给了封装寄生参数，该取哪组？导入板级互连模型时怎样避免重复计入封装？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在 `[Pin]` 找到目标引脚和缓冲器模型。三列格式沿用 `[Package]` 的默认值。六列格式中，`R_pin`、`L_pin`、`C_pin` 分别覆盖对应默认值，填 `NA` 的项仍沿用默认值。
+    - 例如默认 `L_pkg = 3 nH`，某脚给出 `L_pin = 2 nH`，该脚采用 2 nH。另一信号脚只有引脚号、信号名和模型名时，仍取默认的 3 nH。
+    - 核对互连端口位置。板级模型若从封装外部焊球处开始，保留芯片焊盘至焊球的封装模型。若导入的网络已经包含这段，应在仿真配置中移除重叠部分。
+    - 查看展开后的网表，从芯片焊盘沿信号路径追到板端，确认封装只出现一次。若启用 `[Package Model]` 等更详细的描述，需另查其适用引脚和优先级。
+    - 参考资料：[IBIS 7.2 第 34 页 Package 与 Pin 关键字](https://www.ibis.org/ver7.2/ver7_2.pdf#page=34)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: chip-ate-test-correlation
+origin: interview
+question: 芯片量产测试全部通过，客户使用时却失效，怎样调查原因并验证测试相关性？
+roles: [hardware]
+companies: [纳芯微]
+topic: 芯片测试与验证
+tagSlugs: [ate-test, debug-reliability, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先把客户现象变成可复现的失败判据。核对器件标识、出厂记录和程序版本，记录客户板上的供电、负载、温度、触发序列和失败波形，确认工况是否在规格范围内。
+    - 在不损伤样品且允许换件的条件下，把良品换到故障板，再把可疑件换到正常板。若故障只留在原板，查板级条件。若随样品转移，继续区分原有缺陷与出厂后损伤。
+    - 测试相关性要看两套系统的结果能否相互印证。让同一批带编号的样品在相同工况下分别跑 ATE 和客户台架，逐颗核对同一参数的读数、单位、限值及判定，重复测量估计波动。
+    - 若读数变化趋势相同但差值稳定偏大，查校准、夹具压降和采样时刻。若读数相近却判定相反，核对限值与比较规则。若量产根本没跑触发失效的序列，先补查覆盖范围。
+    - 用可复现的失效件、临界样品和已知良品回归。记录修改前后的漏检和误判，检查能否检出原故障，同时保留正常样品的通过结果。
+    - 参考资料：[TI SPRAC01B 第 2 页故障记录与 A-B-A 换件](https://www.ti.com/lit/ml/sprac01b/sprac01b.pdf#page=2)、[NI 硅后验证中的 Correlation of Data](https://www.ni.com/en/solutions/semiconductor/validation-lab-innovations/how-modern-lab-approaches-optimize-post-silicon-validation.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

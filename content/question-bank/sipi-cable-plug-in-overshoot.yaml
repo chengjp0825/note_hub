@@ -1,0 +1,21 @@
+id: sipi-cable-plug-in-overshoot
+origin: scenario
+basis: 取自 ADI AN88 的适配器接入模型。题设为已稳压的理想电源经集中电感接到未充电的输入电容，接通前线电流为零，首个振荡周期内忽略负载。
+question: 12 V 适配器先通电，再经长线接入带陶瓷输入电容的板卡。后级还没使能，为什么输入脚也可能超过 20 V？怎样抑制这个峰值？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 长线的串联电感和低 ESR 陶瓷电容可能组成欠阻尼回路。接入后，电容首次充到 12 V 时线电流仍为正，电感继续向电容送能，直到电流降为零才到首峰。
+    - 对理想无损 LC 的阶跃响应，`V电容 = 12 V × [1 − cos(t / √(LC))]`，首峰为 24 V。若 `L = 1 µH`、`C = 10 µF`，峰值出现在 `π√(LC) ≈ 9.9 µs`。实际峰值还受源阻抗、线阻和接入速度影响。
+    - 可在原输入电容两端再并一条电阻与电容串联的支路，让电阻消耗振荡能量。仅增大理想电容会推迟首峰，不能保证降低峰值。
+    - 用不同线长及输入电容偏差复核阻尼效果。以板端输入脚对就近回流点的峰值和持续时间核对器件耐压，适配器端的稳态读数看不到这个应力。
+    - 参考资料：[ADI AN88 第 1 页图 1 接入模型](https://www.analog.com/media/en/technical-documentation/application-notes/an88f.pdf#page=1)、[第 3 页图 4 输入阻尼试验](https://www.analog.com/media/en/technical-documentation/application-notes/an88f.pdf#page=3)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [schematic, bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

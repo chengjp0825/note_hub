@@ -1,0 +1,21 @@
+id: sipi-adc-supply-spur-tracking
+origin: scenario
+basis: 按 ADI 的 ADC 交流电源抑制和载波调制测试设计。假设采样率为 64 MS/s，分析第一奈奎斯特带，输入与注入信号均相干采样，只看一阶耦合。
+question: ADC 输入为 8 MHz 单音。向模拟电源注入 0.5 MHz 正弦纹波后，FFT 中新增 0.5、7.5 和 8.5 MHz 三条谱线。怎样用两次改频区分供电直通和载波调制？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, test-measurement, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先在注入关闭时记录本底。直通分量出现在注入频率，反映交流电源抑制能力。若供电扰动调制了输入载波，还会在载波频率加减注入频率处出现边带。
+    - 第一次只把注入频率改为 0.75 MHz。若假设成立，直通线应移到 0.75 MHz，两条边带应移到 7.25 MHz 和 8.75 MHz。
+    - 保持 0.75 MHz 注入，第二次只把输入改为 10 MHz。直通线应留在原处，两条边带则移到 9.25 MHz 和 10.75 MHz。撤去输入单音后，随载波移动的边带应明显减弱。
+    - 在 ADC 电源脚核对实际纹波幅度，保持供电在允许范围内。改频只能识别频率关系，注入信号也可能串入输入或采样时钟，需检查这两处频谱再判断耦合路径。
+    - 参考资料：[ADI 信号链电源设计第 1 部分，交流 PSRR 与 PSMR 测试图 4 至 7](https://www.analog.com/en/resources/analog-dialogue/articles/optimizing-power-systems-for-the-signal-chain-part-1.html#:~:text=AC%20PSRR%20is%20determined)。
+hardware_modules: [analog-acquisition, power-conversion]
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

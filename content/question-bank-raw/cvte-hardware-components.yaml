@@ -6,7 +6,7 @@ round: 未注明轮次
 platform: 牛客
 url: https://www.nowcoder.com/feed/main/detail/65750403eb3a470a88b3b69f39562dab
 author: Eamon_14
-source_type: 个人面经
+source_type: 公开题单（亲历待核）
 transcription: 原文节选（第 11、24、28 题，发帖于 2025-11-20）
 questions:
   - raw_question: "用两种不同大小的电容滤波，原因是什么？"

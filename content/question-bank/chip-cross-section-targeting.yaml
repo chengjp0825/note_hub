@@ -1,0 +1,21 @@
+id: chip-cross-section-targeting
+origin: scenario
+basis: 依据 Thermo Fisher 的定点制样、基准标记与保护层说明。假定仅有一颗失效件，在垂直截面的方向上用区间估算定位误差。
+question: 无损检查已圈出疑似缺陷，但只有一颗失效芯片。怎样判断预定截面能否穿过目标，并保留复查证据？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先留存样品编号、电性特征、完整无损图和坐标变换关系。利用可辨认的基准标记统一观察面与方向，在图上标出目标、截面走向及相邻正常结构。
+    - 设目标沿截面法向宽 4 µm，计划穿过中心。若配准和选点误差上界分别为 2 µm、1 µm，最坏同向偏移达 3 µm，超过半宽 2 µm，截面可能完全错过目标。
+    - 先用邻近标记或另一视角缩小定位范围。按此简化模型，总偏移上界小于 2 µm 才能保证切入目标内部。若目标实际宽度未知，就不能给出这种保证。
+    - 不可逆制样前请实验室评估表面保护和制样伪影，约定保留区域及阶段影像。最终报告注明实际截面位置，偏离目标的截面未见异常不能排除缺陷。
+    - 参考资料：[Thermo Fisher 定点制样 Site-specific sample preparation 与 Protective layers](https://www.thermofisher.com/us/en/home/materials-science/learning-center/fib-sem-industrial-scientific-applications/articles/tem-sample-preparation-fib-sem.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L3
+cluster: null

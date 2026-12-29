@@ -19,10 +19,12 @@ const questions = computed(() => {
 <template>
   <nav v-if="questions.length" class="related-questions" aria-label="关联练习">
     <strong>关联练习</strong>
+    <!-- 让浏览器在原标签页导航。VitePress 1.6 的目录滚动回调在切到无侧栏页面后仍可能访问已卸载的标记。 -->
     <a
       v-for="{ id, question, href } in questions"
       :key="id"
       :href="href"
+      target="_self"
     >{{ question }}</a>
   </nav>
 </template>

@@ -42,6 +42,9 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     const all = document.querySelector('#filters-role button')
     const total = () => Number(document.querySelector('.count b').textContent.match(/\d+/)[0])
     const size = total()
+    const chunk = performance.getEntriesByType('resource').find(e => /\/assets\/chunks\/index\.[^/]+\.js$/.test(e.name))
+    const { questions } = (await import(chunk.name)).default
+    const byId = new Map(questions.map(q => [q.id, q]))
     const query = value => {
       input.value = value
       input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -58,7 +61,15 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     let verified = 0
     const measureSearch = async (act, done) => {
       const previous = window.searchResult?.requestId ?? -1
-      const duration = await wait(act, done)
+      const duration = await wait(act, () => {
+        const result = window.searchResult
+        if (!result || result.requestId <= previous || result.ids.length !== total() || !done()) return false
+        const rows = cards()
+        const limit = Number(document.querySelector('#question-page-size').value)
+        return rows.length === Math.min(limit, result.ids.length) &&
+          rows.every((el, i) => !el.disabled && el.id === 'qb-card-' + result.ids[i] &&
+            el.querySelector('strong').textContent === byId.get(result.ids[i])?.question)
+      })
       const result = window.searchResult
       if (!result || result.requestId <= previous || result.ids.length !== total()) {
         throw Error('本次检索缺少对应的 Worker 结果，无法计入性能样本')
@@ -77,8 +88,23 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await document.fonts.ready
     for (let i = 0; i < 6; i++) {
       for (const term of ['DDR training', 'MIPI']) {
-        keyword.push(await measureSearch(() => query(term), () => titles()[0]?.includes(term)))
+        keyword.push(await measureSearch(() => query(term), () => total() > 0 && total() < size))
+        const normalize = text => text.normalize('NFKC').toLowerCase()
+        const terms = normalize(term).split(/\s+/)
+        for (const id of window.searchResult.ids) {
+          const q = byId.get(id)
+          const text = normalize([q.question, ...q.roles, ...q.companies, q.topic, ...q.tags, ...q.tagSlugs, ...q.hardware_modules].join(' '))
+          if (!terms.every(t => text.includes(t))) throw Error('检索字段不匹配 ' + term + ' ' + id)
+        }
       }
+    }
+    // 跨字段查找另计一次回复。关闭抽屉可能重建 Worker，请求号只在同一实例内递增。
+    const target = 'ddr-training-validation-001'
+    await measureSearch(() => query('DDR FPGA'), () => total() > 0 && total() < size)
+    const mixed = byId.get(target)
+    if (!window.searchResult.ids.includes(target) || !/DDR/i.test(mixed.question) ||
+        /FPGA/i.test(mixed.question) || !mixed.roles.includes('fpga')) {
+      throw Error('跨题干和岗位查找未命中预期的 DDR 题')
     }
     await measureSearch(() => query(''), () => total() === size)
     for (let i = 0; i < 6; i++) {
@@ -116,7 +142,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       scrollFrames: stats(intervals), initial, afterScroll: layout() }
   })
   console.log(JSON.stringify(report))
-  assert.equal(report.verified, 25)
+  assert.equal(report.verified, 26)
   for (const result of [report.initial, report.afterScroll]) {
     assert.deepEqual(result, { overlaps: 0, clipped: false, overflow: false })
   }

@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto'
 import { computeContentVersion, requireContentVersion } from '../docs/.vitepress/lib/question-bank-version.mjs'
 import { questionOriginError } from '../docs/.vitepress/lib/question-bank-origin.mjs'
 import path from 'node:path'
+import { readQuestionBankInput } from './question-bank-input.mjs'
+import { checkQuestionPractice } from './question-links.mjs'
+import { practiceArticles } from '../tests/question-bank/practice-articles.mjs'
+import { approved, verifyIds } from '../tests/question-bank/review.mjs'
 
 const repoRoot = process.cwd()
 const distDir = path.join(repoRoot, 'docs/.vitepress/dist')
@@ -41,6 +45,14 @@ for (const question of indexPayload.questions) {
   const error = questionOriginError(question)
   if (error) throw new Error(`[build-check] ${question.id}: ${error}`)
   indexById.set(question.id, question)
+}
+
+verifyIds([...indexById.keys()], '题库索引')
+const sourceById = new Map(readQuestionBankInput().questions.map(q => [q.id, q]))
+verifyIds([...sourceById.keys()], '源题库')
+for (const { path: url, id, questions } of practiceArticles) {
+  const html = fs.readFileSync(path.join(distDir, url), 'utf8')
+  checkQuestionPractice(url.slice(1).replace(/\.html$/, '.md'), { knowledge: { id, questions } }, html, '/', sourceById)
 }
 
 const probesPayload = JSON.parse(fs.readFileSync(probesFile, 'utf8'))
@@ -94,7 +106,10 @@ if (!blocks.length || blocks.length === formulas.length ||
 
 const detailFiles = fs.readdirSync(detailsDir).filter((name) => /^details-\d+\.json$/.test(name))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-if (detailFiles.length === 0) throw new Error('[build-check] No question detail shards were generated')
+const shardSize = 16
+if (!detailFiles.length || detailFiles.length !== Math.ceil(approved.length / shardSize)) {
+  throw new Error('[build-check] Unexpected question detail shard count')
+}
 
 const detailIds = new Set()
 const shards = []
@@ -108,8 +123,8 @@ for (const name of detailFiles) {
     throw new Error(`[build-check] Invalid question detail shard: ${name}`)
   }
   const entries = Object.entries(payload.questions)
-  if (entries.length === 0) {
-    throw new Error(`[build-check] Empty question detail shard: ${name}`)
+  if (shardNumber !== shards.length - 1 || entries.length !== Math.min(shardSize, approved.length - shardNumber * shardSize)) {
+    throw new Error(`[build-check] Unexpected question detail shard number or length: ${name}`)
   }
   for (const [id, question] of entries) {
     if (detailIds.has(id)) throw new Error(`[build-check] Duplicate question detail: ${id}`)
@@ -151,6 +166,7 @@ for (const name of detailFiles) {
   }
 }
 
+verifyIds([...detailIds], '题库详情')
 if (computeContentVersion(indexPayload, shards, createHash('sha256')) !== contentVersion) {
   throw new Error('[build-check] Question bank content does not match contentVersion')
 }

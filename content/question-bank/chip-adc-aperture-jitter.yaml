@@ -1,0 +1,21 @@
+id: chip-adc-aperture-jitter
+origin: foundation
+basis: 依据 ADI MT-007 对采样时间误差的分析编写。假设时钟在 ADC 引脚处的随机抖动与内部孔径抖动不相关，输入为满幅正弦，信号源噪声忽略不计。
+question: ADC 以 250 MS/s 采样满幅正弦，外部时钟和孔径抖动的 RMS 值分别为 400 fs 和 300 fs，两者不相关。输入从 10 MHz 换到 100 MHz，抖动对信噪比的限制怎样变化？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, data-acquisition, timing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 同样大小的采样时刻偏差，落在信号斜率较大的位置会造成更大的电压误差。正弦输入幅度固定时，斜率随模拟输入频率增加。固定的孔径延迟只移动采样时刻，要区分它和逐次变化的抖动。
+    - 两项随机误差不相关，按方差相加。总时间抖动为 `√(400² + 300²) = 500 fs = 5 × 10⁻¹³ s`。若两项共享噪声源，先检查相关性和积分频带。
+    - 在小误差条件下，仅由抖动决定的信噪比约为 `−20 log₁₀(2π f输入 t抖动)`。代入 10 MHz 得 90.1 dB，100 MHz 得 70.1 dB。此处用模拟输入频率，不能代入 250 MHz 的采样时钟频率。
+    - 两次计算相差 20 dB，实际信噪比还受热噪声、量化噪声等限制。若低频端已由其他噪声主导，实测下降量可能远小于 20 dB。
+    - 参考资料：[ADI MT-007 第 3～5 页图 3、式 6 和图 4](https://www.analog.com/media/en/training-seminars/tutorials/mt-007.pdf#page=3)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: sipi-shared-return-reference
+origin: scenario
+basis: 根据 ADI MT-031 的共用回流模型和 TI SBAA532A 的转换比例关系编写。假设两地原先等电位，ADC 未饱和，忽略量化、感性尖峰和基准正线压降。
+question: ADC 的 REF+ 接远端 2.500 V 基准，REF− 接 ADC 地。新增 0.4 A 从 ADC 地经共用的 10 mΩ 回路流向基准源地。差分输入保持正值不变，实际基准电压和读数怎样变化？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, pcb-si-pi, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 顺着回流方向算压降，ADC 地比原来抬高 `0.4 A × 10 mΩ = 4 mV`。若开启前两地等电位，REF+ 对远端地仍为 2.500 V，但 ADC 两个参考脚之间只剩 2.496 V。
+    - 理想单极性 ADC 的输出码与 `Vin / Vref` 成正比。题中差分输入不变，读数相对增加 `2.500 / 2.496 − 1 ≈ 0.16%`。若输入也随同一基准成比例变化，这个结论就不成立。
+    - 同步差分测量两地电压和参考脚间电压，再单独改变数字负载。两者的变化若大小相近、符号相反，而基准源端稳定，就支持共用回流造成误差的判断。
+    - 调整大电流回流路径，避开基准取样回路。保留连续的低阻抗参考平面，复测负载切换前后的码值差。
+    - 参考资料：[ADI MT-031 第 3 页图 1 共用回路](https://www.analog.com/media/en/training-seminars/tutorials/MT-031.pdf#page=3)、[TI SBAA532A 第 3.1 节式 14 输入与基准的比值](https://www.ti.com/lit/an/sbaa532a/sbaa532a.pdf#page=12)。
+hardware_modules: [analog-acquisition, pcb-si-pi]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

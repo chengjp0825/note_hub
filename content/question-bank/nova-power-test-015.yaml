@@ -14,6 +14,7 @@ answers:
     - 按规格在负载端就近跨接电源和回流点。低压共地测量用短地弹簧，浮地或有共模差时用额定范围合适的差分探头。记录耦合、带宽、采样率和负载。
     - 稳态下分开记录周期纹波和开关尖峰。负载阶跃另测过冲、下冲和恢复时间，保留直流电平以判断是否越出工作窗口。
     - 测时钟时选择与电平、边沿和接口匹配的低负载探头，核对起振、频率、幅度、占空比及复位释放前的稳定时间。
+    - 参考资料：[TI SLUU671 图 2 的纹波测量接法](https://www.ti.com/lit/ug/sluu671/sluu671.pdf#page=5)、[Tektronix 探头负载与接地引线影响](https://www.tek.com/en/documents/whitepaper/abcs-probes-primer)。
 aliases:
   - allwinner-power-sequence-010
 tagSlugs:

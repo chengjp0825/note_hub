@@ -1,0 +1,21 @@
+id: sipi-fixture-deembedding-check
+origin: scenario
+basis: 依据 Keysight PLTS 和 scikit-rf 的 IEEE 370 示例，采用单端直通件提取夹具，不校正阻抗差异。
+question: VNA 已校准到电缆末端，怎样把参考面移到夹具内侧？用夹具模型对 2x-Thru 自去嵌后插损接近零，就能接受结果吗？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 电缆末端到待测件之间仍有连接器和夹具走线。夹具有损耗和失配时，仅补偿传播时延会留下幅度和反射误差。
+    - 本例左右夹具等电长度且传输特性相近，可二分 2x-Thru 提取两侧网络，电长度不等时需额外校正。核对端口方向和参考阻抗，再从级联测量中去除两侧夹具。已校准到待测件端口时不能重复扣除。
+    - 用提取出的模型对 2x-Thru 本身去嵌，逐频检查残余传输幅度和相位。若要求绝对偏差分别小于 0.1 dB 和 1°，某点偏差 0.04 dB、1.6°，仍因相位超限而失败。
+    - 自检只能说明模型与直通件的一致性。还要在相同带宽下比较模型和实际装夹结构的 TDR 阻抗曲线，重点看进入待测件前的夹具段是否一致。
+    - 参考资料：[Keysight AFR 的夹具描述与电长度校正](https://helpfiles.keysight.com/csg/N1930xB/VNACalAndMeas/Auto_Fixture_Removal.htm)、[scikit-rf IEEEP370_SE_NZC_2xthru 一致性检查](https://scikit-rf.readthedocs.io/en/latest/examples/networktheory/IEEEP370%20Deembedding.html)。
+hardware_modules: [high-speed-serial]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L3
+cluster: null

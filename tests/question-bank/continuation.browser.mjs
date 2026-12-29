@@ -36,12 +36,15 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await page.goto(bank + '?' + new URLSearchParams(params))
     await resume.filter({ hasText: '顺序练习' }).waitFor()
     await checkPrimary('qb-resume', '顺序练习')
-    const fpga = await page.evaluate(async () => {
+    const questions = await page.evaluate(async () => {
       const chunk = performance.getEntriesByType('resource').find(e => /\/assets\/chunks\/index\.[^/]+\.js$/.test(e.name))
-      return (await import(chunk.name)).default.questions.filter(q => q.roles.includes('fpga'))
+      return (await import(chunk.name)).default.questions
     })
-    const queue = [fpga[0], fpga[5], fpga.at(-1)]
-    // 每页留一道题，入口在第二页。全库与当前筛选共用同一份评分。
+    const fpga = questions.filter(q => q.roles.includes('fpga'))
+    const multi = fpga.slice(0, 5).find(q => q.answerViews.length > 1)
+    assert.ok(multi, '第一页需要多视角样本，展开后验证长答案布局')
+    const queue = [multi, fpga[5], fpga.at(-1)]
+    // 首、次、末页各留一道题，入口在第二页。全库与当前筛选共用评分。
     const ratings = Object.fromEntries(fpga.filter(q => !queue.includes(q)).map(q => [q.id, 'mastered']))
     await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [key, ratings])
     await page.reload()
@@ -182,23 +185,28 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
 
     await page.goto(bank + '?role=embedded-mcu')
     const cards = page.locator('.list .card')
-    await cards.first().click()
+    await cards.nth(3).waitFor()
+    const mcu = questions.filter(q => q.roles.includes('embedded-mcu'))
+    const start = mcu.slice(0, (await cards.count()) - 3).findIndex(q => q.answerViews.length === 1)
+    assert.ok(start >= 0, '单视角样本后需有三道题可切换')
+    const opener = cards.nth(start)
+    await opener.click()
     await show.click()
     await page.locator('.tabs button').first().waitFor()
     assert.equal(await page.locator('.tabs button').count(), 1)
     await page.keyboard.press('Tab')
     await focus('.tabs [role=tab]')
     await page.keyboard.press('ArrowRight')
-    assert.equal(await title.innerText(), await cards.nth(1).locator('strong').innerText())
+    assert.equal(await title.innerText(), await cards.nth(start + 1).locator('strong').innerText())
     await next.focus()
     for (const index of [2, 3]) {
       await page.keyboard.press('Enter')
       await focus('.drawer-bar [aria-label="下一题"]')
-      assert.equal(await title.innerText(), await cards.nth(index).locator('strong').innerText())
+      assert.equal(await title.innerText(), await cards.nth(start + index).locator('strong').innerText())
     }
     await page.keyboard.press('Escape')
     await title.waitFor({ state: 'hidden' })
-    assert.ok(await cards.first().evaluate(el => document.activeElement === el))
+    assert.ok(await opener.evaluate(el => document.activeElement === el))
     console.log('PASS 单视角左右切题，顶栏连续 Enter 切题，关闭回原卡')
   } finally {
     await context.close()

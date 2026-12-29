@@ -1,0 +1,20 @@
+id: sipi-via-parasitics
+origin: interview
+question: PCB 信号过孔的寄生电感和寄生电容从哪里来？为什么换层处可能出现阻抗不连续？
+roles: [hardware]
+companies: [CVTE]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 信号电流流经金属化孔壁，再经参考面等路径回流。这个回路的磁场储能表现为寄生电感。两层都参考地时，附近缺少连接两地平面的地孔，回流绕远会增大回路电感。
+    - 孔柱和焊盘与周围平面之间隔着介质，电场储能表现为寄生电容。反焊盘是平面围绕信号孔让出的空隙。其他尺寸不变时，扩大空隙通常能降低对平面的电容，保留多余焊盘则会增加电容。
+    - 相邻两层间较短的孔段可近似成两端并联电容、中间串联电感的 π 型网络。走线进入焊盘和孔柱时，截面与回流路径都改变，电容偏大可形成局部低阻，电感偏大则可能呈现高阻。
+    - 例如顶层转到内层时，通孔越过目标层的部分形成开路残桩。把残桩、反焊盘和地孔一起建模，比较不同尺寸下的 TDR 阻抗曲线与工作频带内的反射，再决定是否背钻。仅凭数据速率无法给出通用背钻门槛。
+    - 参考资料：[TI SSZTCM4 图 1 至 4 过孔结构与等效模型](https://www.ti.com/document-viewer/lit/html/SSZTCM4/GUID-17532CA9-A0AF-4401-8383-D3F4AE36A744)、[TI SLAAET6 第 3.3.3、3.4 节非功能焊盘与信号过孔仿真](https://www.ti.com/lit/pdf/SLAAET6#page=12)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

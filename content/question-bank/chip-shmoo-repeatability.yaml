@@ -1,0 +1,22 @@
+id: chip-shmoo-repeatability
+origin: scenario
+basis: 根据 NI Digital Pattern Editor 的二维 Shmoo 扫描与单点回放功能设计。假设可控制样片电源和向量周期，且已知器件及测试设备允许的工作组合。
+question: 一颗样片的电压与周期二维 Shmoo 图上，通过区内出现孤立失败点，重复扫描时边界也会移动。怎样判断结果能否复现？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, timing, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先核对每个电压与向量周期组合是否允许，连同公式派生的驱动电平和采样边沿一起检查。NI 的扫描工具不会替用户检查所有组合是否合理，无效配置应单独标记。
+    - 固定样片、温度、负载、初始化流程、向量和判定条件，记录两轴范围与步长。每点设置后等电源和时钟稳定再跑向量，保存实际电压、周期、首个失败向量和判定。
+    - 选边界两侧相邻点、孤立失败点及其邻点，从相同初态逐点重复回放，记录各点的失败次数与总次数。再反向扫描、延长等待时间，分别检查历史状态和稳定时间的影响。
+    - 例如固定电压时，若反复测得 9.8 ns 失败、10.0 ns 通过，在局部单调的前提下只能把转换位置限定在这 0.2 ns 内。缩小步长复扫，若同一点时过时败，就报告失败比例和波动区间。
+    - 孤立点若总在同一向量、同一引脚失败，可据此追查对应路径。单颗样片、单一温度和向量下的可复现边界不能直接作为整批器件的工作规格。
+    - 参考资料：[NI Shmoo Plot 的 Running the Shmoo Plot 与 Saving the Shmoo Plot Information](https://www.ni.com/docs/en-US/bundle/ni-digital-pattern/page/shmoo-plot.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

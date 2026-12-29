@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { validateFile } from '../../scripts/check-staged-doc-links.mjs'
 import {
   buildQuestionLinks, checkQuestionPractice, indexQuestionLinks, questionLinkPatterns
 } from '../../scripts/question-links.mjs'
@@ -15,6 +16,19 @@ const i2c = {
   url: '/protocols/hardware/i2c',
   frontmatter: { title: '总线', knowledge: { id: 'bus-i2c', questions: ['q-a'] } }
 }
+
+test('旧文直达练习时分别校验本地路径和一个正式题号，忽略锚点中的问号', () => {
+  const file = 'docs/interview-questions/linux/linux-driver.md'
+  const check = url => validateFile(file, `[练习](${url})`)
+  for (const target of ['/question-bank/?question=linux-module-probe', '../../question-bank/?role=hardware&question=linux-device-tree-nodes#filters-role',
+    '/question-bank/index.md?question=linux-module-probe', '/protocols/hardware/spi.md?from=old#spi', '#section?question=bad']) {
+    assert.deepEqual(check(target), [], target)
+  }
+  for (const target of ['/question-bank/?question=', '/question-bank/?question=bad', '/question-bank/?question=allwinner-power-sequence-010',
+    '/question-bank/?question=linux-module-probe&question=linux-device-tree-nodes', '/gone/?question=linux-module-probe#title']) {
+    assert.deepEqual(check(target), [{ file, target }])
+  }
+})
 
 test('同名文章可共享题目，保留声明顺序和公开字段，改标题不改变关联', () => {
   const a = { id: 'q-a', question: '甲' }
@@ -116,6 +130,20 @@ test('实际练习导航必须唯一，包含全部按声明顺序排列的站�
     link('q-b') + link('q-a') + '<a>缺地址</a>', link('q-b') + link('q-a', 'https://example.org/')]) {
     assert.throws(() => check(group(body)), /spi\.md.*knowledge.questions/)
   }
+})
+
+test('独立清单核验三题的顺序和题干，整组缺失或题号正确但题干错误都拒绝', () => {
+  const rows = new Map([['q-b', { question: '乙' }], ['q-c', { question: 'A & B' }], ['q-a', { question: '甲' }]])
+  const expected = { knowledge: { id: 'bus-spi', questions: [...rows.keys()] } }
+  const check = html => checkQuestionPractice('protocols/hardware/spi.md', expected, html, '/', rows)
+  const group = ids => '<nav aria-label="关联练习">' + ids.map(id =>
+    `<a href="/question-bank/?question=${id}&amp;practiceArticle=bus-spi">${rows.get(id).question.replace('&', '&amp;')}</a>`
+  ).join('') + '</nav>'
+  const html = group([...rows.keys()])
+  check(html)
+  assert.throws(() => check(''), /RelatedQuestions/)
+  assert.throws(() => check(group(['q-a', 'q-c', 'q-b'])), /knowledge.questions/)
+  assert.throws(() => check(html.replace('A &amp; B', '甲')), /labels/)
 })
 
 test('扫描目录外的关联声明在页面构建时也会报错，普通页面不受影响', () => {

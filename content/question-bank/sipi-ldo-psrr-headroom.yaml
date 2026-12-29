@@ -1,0 +1,21 @@
+id: sipi-ldo-psrr-headroom
+origin: scenario
+basis: 根据 TI SLYT202 的小信号纹波抑制定义及 ADI 的低压差曲线设计。只考察前级单音纹波的传递，负载和输出直流电压固定，纹波均用峰峰值。
+question: LDO 要把 1 MHz 纹波从 20 mV 峰峰值压到 0.2 mV 峰峰值以内。手册给出 1 kHz 时 PSRR 为 70 dB，能否据此把压差从 500 mV 降到 300 mV？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 降压差前要确认 1 MHz 处的 PSRR 至少为 `20 log₁₀(20 / 0.2) = 40 dB`。低频的 70 dB 不能代入，高频时环路增益下降，寄生耦合和输出电容也会影响纹波传递。
+    - 在相同负载、输出电容和温度下比较两档压差的曲线。若某档在 1 MHz 只有 30 dB，输出同频纹波约为 `20 mV / 10^(30/20) ≈ 0.63 mV`，已经超限。
+    - 压差减小可降低调整管耗散，但重载时可能显著降低环路增益。还要按输入谷值核对稳压余量，进入掉压区后不能继续套用正常稳压时的 PSRR。
+    - 只有典型曲线时，按目标工况在输入脚和输出脚测同频分量，留出温度和器件差异的裕量。单音结果不包含 LDO 自身的宽带噪声。
+    - 参考资料：[TI SLYT202 第 1 至 3 页 PSRR 定义与频段](https://www.ti.com/lit/an/slyt202/slyt202.pdf#page=1)、[ADI Ask the Applications Engineer 41 图 1、2 压差与环路增益](https://www.analog.com/en/resources/analog-dialogue/articles/ldo-operational-corners.html#:~:text=LDO%20Power%2DSupply%20Rejection%20vs.%20Headroom)。
+hardware_modules: [power-conversion]
+design_stages: [selection, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

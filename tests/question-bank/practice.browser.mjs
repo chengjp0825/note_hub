@@ -452,18 +452,43 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.ok(await btn('上一题').isDisabled())
     console.log('PASS 历史复习题号迁移及失效范围保护')
 
-    const question = 'xinkailai-mcu-round2-i2c-bus-recovery-005'
-    await goto({ question, practiceArticle: 'bus-i2c' })
-    const articleRow = questions.find(row => row.id === question)
-    await page.locator('.question-context').getByText(articleRow.topic, { exact: true }).waitFor()
+    const firstArticleId = 'xinkailai-mcu-round2-i2c-bus-recovery-005'
+    const question = 'linux-i2c-errors'
+    // 原有单题样本已扩成两题，用错误来源验证退化到仅本题时的焦点循环。
+    await goto({ question: firstArticleId, practiceArticle: 'bus-spi' })
+    await header.filter({ hasText: '仅查看本题' }).waitFor()
+    assert.equal(await page.locator('.drawer-bar .nav-btn:disabled').count(), 2)
     await show.click()
-    const read = page.locator('.practice-actions .next')
-    await read.waitFor()
     await page.locator('.source-section summary').focus()
     await page.keyboard.press('Tab')
     assert.ok(await page.locator('.drawer-bar .x').evaluate(el => el === document.activeElement))
     await page.keyboard.press('Shift+Tab')
     assert.ok(await page.locator('.source-section summary').evaluate(el => el === document.activeElement))
+
+    await goto({ question: firstArticleId, practiceArticle: 'bus-i2c' })
+    const articleRow = questions.find(row => row.id === firstArticleId)
+    await page.locator('.question-context').getByText(articleRow.topic, { exact: true }).waitFor()
+    await show.click()
+    await page.locator('.practice-actions .next').filter({ hasText: '下一题' }).click()
+    await checkTitle(questions.find(row => row.id === question))
+    await show.click()
+    const read = page.locator('.practice-actions .next')
+    await read.waitFor()
+    const sourceLink = page.locator('.source-section a[href]').last()
+    assert.ok(await sourceLink.count())
+    assert.equal(await page.locator('.source-section').evaluate(element => element.open), false)
+    await page.locator('.source-section summary').focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await page.locator('.drawer-bar [aria-label="上一题"]').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await page.locator('.source-section summary').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    assert.ok(await sourceLink.evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Tab')
+    assert.ok(await page.locator('.drawer-bar [aria-label="上一题"]').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await sourceLink.evaluate(el => el === document.activeElement))
     await other.evaluate(key => new Promise((resolve, reject) => {
       navigator.locks.request(key, () => new Promise(release => {
         window.releaseRatings = release
@@ -482,7 +507,7 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await page.waitForURL('**/protocols/hardware/i2c.html')
     assert.equal(await page.evaluate(([key, id]) => JSON.parse(localStorage.getItem(key))[id],
       [storageKey, question]), 'mastered')
-    console.log('PASS 单题练习的键盘焦点以及评分保存后返回原文')
+    console.log('PASS 文章末题的键盘焦点以及评分保存后返回原文')
 
     await page.setViewportSize({ width: 1280, height: 720 })
     await goto({ role: 'fpga', pageSize: '5', page: '2' })

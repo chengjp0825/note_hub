@@ -1,0 +1,21 @@
+id: hardware-pmos-reverse-feed
+origin: scenario
+basis: 取 TI SLVAE57B 图 4-1 的高边单管电路，假设栅极接地，5 V 源栅压差足以导通且未超额定值。区分冷态反接与带电失去输入。
+question: 5 V 入口用一只 P-MOS 防反接，栅极接地。漏极和源极各接哪边？若输入跌到 0 V 而输出仍有储能，为什么输入端还能测到反向电流？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, circuit-protection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 漏极接入口，源极接负载。体二极管阳极在漏极、阴极在源极，正接时先给输出电容充电，源极升高使 `VGS` 变负，沟道随之导通。
+    - 冷态反接且输出原为 0 V 时，体二极管反偏，`VGS` 约为 0 V，管子关断。若把源漏调换，反接时体二极管就给负电压提供了通路。
+    - 输入骤降而输出仍为 5 V 的瞬间，`VGS ≈ −5 V`。即使体二极管反偏，已导通的沟道仍可把电容电流送回能吸收电流的输入端。
+    - 需要保持输出时，应检测输入与输出的压差并及时关断沟道。用输入跌落时的反向电流波形和输出保持时间核验，单看静态反接耐压不够。
+    - 参考资料：[TI SLVAE57B 第 4、5 节及图 4-1、4-5](https://www.ti.com/lit/an/slvae57b/slvae57b.pdf#page=5)、[ADI AN-171 图 1 后的源漏方向与双向导通分析](https://www.analog.com/en/resources/app-notes/an-171.html)。
+hardware_modules: [power-conversion]
+design_stages: [schematic]
+interview_role: principle
+depth: L2
+cluster: null

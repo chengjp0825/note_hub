@@ -182,6 +182,11 @@ test('练习只在指定范围切换，到边界停止，关闭后回到原来�
   drawer.applyQuestionFromUrl(a, { kind: 'article', title: '文章', items: [a] })
   assert.equal(drawer.canGoPrev.value, false)
   assert.equal(drawer.canGoNext.value, false)
+  const before = writes.mock.callCount()
+  drawer.openNext()
+  drawer.openPrev()
+  assert.equal(writes.mock.callCount(), before)
+  assert.equal(drawer.active.value.id, a.id)
 })
 
 test('历史记录在同题换岗时更新默认视角', t => {

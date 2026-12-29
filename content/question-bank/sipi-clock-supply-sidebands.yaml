@@ -1,0 +1,21 @@
+id: sipi-clock-supply-sidebands
+origin: foundation
+basis: 依据 ADI 关于 PLL 时钟发生器电源抗扰度的分析编题。给出普通功率谱中单条离散边带相对载波的功率，先假设只有小指数正弦相位调制，再考察幅度调制的影响。
+question: 在 100 MHz 时钟发生器的电源上叠加 200 kHz 正弦扰动，输出载波两侧各出现一条 −60 dBc 谱线。它们在哪里？什么条件下可以估算边沿相对理想时钟的峰峰值偏移？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 一阶边带在载波两侧各偏移 200 kHz，即 99.8 MHz 和 100.2 MHz。改变扰动频率时，若两条线随之等距移动，关闭扰动后又消失，就支持供电调制的判断。
+    - 在纯相位调制且调制指数很小时，单条一阶边带与载波的幅度比约为 `β / 2`。由单边的 −60 dBc 得 `β ≈ 2 × 10^(−60/20) = 0.002 rad`，这是相位偏差的峰值。
+    - 一个时钟周期对应 2π 弧度，故这项调制产生的时间间隔误差（TIE）峰峰值为 `2β / (2π × 100 MHz) ≈ 6.37 ps`。这里用载波频率换算时间，200 kHz 决定偏移的重复频率。
+    - 普通功率谱中的对称边带也可能由幅度调制产生。若尚未分离调幅分量，应先用相位解调核对 200 kHz 处的相位变化，不能把全部边带功率计为抖动。
+    - 参考资料：[ADI 低抖动 PLL 电源抗扰度分析，功率谱杂散换算式 5 至 9 及图 6](https://www.analog.com/en/resources/technical-articles/assess-powersupply-noise-rejection-in-lowjitter-pll-clock-generators.html#:~:text=Conversion%20of%20Power%20Spectrum%20Spurs%20to%20DJ)。
+hardware_modules: [clock, power-conversion]
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L3
+cluster: null

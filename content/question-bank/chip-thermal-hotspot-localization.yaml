@@ -1,0 +1,21 @@
+id: chip-thermal-hotspot-localization
+origin: scenario
+basis: 依据 Hamamatsu PHEMOS-X 的锁相热成像原理。题设仅比较同一成像设置下已取得的同步信号幅值，数值为任意单位，不能换算成温度。
+question: 漏电失效件的锁相热图上有两处热点，最亮的一处在良品上也很亮。怎样选后续定位区域？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 锁相测量把图像采集与周期性供电激励同步，提取随激励变化的热信号。正常工作的电路也会同步发热，因此先核对失效模式在采图时是否出现。
+    - 将良品与失效件按版图标记配准，核对工作模式、激励频率、光学倍率和幅值标尺。各图若单独自动调色，不能凭颜色直接比较。
+    - 假设 A 区失效件与良品的幅值为 90 和 88，B 区为 35 和 5，重复测量的差值波动均在 ±3 以内。A 区差 2，B 区差 30，应先查 B 区。
+    - 比较故障出现和消失时 B 区信号是否随漏电同步变化，再核对附近网络。热点只提供定位线索，单幅热图不能区分金属短路、接触异常或绝缘漏电。
+    - 参考资料：[Hamamatsu PHEMOS-X 第 3 页 Thermal lock-in measurement](https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/sys/SSMS0062E_PHEMOS-X.pdf#page=3)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

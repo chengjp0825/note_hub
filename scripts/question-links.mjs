@@ -63,7 +63,7 @@ export function indexQuestionLinks(links) {
 }
 
 // 使用实际渲染的正文，防止只声明关联却漏放组件，导致只能从题库单向进入文章。
-export function checkQuestionPractice(page, frontmatter, content, base) {
+export function checkQuestionPractice(page, frontmatter, content, base, questionsById) {
   if (!Object.hasOwn(frontmatter, 'knowledge')) return
   const file = articleFile('/' + page.replace(/\.md$/, ''), `knowledge in ${page}`)
   const ids = frontmatter.knowledge?.questions
@@ -77,5 +77,14 @@ export function checkQuestionPractice(page, frontmatter, content, base) {
   if (!Array.isArray(ids) || !ids.length || ids.length !== hrefs.length ||
       ids.some((id, i) => hrefs[i]?.replaceAll('&amp;', '&') !== bank + encodeURIComponent(id) + article)) {
     fail(file, 'rendered practice links do not match knowledge.questions')
+  }
+  if (questionsById) {
+    // 组件直接渲染纯文本。按 Vue SSR 的转义规则比较，不能用题号代替题干。
+    const labels = [...groups[0][1].matchAll(/<a(?:\s[^>]*)?>([\s\S]*?)<\/a>/g)]
+    const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    if (ids.some((id, i) => {
+      const text = questionsById.get(id)?.question
+      return !text || text.replace(/[&<>"']/g, char => escapes[char]) !== labels[i]?.[1]
+    })) fail(file, 'rendered practice labels do not match source questions')
   }
 }

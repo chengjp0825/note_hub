@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { practiceArticles } from './practice-articles.mjs'
 import { withQuestionBankBrowser } from './browser-fixture.mjs'
 
 await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
@@ -138,9 +139,8 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     const title = reader.locator('#question-drawer-title')
     return { reader, requests, practice, reading, title }
   }
-  const pcie = 'huarui-hardware-round2-pcie-link-debug-008'
-  const ac = '/should-know/si-pi/ac-coupling.html'
-  const differential = '/should-know/si-pi/differential-signaling-lvds.html'
+  const related = id => practiceArticles.filter(a => a.questions.includes(id))
+    .sort((a, b) => a.id.localeCompare(b.id, 'en')).map(a => origin + a.path)
   async function checkArticle(path, width, ids, articleId, bus) {
     const article = origin + path
     const { reader, requests, practice, reading, title } = await newReader(width)
@@ -153,33 +153,51 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       const href = new URL(await entry.getAttribute('href'), article)
       const row = questions.find(q => q.id === id)
       assert.ok(row, id)
-      if (bus) assert.ok(row.question.toLowerCase().includes(bus))
+      if (bus) assert.ok(row.question.normalize('NFKC').toLowerCase().includes(bus))
       assert.equal(href.href, bank + '?question=' + row.id + '&practiceArticle=' + articleId)
       assert.ok((await entry.innerText()).includes(row.question))
       if (i === 0) assert.ok(!requests.includes(indexUrl), path + ' 点击前加载了题库索引')
+      if (width === 1280 && i === 0) {
+        // 桌面目录有 100 ms 的尾随滚动回调，覆盖滚动后立即进入无目录的题库。
+        await entry.scrollIntoViewIfNeeded()
+        await entry.evaluate(() => {
+          window.dispatchEvent(new Event('scroll'))
+          window.dispatchEvent(new Event('scroll'))
+        })
+      }
       await entry.click()
       await title.waitFor()
       assert.ok(requests.includes(indexUrl), path + ' 进入题目后未加载题库索引')
       assert.equal(await title.innerText(), row.question)
       assert.equal(reader.url(), href.href)
+      assert.equal(await reader.evaluate(() => performance.getEntriesByType('navigation')[0].name), href.href)
       const prev = reader.getByRole('button', { name: '上一题', exact: true }).first()
       const next = reader.getByRole('button', { name: '下一题', exact: true }).first()
       assert.equal(await prev.isDisabled(), i === 0)
       assert.equal(await next.isDisabled(), i === ids.length - 1)
-      await reader.keyboard.press(i === 0 ? 'ArrowLeft' : 'ArrowRight')
-      assert.equal(reader.url(), href.href)
-      if (ids.length > 1) {
-        const direction = i === 0 ? next : prev
-        await direction.click()
-        const other = ids[i === 0 ? 1 : i - 1]
-        assert.equal(await title.innerText(), questions.find(q => q.id === other).question)
-        assert.equal(reader.url(), bank + '?question=' + other + '&practiceArticle=' + articleId)
-        await reader.keyboard.press(i === 0 ? 'ArrowLeft' : 'ArrowRight')
+      if (related(id).length > 1) {
+        await reader.reload()
+        await title.waitFor()
+        assert.equal(await title.innerText(), row.question)
         assert.equal(reader.url(), href.href)
+      }
+      // 从中间题出发须分别能前进和后退，不能把所有非首题都当作末题。
+      for (const [step, button, key, reverse] of [[-1, prev, 'ArrowLeft', 'ArrowRight'], [1, next, 'ArrowRight', 'ArrowLeft']]) {
+        const other = ids[i + step]
+        if (other) {
+          await button.click()
+          assert.equal(await title.innerText(), questions.find(q => q.id === other).question)
+          assert.equal(reader.url(), bank + '?question=' + other + '&practiceArticle=' + articleId)
+          await reader.keyboard.press(reverse)
+        } else {
+          await reader.keyboard.press(key)
+        }
+        assert.equal(reader.url(), href.href)
+        assert.equal(await title.innerText(), row.question)
       }
       const links = reading.getByRole('link')
       const targets = await links.evaluateAll(nodes => nodes.map(a => a.href))
-      assert.deepEqual([...targets].sort(), id === pcie ? [origin + ac, origin + differential] : [article])
+      assert.deepEqual(targets, related(id))
       const back = links.nth(targets.indexOf(article))
       assert.equal(new URL(await back.getAttribute('href'), bank).href, article)
       await back.click()
@@ -193,27 +211,28 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
       await practice.waitFor()
       assert.equal(reader.url(), article)
     }
-    assert.ok(!requests.some(url => /\/generated\/question-bank\/details-/.test(url)))
+    assert.ok(!requests.some(url => /\/generated\/question-bank\/details-|\/QuestionAnswer\./.test(url)))
     await reader.close()
   }
-  await checkArticle('/protocols/hardware/spi.html', 1280, [
-    'xinkailai-mcu-round2-spi-multi-slave-004',
-    'xinkailai-mcu-round2-dual-mcu-spi-protocol-008'
-  ], 'bus-spi', 'spi')
-  await checkArticle('/protocols/hardware/i2c.html', 390, ['xinkailai-mcu-round2-i2c-bus-recovery-005'], 'bus-i2c', 'i2c')
+  for (const { path, questions: ids, id, bus } of practiceArticles) {
+    for (const width of [390, 1280]) await checkArticle(path, width, ids, id, bus)
+    console.log('PASS 390 和 1280 像素文章练习、返回与按需加载', id, ids.length)
+  }
   const { reader, practice, reading, title } = await newReader(390)
-  await reader.goto(bank + '?question=' + hardware[0].id)
+  const unlinked = hardware.find(row => !related(row.id).length)
+  assert.ok(unlinked)
+  await reader.goto(bank + '?question=' + unlinked.id)
   await title.waitFor()
   assert.equal(await reading.count(), 0)
-  console.log('PASS SPI、I²C 文档与题库双向导航、历史恢复和按需加载')
 
   // 列表打开的抽屉有独立历史记录。关联阅读返回后关闭，后退一次应离开列表。
   const previous = reader.url()
   const listUrl = bank + '?cluster=spi-protocol'
-  const spi = questions.find(row => row.cluster === 'spi-protocol')
+  const spi = questions.find(row => row.cluster === 'spi-protocol' && related(row.id).includes(origin + '/protocols/hardware/spi.html'))
+  assert.ok(spi)
   await reader.goto(listUrl)
   await reader.locator('.list .card').filter({ hasText: spi.question }).click()
-  await reading.getByRole('link').click()
+  await reading.locator('a[href$="/protocols/hardware/spi.html"]').click()
   await practice.waitFor()
   await reader.goBack()
   await title.waitFor()
@@ -225,10 +244,16 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   assert.equal(reader.url(), previous, '关闭抽屉后不应多出一条重复的列表记录')
   console.log('PASS 列表进入关联阅读后返回关闭，后退一次离开列表')
 
-  await checkArticle(ac, 1280, [pcie, 'allwinner-usb-disconnect-013'], 'si-ac-coupling')
-  await checkArticle(differential, 390, ['allwinner-mipi-signal-005', pcie], 'si-differential-signaling')
-  await checkArticle('/should-know/si-pi/pre-emphasis-de-emphasis.html', 390, [
-    'huarui-hardware-round2-high-speed-interfaces-014'
-  ], 'si-emphasis')
-  console.log('PASS 信号完整性三篇文章的题号、题干、PCIe 双向返回和按需加载')
+  const invalid = bank + '?question=' + spi.id + '&practiceArticle=bus-i2c'
+  await reader.goto(invalid)
+  await title.waitFor()
+  assert.equal(await title.innerText(), spi.question)
+  assert.equal(await reader.locator('.drawer-bar .nav-btn:disabled').count(), 2)
+  for (const key of ['ArrowRight', 'ArrowLeft']) {
+    await reader.keyboard.press(key)
+    assert.equal(await title.innerText(), spi.question)
+    assert.equal(reader.url(), invalid)
+  }
+  await reader.close()
+  console.log('PASS 练习文章与题号不匹配时只能查看本题')
 })

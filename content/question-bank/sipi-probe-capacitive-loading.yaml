@@ -1,0 +1,21 @@
+id: sipi-probe-capacitive-loading
+origin: scenario
+basis: 依据泰克探头手册的一阶 RC 负载模型，自设集总节点、理想阶跃源和两种探头电容，忽略探头电阻分流、引线电感和仪器带宽限制。
+question: 源电阻 200 Ω、节点电容 5 pF，接入 10 pF 探头后节点上升时间会超过 4 ns 吗？探头电容上限是多少？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 探头输入电容与节点电容并联。对单极点阶跃，10%～90% 上升时间为 `ln(9) × R × (C节点 + C探头)`，其中 `ln(9) ≈ 2.2`。
+    - 空载时上升时间约为 2.20 ns，接探头后总电容为 15 pF，上升时间约为 6.59 ns。即使示波器带宽足够，接收器看到的边沿也已变慢。
+    - 按 4 ns 限值反推，`C探头 ≤ 4 ns / (200 Ω × ln(9)) − 5 pF ≈ 4.10 pF`。换成 2 pF 探头，预计约为 3.08 ns。
+    - 保持驱动、测点和接地方式不变，比较两种探头下接收端的时序。若出现明显振铃，应检查接地引线电感和传输线效应，再判断一阶近似是否适用。
+    - 参考资料：[泰克 ABCs of Probes 第 31 页 Signal Source Impedance](https://download.tek.com/document/02_ABCs-of-Probes-Primer.pdf#page=31)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

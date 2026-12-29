@@ -1,0 +1,21 @@
+id: sipi-zero-error-confidence
+origin: scenario
+basis: 依据 Keysight 的零误码置信度与测试时间示例，假设每位独立、误码概率恒定，按单通道实际比对位数计算单侧置信上界。
+question: 10 Gb/s 链路连续比对 100 秒，误码计数为零。能以 95% 置信水平判定误码率不超过 10⁻¹² 吗？至少还需测多久？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 实际比对了 `N = 10¹²` 位。若每位误码概率为 `p`，零误码出现的概率是 `(1 − p)ᴺ`。样本误码率为零，真实误码率仍可能大于零。
+    - 令零误码概率等于 0.05，得单侧 95% 上界 `1 − 0.05^(1/N) ≈ −ln(0.05)/N`。本次上界约为 `3.00 × 10⁻¹²`，证据不足。
+    - 要求 `(1 − 10⁻¹²)ᴺ ≤ 0.05`，所需位数约为 `2.996 × 10¹²`。按整秒向上取整，共测 300 秒，即再测 200 秒且保持零误码。
+    - 只累计锁定且有效比对的位数，单独记录失锁事件。若发生误码需按实际计数重算区间，若错误成串出现还应重新评估独立性假设。
+    - 参考资料：[Keysight BER – Is it Bit Error Rate or Bit Error Ratio? 零误码与测试时间](https://www.keysight.com/blogs/en/tech/2019/03/10/ber-is-it-bit-error-rate-or-bit-error-ratio)。
+hardware_modules: [high-speed-serial]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

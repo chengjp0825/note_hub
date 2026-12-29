@@ -1,0 +1,21 @@
+id: chip-acoustic-delamination
+origin: scenario
+basis: 根据 TI 图 7-1 所示拆板后封装分层案例设计。假设仅有拆板后的声扫图，另有同封装对照件，考查缺陷出现时间和电性因果的证据。
+question: 退回芯片拆板后，声学扫描显示塑封料与引线框架之间疑似分层。能认定它导致了现场开路吗？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 不能。声学扫描显微镜（C-SAM）可检查封装内部界面的分离。先核对图例、目标界面和封装方向，把异常区标在引线框架图上，确认是否靠近失效引脚的连接位置。
+    - 拆板过程本身也可能引入分层。核查拆板前的电性记录、样品保管和返修历史，优先寻找同一颗芯片在拆板前、相同界面和可比分辨率下的图像。
+    - 若前图未见异常而后图出现，需考虑拆板引入或原缺陷扩大。若前图已有同一区域异常，只能证明它在拆板前已可见。缺少前图时应明确标记发生时间未知。
+    - 对照同封装良品并复核开路网络。即使分层靠近失效引脚，也要查明连接是否在此中断。若导通正常的对照件有相同图征，更要排查其他开路原因。
+    - 参考资料：[TI Board-level Troubleshooting 第 13 页图 7-1 及拆板分层说明](https://www.ti.com/content/dam/videos/external-videos/es-mx/3/3816841626001/5971802514001.mp4/subassets/opamps-board-level-troubleshooting-presentation-quiz.pdf#page=13)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

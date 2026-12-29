@@ -1,0 +1,21 @@
+id: hardware-unpowered-io-backfeed
+origin: scenario
+basis: 依据 TI SCDA015C 的掉电隔离示例设计排查题。假设外设电源开关断开后无主动放电，主控与外设共地，接口上可能有常供电上拉。
+question: 关闭外设电源后，外设供电轨仍有 1.2 V，拔掉与常供电主控之间的信号排线后才降到零。怎样定位反供电路径，并验证新增的隔离开关有效？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, circuit-protection, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 排线断开后电压消失，只能把范围缩到排线相关路径。高电平、上拉或其他供电线都可能供电，先查原理图中哪些 I/O 有通向外设电源的保护二极管。
+    - 在允许的掉电输入条件内，保持共地并逐路断开驱动和上拉，记录外设轨的稳态电压与各线电流。主控改为高阻后若仍有电流，继续检查外部上拉。
+    - 若隔离开关随外设掉电，要查 `VDD = 0 V` 且信号端仍为实际高电平时的漏电规格，同时确认开关自身电源不会被反供、通道仍隔离。
+    - 假设在实际残压和负载下，每路流向外设的漏电仍不超过 5 μA，四路共用 10 kΩ 泄放电阻，稳态电压上界为 `4 × 5 μA × 10 kΩ = 0.2 V`。不能直接套用电源为零且公共端悬空时的漏电规格。
+    - 参考资料：[TI SCDA015C 图 1-1、1-2 的反供电与断电隔离](https://www.ti.com/document-viewer/lit/html/scda015)、[TMUX136 Rev. E 第 6.5 节 IOFF 测试条件](https://www.ti.com/lit/ds/symlink/tmux136.pdf#page=5)。
+hardware_modules: [board-bus]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

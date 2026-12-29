@@ -1,0 +1,21 @@
+id: hardware-inamp-diamond-plot
+origin: scenario
+basis: 依据 ADI AN-1401 的仪放工作区图设计读图题。所给截面是练习假设，对应固定供电、增益、负载和参考电压，不代表具体型号。
+question: 仪放增益为 100，REF 为 2.5 V，正、负输入分别为 0.310 V、0.290 V。输出范围为 0.2～4.8 V，输出 4.5 V 时共模至少要有 0.6 V。能线性放大吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 按前者为正输入计算，差模为 20 mV，理想输出 `2.5 V + 100 × 20 mV = 4.5 V`，单看输出摆幅还有 0.3 V 余量。
+    - 两输入的平均值为 0.300 V。把理想输出作横坐标、输入共模作纵坐标，目标点低于该截面的下边界 0.300 V，不能保证线性工作。
+    - 仪放内部级也需要电压余量。仅凭外部输出未碰到电源轨不能排除内部饱和，越界后也不能用理想公式预测实际输出值。
+    - 固定差模，同步抬高两输入，观察输出能否回到 4.5 V。在各共模点小幅改变差模，测 `ΔVout / ΔVdiff` 检查增益。若改增益或 REF，要重新核对工作区图。
+    - 参考资料：[ADI AN-1401，The Diamond Plot 与式 1](https://www.analog.com/en/resources/app-notes/an-1401.html)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

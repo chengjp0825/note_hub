@@ -6,7 +6,7 @@ round: 一面
 platform: 牛客
 url: https://www.nowcoder.com/feed/main/detail/63b1e403ab244adbbf1285999f745a0e
 author: zllllllllz
-source_type: 个人面经
+source_type: 公开题单（亲历待核）
 transcription: 原文节选（第 5、6、12、20 题，编辑于 09-14，年份未标明）
 questions:
   - raw_question: "module_init\u00a0是怎样走到设备匹配的?"

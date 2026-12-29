@@ -1,0 +1,21 @@
+id: hardware-clamp-current-sharing
+origin: scenario
+basis: 按 TI SCEA130 的正向输入钳位模型出题。假定器件允许此工况，四路各自串阻，钳位压降下界和两档电流预算均为题设，供电轨能吸收预算内电流。
+question: 四路输入可能同时升到 5.5 V，经各自的上钳位二极管流向最低 3.0 V 的电源。正向压降至少 0.4 V，单路限 1 mA，合计限 3 mA。每路串 2.2 kΩ ±5% 够吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, circuit-protection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 最坏情况下每只电阻承受 `5.5 − 3.0 − 0.4 = 2.1 V`。2.2 kΩ 的负偏差端为 2.09 kΩ，单路约 1.005 mA，四路约 4.02 mA，两项都可能超限。
+    - 等额分配总预算后，每路最多 `3 mA / 4 = 0.75 mA`。实际阻值至少 2.8 kΩ，标称值至少 `2.8 kΩ / 0.95 ≈ 2.9474 kΩ`。
+    - 可试 3 kΩ ±5%，最小 2.85 kΩ，四路合计最多约 2.95 mA。正常通信还要按最大阻值、输入漏电及电容核对电平和边沿。
+    - 先确认输入确有上钳位且允许注入。若电源无法吸收回灌，轨电压可能上升，满足单脚电流限制也无法保证系统安全。
+    - 参考资料：[TI SCEA130，Power Sequencing With RC Circuits and Schmitt-Trigger Logic 中的限流公式](https://www.ti.com/document-viewer/lit/html/SCEA130/GUID-8D3006C7-1812-4841-AAAD-26E770AE3C8A)、[TI SCDA015C 图 1-1，输入向电源反供电](https://www.ti.com/document-viewer/lit/html/scda015)。
+hardware_modules: [board-bus]
+design_stages: [schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

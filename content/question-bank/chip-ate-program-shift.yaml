@@ -1,0 +1,21 @@
+id: chip-ate-program-shift
+origin: scenario
+basis: 采用 NIST 两样本比较中的配对差值方法。假设两批成品均有留样，测试不改变样品，两个程序版本输出同一电压参数。
+question: 终测程序换版恰逢换批，电压均值升高 8 mV。怎样判断偏移有多少与程序有关？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 若旧批只跑旧版、新批只跑新版，程序和批次同时变化，原有均值无法分离两者。两批各取有编号的留样，每颗都跑两个版本。
+    - 固定工位、温度、供电和夹具，每批内交替安排先旧后新和先新后旧，重复测量估计漂移。逐颗用新版读数减旧版读数，保留原始值和单位。
+    - 例如旧批两颗差值为 +2、+4 mV，新批为 +3、+3 mV，两批平均差值均为 +3 mV。这四颗支持存在约 3 mV 的版本偏移，余下 5 mV 不能直接归给批次。
+    - 在同一版本下再比较两批分布。若版本差随批次或读数大小变化，分组追查量程、等待时间、换算和校准表，并复核临界样品是否改判。
+    - 参考资料：[NIST 工程统计手册第 1.3.5.3 节 Paired Data](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null
