@@ -1,0 +1,15 @@
+# 华虹--测试工程师--技术面及终面面经
+company: 华虹
+role: 测试工程师
+year: null
+round: 技术面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/420753053140238336
+author: 怪盗基德11
+source_type: 个人面经
+transcription: 原文节选（技术面问题列表第 4 项，编辑于 2023-03-02）
+questions:
+  - raw_question: "说一下EFA测试"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-electrical-failure-analysis

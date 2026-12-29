@@ -10,6 +10,7 @@ topics:
       - test-measurement
       - emc
       - circuit-protection
+      - board-design
   高速接口与 FPGA:
     tags:
       - fpga-platform
@@ -54,6 +55,25 @@ topics:
       - device-tree
       - interrupts
       - dma
+      - debug-reliability
+  SI/PI 信号与电源完整性:
+    tags:
+      - signal-integrity
+      - power-integrity
+      - pcb-si-pi
+      - high-speed-interface
+      - power-design
+      - test-measurement
+      - debug-reliability
+  芯片测试与验证:
+    tags:
+      - ate-test
+      - chip-validation
+      - test-measurement
+      - manufacturing
+      - data-acquisition
+      - timing
+      - component-selection
       - debug-reliability
 tags:
   - slug: power-design
@@ -112,6 +132,16 @@ tags:
     label: Linux 系统编程
   - slug: device-tree
     label: 设备树
+  - slug: board-design
+    label: 单板硬件
+  - slug: signal-integrity
+    label: 信号完整性 SI
+  - slug: power-integrity
+    label: 电源完整性 PI
+  - slug: ate-test
+    label: 量产测试 ATE
+  - slug: chip-validation
+    label: 芯片验证与应用
 hardware_modules:
   - power-conversion
   - pcb-si-pi

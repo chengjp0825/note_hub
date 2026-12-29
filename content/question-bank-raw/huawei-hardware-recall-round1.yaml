@@ -1,0 +1,19 @@
+# 华为硬件面试(回忆版)
+company: 华为
+role: 硬件
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/77892adcc0974de7990c599968f43fba
+author: oooood
+source_type: 个人面经
+transcription: 原文节选（第 4、5 题，编辑于 2025-11-18）
+questions:
+  - raw_question: "如何组成放大器，跟随器等"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-voltage-follower
+  - raw_question: "用这个电路驱动一个LED，要将LED接到哪，亮度大小该调节哪个电阻?"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - hardware-npn-led-drive

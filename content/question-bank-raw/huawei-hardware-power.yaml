@@ -1,0 +1,15 @@
+# 华为秋招硬件（已入池
+company: 华为
+role: 硬件
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/757488fee86f493f94daef0d71bbe005
+author: L5una4
+source_type: 个人面经
+transcription: 原文节选（模拟电路与电源电路部分，发帖页仅显示 10-27）
+questions:
+  - raw_question: "同步整流与异步整流的区别"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-buck-rectification

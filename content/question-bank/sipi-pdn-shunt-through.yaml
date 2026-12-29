@@ -1,0 +1,22 @@
+id: sipi-pdn-shunt-through
+origin: scenario
+basis: 依据双端口并联直通测量的屏蔽回流和夹具寄生误差编题，假设断电板已隔离并放电，具备适配的小信号测量系统、校准件和低阻核查件。
+question: 用 VNA 两端口并联直通法测断电板的毫欧级 PDN 阻抗，怎样识别地环路和夹具带来的假读数？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 仅对已断电、放电且与外部供电隔离的板分析。先用短路件和已知低阻件确认残差及重复性，再比较隔离前后的低频读数和重新接触后的高频曲线。
+    - 理想并联直通、两端参考阻抗均为 50 Ω 时，按 `Z = 25 Ω × S21 / (1 − S21)` 换算。代入校准后的复数 `S21`，不能直接用 dB 读数。
+    - 两端口的同轴屏蔽层可能形成地环路，低频回流在接收侧引入额外压降。用适配频段的共模隔离器作对照，每种配置都重新校准，保留仪器保护接地。
+    - 若隔离后已知低阻件的偏差减小，断电板低频读数也随之改变，优先查地环路。若同一测点的峰值随探针姿态变化，先查接触电阻、探针电感和端口耦合。
+    - 按探头和校准件定义将参考面移到探针端。若短路残差或重复测量的离散程度已接近目标毫欧值，该频段无法可靠定量，断电结果也不代表稳压器闭环工作阻抗。
+    - 参考资料：[Picotest P2102A 与 CMT VNA 第 7 页及第 4 节校准](https://www.picotest.com/wp-content/uploads/2024/03/Application-Note-2-Port-Impedance-Measurement-using-P2102A-Probe-and-CMT-VNA.pdf)、[罗德与施瓦茨 VNA 阻抗测量之并联直通法](https://www.rohde-schwarz.com/us/products/test-and-measurement/essentials-test-equipment/dc-power-supplies/lcr-meter-vs-vna_256867.html)。
+hardware_modules: [pcb-si-pi]
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

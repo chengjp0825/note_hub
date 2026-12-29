@@ -1,0 +1,20 @@
+id: chip-fft-leakage
+origin: interview
+question: 频谱泄漏是怎样产生的？用 FFT 测试 ADC 时怎样减轻它？
+roles: [hardware]
+companies: [长川科技]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, test-measurement, data-acquisition]
+answers:
+  hardware: |-
+    ## 作答要点
+    - FFT 把有限记录看成周期重复。单音落在两个频点之间时，矩形窗截出的记录通常无法平滑拼接，能量会分散到多个频点，弱杂散也可能被强基波的旁瓣淹没。
+    - 尽量做相干采样。采样率为 fs、记录 N 点时，选 `fin = k × fs / N`，让窗内正好有 k 个周期。k 与 N 互质还能让采样点覆盖更多不同相位。
+    - 例如 fs 为 100 MS/s，N 为 4096，取 k 为 401，则输入约为 9.79004 MHz。实际按频率比设置并让信号源与采样时钟共用参考，避免频差积累。
+    - 不能相干时可用 Hann 窗压低旁瓣，代价是主瓣展宽。若频谱仅按相干增益校正了幅值，累加主瓣各频点的线性功率后还要除以窗的等效噪声带宽（以频点数计）。周期 Hann 窗取 1.5，软件已校正则不重复处理。
+    - 参考资料：[ADI 相干采样与加窗比较](https://www.analog.com/en/resources/technical-articles/coherent-sampling-vs-window-sampling.html)、[ADI 高速 ADC 动态参数与测试](https://www.analog.com/en/resources/technical-articles/defining-and-testing-dynamic-parameters-in-highspeed-adcs-part-1.html)、[NI 加窗与功率换算表 5-3](https://docs-be.ni.com/bundle/370192c/raw/resource/enus/370192c.pdf#page=139)。
+hardware_modules: [analog-acquisition]
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

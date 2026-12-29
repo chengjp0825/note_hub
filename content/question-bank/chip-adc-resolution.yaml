@@ -1,0 +1,19 @@
+id: chip-adc-resolution
+origin: interview
+question: 10 位 ADC 的分辨率意味着什么？一个码宽一定等于供电电压的 1/1024 吗？
+roles: [hardware]
+companies: [华为海思]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, data-acquisition]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 10 位 ADC 有 1024 个输出码，理想均匀量化的一个码宽为输入满量程跨度除以 1024。只有量程跨度恰好等于供电电压时，才可直接用电源电压计算。
+    - 先查器件的参考电压、输入方式和增益配置。例如供电 3.3 V、量程 0～2.048 V，则 1 LSB 为 2 mV。最大码是 1023，码宽的分母仍是 1024。
+    - 实测可用低噪声直流源扫过多个码边界，比较相邻转换点的间距与理想码宽。评价绝对精度还要计入失调、增益误差、非线性、基准误差和噪声。
+    - 参考资料：[ADI 高速 ADC 的满量程与码宽](https://www.analog.com/en/resources/technical-articles/an-inside-look-at-high-speed-analog-to-digital-converter-accuracy-part-one.html)、[ADI ADC 误差对系统精度的影响](https://www.analog.com/en/resources/technical-articles/2022/07/16/07/19/the-abcs-of-analog-to-digital-converters-how-adc-errors-affect-system-performance.html)。
+hardware_modules: [analog-acquisition]
+design_stages: [selection]
+interview_role: principle
+depth: L1
+cluster: null

@@ -1,0 +1,23 @@
+# CVTE 硬件 面经
+company: CVTE
+role: 硬件
+year: null
+round: 未注明轮次
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/65750403eb3a470a88b3b69f39562dab
+author: Eamon_14
+source_type: 个人面经
+transcription: 原文节选（第 11、24、28 题，发帖于 2025-11-20）
+questions:
+  - raw_question: "用两种不同大小的电容滤波，原因是什么？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - sipi-capacitor-antiresonance
+  - raw_question: "0805封装的电阻耐多大功率？"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-resistor-power-rating
+  - raw_question: "运放有哪些关键参数？"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-op-amp-selection

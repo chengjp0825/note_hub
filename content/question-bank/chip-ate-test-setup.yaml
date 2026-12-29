@@ -1,0 +1,20 @@
+id: chip-ate-test-setup
+origin: interview
+question: 测试一颗芯片需要哪些设备？怎样组织一次自动化测试？
+roles: [hardware]
+companies: [华为]
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先把规格书拆成可测的参数、功能和时序项，写清激励、工作条件、观测量和合格限。单颗样片可用台架验证，量产再把动作和判定编入自动测试设备（ATE）。
+    - 以数字芯片为例，DPS 提供受限电源并监测电流，PMU 施加电压或电流并测响应，数字通道按规定的电平、边沿和采样窗口发送向量、比较输出。
+    - 核对引脚映射和测试接口，在器件允许的状态下先检查接触及开短路，再按规定时序上电，依次测静态参数、功能和时序。模拟信号链还要按带宽和精度配置激励与采集。
+    - 用已知结果的样片验证程序，核对台架和 ATE 在相同条件下的读数。记录芯片标识、工位、原始测量值、限值和分档，便于区分器件失效与测试系统误差。
+    - 参考资料：[TI SBAA678 测试机板卡分工](https://www.ti.com/document-viewer/lit/html/SBAA678/GUID-088ABF5B-1AF4-4D00-9C7F-958BEEEFA8CC)、[ADI ATE 引脚电子学与 PMU](https://www.analog.com/en/resources/technical-articles/getting-started-with-ate.html)、[NI 半导体测试程序组成](https://www.ni.com/docs/en-US/bundle/teststand-semiconductor-module/page/overview-test-program-components.html)。
+hardware_modules: []
+design_stages: [system-arch, bringup-debug]
+interview_role: flow
+depth: L1
+cluster: null

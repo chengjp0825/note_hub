@@ -1,0 +1,20 @@
+id: hardware-resistor-power-rating
+origin: interview
+question: 0805 封装的电阻能承受多大功率？怎样根据实际工况判断？
+roles: [hardware]
+companies: [CVTE]
+topic: 电源与硬件设计
+tagSlugs: [board-design, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 0805 只表示封装尺寸。以 Vishay D12/CRCW0805 e3 为例，在 70 ℃ 环境下标准模式额定功率为 0.125 W，扩展模式为 0.25 W。
+    - 扩展模式允许更大的阻值漂移。手册给出的 1000 小时阻值变化上限仅适用于稳定性等级 1、阻值 1 Ω 至 10 MΩ 的元件，在规定额定条件下标准模式为 1%，扩展模式为 2%。
+    - 按最坏电压和阻值算 `P = V²/R`。例如 1 kΩ 两端持续加 12 V，标称耗散为 0.144 W，已超出上述标准模式额定值，即使低于 150 V 工作电压上限也不合格。
+    - 按板上局部环境温度查对应模式的降额曲线，并结合焊盘和 PCB 散热核对电阻膜温。脉冲负载还要按脉宽和重复条件查单次或连续脉冲功率及电压限值。
+    - 参考资料：[Vishay D12/CRCW0805 e3 额定值与降额曲线](https://www.vishay.com/docs/20035/dcrcwe3.pdf)。
+hardware_modules: []
+design_stages: [selection]
+interview_role: tradeoff
+depth: L1
+cluster: null

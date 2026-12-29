@@ -1,0 +1,15 @@
+# 华为芯片测试岗（凉经）
+company: 华为
+role: 芯片测试岗
+year: null
+round: 二面技术面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/678645588249808896?sourceSSR=dynamic
+author: 乐观的潜伏者觉醒了
+source_type: 个人面经
+transcription: 原文节选（第 4 题，编辑于 2024-10-24）
+questions:
+  - raw_question: "用什么来测试芯片？怎么测？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - chip-ate-test-setup

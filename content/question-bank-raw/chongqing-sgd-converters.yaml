@@ -1,0 +1,19 @@
+# 重庆声光电，面试凉经 硬件岗
+company: 重庆声光电
+role: 硬件岗
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/391970590377209856
+author: AlanChen6
+source_type: 个人面经
+transcription: 原文节选（第 2、3 题，编辑于 2022-09-14）
+questions:
+  - raw_question: "高速AD/DA芯片如何选型满足高速要求，主要考虑哪些参数？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-converter-selection
+  - raw_question: "高速AD/DA电路设计PCB如何满足信号完整性要求？"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-converter-layout

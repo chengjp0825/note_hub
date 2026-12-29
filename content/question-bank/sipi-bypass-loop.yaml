@@ -1,0 +1,20 @@
+id: sipi-bypass-loop
+origin: interview
+question: 芯片电源引脚旁的旁路电容起什么作用？布局时要注意什么？
+roles: [hardware]
+companies: [芯云凌]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 旁路电容在芯片附近储存电荷，负载突增时就近提供瞬态电流，减小供电路径电感造成的引脚电压波动，也为高频噪声提供低阻抗回路。
+    - 按器件手册把高频旁路电容靠近对应电源脚，电源与接地连接都要短而宽。让接地端经就近过孔连到连续地平面，缩小电容、芯片和回流路径围成的面积。
+    - 即使电容紧贴芯片，若接地线细长并绕到远处过孔，安装电感仍会增大，谐振频率降低。检查布局时要沿完整电流回路核对，不能只看元件间距。
+    - 按电源轨和负载变化时间选取储能与高频旁路器件。低频可由较大容量承担，高频则要核对电容及安装路径的阻抗，不能只按标称容值排序。
+    - 参考资料：[ADI MT-101 第 2 页与图 6 电源去耦](https://www.analog.com/media/en/training-seminars/tutorials/mt-101.pdf)、[村田第 6-3-1 节电容安装走线](https://www.murata.com/en-us/products/emc/emifil/library/knowhow/basic/s2-chapter06-p1)。
+hardware_modules: [pcb-si-pi]
+design_stages: [schematic, pcb-si-pi]
+interview_role: principle
+depth: L1
+cluster: null

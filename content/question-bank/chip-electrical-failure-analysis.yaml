@@ -1,0 +1,20 @@
+id: chip-electrical-failure-analysis
+origin: interview
+question: 芯片失效分析中的 EFA 是什么？怎样从电气异常缩小故障范围？
+roles: [hardware]
+companies: [华虹]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在芯片失效分析语境下，EFA 通常指电性失效分析。目标是把异常复现为可重复测量的电气特征，缩小可疑引脚或功能模块的范围，给后续物理分析提供证据。
+    - 先记录失效样品、批次、板卡、供电、温度和触发序列。用相同工况对比正常样片和异常样片，交叉核查板卡、插座和程序，确认复现的现象与原始故障一致。
+    - 例如某输入脚漏电异常，可在器件规定的安全范围内对比该脚的电流电压曲线，并检查相邻引脚与相关电源域。若只在某种模式失败，保留该模式的最小复现序列。
+    - 电性异常只能帮助定位。保留样品和原始记录，优先选择无损检查，再由失效分析实验室结合定位和物理证据确认原因，不能仅凭漏电增大就认定为静电损伤。
+    - 参考资料：[Thermo Fisher 半导体电性失效分析](https://www.thermofisher.com/us/en/home/semiconductors/advanced-logic-devices/applications/semiconductor-failure-analysis.html)、[TI 失效确认与分析流程](https://www.ti.com/en-us/quality-reliability/faqs/failure-analysis)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

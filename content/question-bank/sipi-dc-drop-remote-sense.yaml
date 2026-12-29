@@ -1,0 +1,21 @@
+id: sipi-dc-drop-remote-sense
+origin: foundation
+basis: 依据铜导体电阻和远端稳压取样原理编题，假设单负载稳态电流与工作温度已知，供电和回流路径均可等效为电阻。
+question: 如何估算供电路径的直流压降？过孔瓶颈和远端反馈分别有什么影响？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 按稳态电流计算供电和回流两条路径的压降。均匀铜线用 `R = ρl / A` 估算，按工作温度选电阻率，再将各段实际电流与对应电阻的乘积相加。
+    - 假设同一负载的供电路径为 6 mΩ、回流路径为 4 mΩ，电流为 5 A，负载比电源端低 50 mV，两条路径合计发热功率为 `I²R = 0.25 W`。
+    - 过孔按孔壁镀铜的环形截面积计算，孔数少或入口铜皮收窄都会增加局部压降。只有各孔电阻和进出路径近似相同，才适合按孔数等分电流。
+    - 支持差分远端反馈的稳压器可用独立采样线取负载两端电压，在调节范围内提高源端电压补偿压降。路径损耗仍在，还须检查源端电压上限和环路稳定性。
+    - 参考资料：[TI SLYP762 第 7 至 10 页铜阻与过孔](https://www.ti.com/lit/ml/slyp762/slyp762.pdf)、[TI SLYT467 图 1 远端差分反馈](https://www.ti.com/lit/pdf/slyt467)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [schematic, pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: hardware-port-esd-protection
+origin: foundation
+basis: 依据高速端口保护器件的放电规格与通道眼图案例编题，假设接口电压范围、目标放电等级和信号质量要求已知。
+question: 为高速信号端口选择 ESD 保护器件时，怎样兼顾保护效果和信号质量？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, circuit-protection, emc]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先让保护器件的工作电压范围覆盖信号对地的正负峰值，再按目标放电等级和后级耐受能力筛选钳位特性，最后用实际通道的插入损耗和眼图检查信号质量。
+    - 分开核对 IEC 61000-4-2 接触与空气放电等级。比较正反向传输线脉冲（TLP）曲线时要统一波形和电流，再看钳位电压是否在后级可承受的范围内。
+    - 附加线电容会拖慢边沿，选型时要看对应偏压下的电容。TI 的 USB 3.0 Gen 1 通道模型加入 TPD4E02B04 后，眼高由 266 mV 降到 243 mV。
+    - 布局时让信号从连接器先经过保护焊盘，再到接收端，缩短接地回路并避免长支线。对比加保护前后的眼高和眼宽，分别按接口要求和整机抗扰度要求验收。
+    - 参考资料：[TI ESD 手册解读第 4.8、4.9 节](https://www.ti.com/lit/ug/slla305a/slla305a.pdf)、[TI 高速通道电容指南表 3-1](https://www.ti.com/lit/an/slva793a/slva793a.pdf)、[TI ESD 布局指南图 2-1](https://www.ti.com/lit/an/slva680a/slva680a.pdf)。
+hardware_modules: [high-speed-serial]
+design_stages: [selection, pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

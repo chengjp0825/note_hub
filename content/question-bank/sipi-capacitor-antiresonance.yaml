@@ -1,0 +1,20 @@
+id: sipi-capacitor-antiresonance
+origin: interview
+question: 为什么常把两种不同容值的电容并联滤波？什么情况下反而会出现阻抗峰？
+roles: [hardware]
+companies: [CVTE]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 不同容值并联是为了让各支路在不同频段提供低阻抗。大电容在低频储能较多，小电容若安装后的谐振频率更高，就有机会补足较高频段。
+    - 实际支路包含等效串联电阻 `ESR`、等效串联电感 `ESL` 和安装电感。超过自谐振频率后，支路转为感性，同封装小电容在高频未必比大电容阻抗低。
+    - 在两支路谐振频率之间，一支呈感性，另一支呈容性。若两支路的导纳虚部相互抵消且损耗很小，总导纳就会很小，形成反谐振阻抗峰。
+    - 把走线、过孔和平面寄生参数纳入模型，比较并联前后的阻抗曲线。若峰值落在负载电流较强的频段，可调整容值组合或阻尼，并复核整个频带。
+    - 参考资料：[村田第 6-3-1 节图 3-3 异值电容并联](https://www.murata.com/en-us/products/emc/emifil/library/knowhow/basic/s2-chapter06-p1)、[AMD UG483 第 33 至 35 页电容反谐振](https://docs.amd.com/api/khub/documents/6L8DUUei7ZCE78qwQafC3A/content)。
+hardware_modules: [pcb-si-pi]
+design_stages: [selection, pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

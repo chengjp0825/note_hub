@@ -1,0 +1,20 @@
+id: chip-pll-noise-sources
+origin: interview
+question: PLL 输出的近端和远端相位噪声分别来自哪里？
+roles: [hardware]
+companies: [长川科技]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, timing, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先把相对载波的频偏与环路带宽比较。对锁定的电荷泵 PLL，带内通常更受参考源、分频器、鉴相鉴频器和电荷泵影响，带外常由 VCO 自身相噪主导。
+    - 带内环路跟踪参考并抑制 VCO 的慢相位扰动。若参考分频为 R、反馈分频为 N，忽略分频器附加噪声且无输出分频，外部参考源的近端相噪折算到输出约加 `20 log₁₀(N/R)` dB。
+    - 带外环路来不及修正 VCO 的快速相位扰动，参考路径的噪声传递则衰减。交越附近还要看环路峰化，近端与远端没有统一的固定分界频偏。
+    - 排查时在相同载频下对比参考源、自由振荡 VCO 和锁定输出的相噪曲线。对离散谱线单独检查参考杂散或电源耦合，同时确认仪器底噪。
+    - 参考资料：[ADI PLL 噪声传递与带宽分析](https://www.analog.com/en/resources/analog-dialogue/articles/pll-for-high-frequency-receivers-and-transmitters-2.html)、[ADI PLL 基础与带内噪声](https://www.analog.com/en/resources/analog-dialogue/articles/phase-locked-loop-pll-fundamentals.html)、[ADI LTC6950 第 50 页近端相噪换算](https://www.analog.com/media/en/technical-documentation/data-sheets/6950f.pdf#page=50)。
+hardware_modules: [clock]
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

@@ -1,0 +1,20 @@
+id: chip-ate-pin-leakage
+origin: interview
+question: 芯片引脚漏电流为什么常用加电压、测电流的方式测试？低电平测试电压应取多少？
+roles: [hardware]
+companies: [纳芯微]
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 漏电流是规定偏置下流过引脚的电流。用 PMU 强制电压、测量电流（FVMI），才能固定比较条件。低电平取数据手册测试条件中的电压，不能直接套用逻辑低电平门限。
+    - 例如 TI SN74LVC1G04 的 A 输入电流 `II` 一行规定 `VI` 为 GND 或 5.5 V，限值为 ±5 μA。此例低端测点就是 GND，掉电漏电流 `Ioff` 另有条件。
+    - 先确认供电、方向、输出使能和内部上下拉状态。可配置 I/O 应按规范置为输入或高阻，避免把主动驱动电流、外部偏置电流算作漏电。
+    - 设定合适的电流量程和保护限值，等待线缆及引脚电容充电结束。用空夹具核查本底，必要时清洁绝缘表面并使用驱动保护，按规定的符号和限值判断。
+    - 参考资料：[TI SN74LVC1G04 §5.5 电气特性](https://www.ti.com/lit/ds/symlink/sn74lvc1g04.pdf#page=6)、[ADI PMU 强制与测量模式](https://www.analog.com/en/resources/technical-articles/getting-started-with-ate.html)、[Keithley 小电流测试的保护与稳定时间](https://www.tek.com/en/documents/application-note/optimizing-low-current-measurements-4200a-scs-parameter-analyzer)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

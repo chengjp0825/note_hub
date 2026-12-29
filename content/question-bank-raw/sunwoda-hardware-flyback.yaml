@@ -1,0 +1,15 @@
+# 欣旺达硬件工程师技术一面面经
+company: 欣旺达
+role: 硬件工程师
+year: null
+round: 技术一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/c08361bf49944ae2bd10774a9624ab66
+author: 网络冲浪者
+source_type: 个人面经
+transcription: 原文节选（第 7 题，发帖于 2025-11-08）
+questions:
+  - raw_question: "反激电源工作时MOS管关断会产生一个尖峰电压如何解决"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-flyback-turnoff-spike

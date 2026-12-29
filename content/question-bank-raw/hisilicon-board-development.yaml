@@ -1,0 +1,31 @@
+# 华为海思单板硬件开发面经
+company: 华为海思
+role: 单板硬件开发
+year: null
+round: 一、二面合记（未逐题注明）
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/23dcc3bfc2a24689a80314cb7196b586
+author: 圣代奶油冰淇淋
+source_type: 个人面经
+transcription: 原文节选（实习和项目第 1 题，八股第 1、2、4、8 题，编辑于 2025-11-06）
+questions:
+  - raw_question: "用TVS和浪涌保护器对应的钳位到的浪涌电压是多少？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - hardware-tvs-clamping
+  - raw_question: "两者噪声容限情况，TTL能否驱动CMOS？"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-ttl-cmos-margins
+  - raw_question: "介绍传输线模型"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-transmission-line-model
+  - raw_question: "ADC的分辨率的意义，10位分辨率对应精度是供电电压的多少分之一？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-adc-resolution
+  - raw_question: "用运放搭建减法器电路"
+    classification: GENERAL
+    question_bank_ids:
+      - hardware-difference-amplifier

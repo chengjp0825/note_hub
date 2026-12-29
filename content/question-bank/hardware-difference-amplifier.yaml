@@ -1,0 +1,20 @@
+id: hardware-difference-amplifier
+origin: interview
+question: 怎样用运放和四个电阻搭建减法器？差模增益取决于什么？
+roles: [hardware]
+companies: [华为海思]
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 将 `V1` 经 `R1` 接反相端，输出经 `R3` 反馈到反相端。将 `V2` 经 `R2` 接同相端，再用 `R4` 把同相端接地。
+    - 两组电阻满足 `R3/R1 = R4/R2 = k` 时，在线性区有 `Vout ≈ k × (V2 − V1)`。差模增益由配对的电阻比决定，四只电阻不必等值。
+    - 例如两只输入电阻各取 10 kΩ，反馈和接地电阻各取 20 kΩ，差模增益为 2。若要求输出为负电压，先确认供电和负载允许该摆幅。
+    - 信号源内阻会改变有效电阻比。两组比例失配时，即使两路输入一起升高且差值不变，输出也可能跟着变化，因此要核对源阻抗和电阻比精度。
+    - 参考资料：[TI TLV6001 减法器电路与传递函数](https://www.ti.com/lit/an/sboa274a/sboa274a.pdf)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic]
+interview_role: principle
+depth: L2
+cluster: null

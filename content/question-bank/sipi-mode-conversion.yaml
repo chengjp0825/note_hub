@@ -1,0 +1,20 @@
+id: sipi-mode-conversion
+origin: interview
+question: 什么是差模信号和共模信号？为什么差分对不平衡会引起模式转换？
+roles: [hardware]
+companies: [芯云凌]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, high-speed-interface]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 两线电压都相对同一参考点测算时，差模电压是两线之差 `Vd = Vp − Vn`，共模电压是两线的平均值 `Vcm = (Vp + Vn) / 2`。
+    - 例如两线电压分别为 1.2 V 和 0.8 V，差模为 0.4 V，共模为 1.0 V。若两线同时升高 0.1 V，差模不变，共模升至 1.1 V。
+    - 理想差分跳变中，两线的变化量等大反向。若一线延迟较大或衰减更多，两线变化量相加不能抵消，原本恒定的共模电压就会随差分数据变化。
+    - 可用混合模参数 `SCD21` 检查端口 1 的差模激励在端口 2 产生多少共模。两线完全对称的阻抗突变也会反射，但未必产生模式转换。
+    - 参考资料：[ADI ADA4945-1 第 41 页差模与共模电压](https://www.analog.com/media/en/technical-documentation/data-sheets/ADA4945-1.pdf#page=41)、[力科模式转换中的反射与传输不对称](https://blog.teledynelecroy.com/2021/05/mode-conversion.html)。
+hardware_modules: [pcb-si-pi, high-speed-serial]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

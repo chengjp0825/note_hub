@@ -1,0 +1,20 @@
+id: chip-ate-bin-mapping
+origin: foundation
+basis: 依据 NI TestStand 半导体模块的分档配置编写，假设测试程序同时使用软件分档和设备硬件分档。
+question: 半导体量产测试中的软件分档和硬件分档有什么区别？如何设计两者的映射？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 软件分档记录测试程序给出的逻辑分类，硬件分档对应分选机或探针台可处理的分类。以 NI TestStand 半导体模块为例，启用硬件分档时可把多个软件档映射到同一硬件档。
+    - 例如把接触异常记作软件档 21、漏电超限记作 22，两者都进入同一隔离档。设备可按较少的硬件档分选，分析良率时仍能按软件档区分原因。
+    - 在程序中明确同时失败多项时的分档优先级，以及未分档失败时的默认去向。用已知良品和各类失效样片核对日志、映射表和设备实际分选结果，防止误入合格档。
+    - 参考资料：[NI TSM 分档文件结构](https://www.ni.com/docs/en-US/bundle/teststand-semiconductor-module/page/bin-definitions-file-xml-structure.html)、[NI TSM 测试程序和分档配置](https://www.ni.com/docs/en-US/bundle/teststand-semiconductor-module/page/overview-test-program-components.html)。
+hardware_modules: []
+design_stages: [system-arch]
+interview_role: flow
+depth: L2
+cluster: null

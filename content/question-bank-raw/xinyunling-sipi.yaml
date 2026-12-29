@@ -1,0 +1,19 @@
+# 芯云凌|SI/PI设计工程师面经
+company: 芯云凌
+role: 信号及功耗完整性设计工程师
+year: 2024
+round: 二面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/ab9dbc3356a147a4a61d539a8137a315
+author: IsaacWHY
+source_type: 个人面经
+transcription: 原文节选（技术面第 9、13 题，面试于 2024 年 3 月，发帖于 2024-07-21）
+questions:
+  - raw_question: "什么是共模和差模信号"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-mode-conversion
+  - raw_question: "旁路电容的作用"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-bypass-loop

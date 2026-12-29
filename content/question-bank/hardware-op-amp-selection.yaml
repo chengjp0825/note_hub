@@ -1,0 +1,21 @@
+id: hardware-op-amp-selection
+origin: interview
+question: 选择运算放大器时要看哪些关键参数？
+roles: [hardware]
+companies: [CVTE]
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先按供电、温度、信号范围和负载筛选，再看精度、速度与功耗。输入共模范围要覆盖两输入端的工作电压，输出要能在实际拉灌电流下保持所需的线性摆幅。
+    - 精密直流测量要把输入失调电压、温漂和偏置电流引起的压降折算到同一端。例如 100 nA 流过 100 kΩ 源电阻就产生 10 mV 压降，可能超过信号本身。
+    - 微弱信号要按有效带宽估算总噪声，把输入电流噪声经源阻抗产生的电压噪声也算进去。若共模或电源有明显纹波，还要查干扰频率处的共模和电源抑制比。
+    - 对主极点补偿的电压反馈运放，可用增益带宽积除以噪声增益估算小信号带宽。大信号还要核对压摆率，容性负载下要检查相位裕度，做跟随器需确认单位增益稳定。
+    - 电池供电时还要查静态电流，确认多通道器件给的是每通道还是整片的数值。手册的空载静态电流不包含输出驱动负载所需的电流。
+    - 参考资料：[TI 运放规格第 5 节误差与动态性能](https://www.ti.com/lit/an/sloa011b/sloa011b.pdf)、[TI TLV6001 减法器设计注意事项](https://www.ti.com/lit/an/sboa274a/sboa274a.pdf)、[TI LM7332 跟随器负载限制](https://www.ti.com/lit/an/sboa269a/sboa269a.pdf)。
+hardware_modules: [analog-acquisition]
+design_stages: [selection]
+interview_role: tradeoff
+depth: L2
+cluster: null

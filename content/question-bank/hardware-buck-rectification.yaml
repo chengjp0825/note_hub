@@ -1,0 +1,20 @@
+id: hardware-buck-rectification
+origin: interview
+question: 在 Buck 电路里，同步整流和异步整流的续流路径与损耗有什么区别？
+roles: [hardware]
+companies: [华为]
+topic: 电源与硬件设计
+tagSlugs: [board-design, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在电感电流连续且为正的 Buck 中，上管关断后，电流从地经低端器件流向开关节点，再经电感流向输出。异步整流靠续流二极管，同步整流主要靠导通的下管沟道。
+    - 设上管占空比为 `D`，负载电流为 `I`。忽略电感纹波和死区时，二极管周期平均导通损耗约为 `(1−D) × I × VF`，下管约为 `(1−D) × I² × RDS(on)`。
+    - 例如 `D = 0.5`、电流为 2 A，若二极管压降为 0.4 V，下管导通电阻为 50 mΩ，二极管和下管的导通损耗分别约为 0.4 W 和 0.1 W。
+    - 同步整流要留死区防止上下管直通，死区内正向电感电流可能流经下管体二极管。比较整机效率还要算栅极驱动和开关损耗，轻载时导通损耗的节省可能抵不过这些开销。
+    - 参考资料：[TI 同步与异步 Buck 损耗公式 4、5](https://www.ti.com/lit/an/slyt358/slyt358.pdf)、[ADI 同步整流图 2 与死区损耗](https://www.analog.com/en/resources/design-notes/synchronous-rectification-aids-lowvoltage-power-supplies.html)。
+hardware_modules: [power-conversion]
+design_stages: [schematic]
+interview_role: principle
+depth: L1
+cluster: null

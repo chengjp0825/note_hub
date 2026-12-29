@@ -1,0 +1,20 @@
+id: chip-adc-linearity
+origin: interview
+question: ADC 的 DNL 和 INL 分别代表什么？怎样通过测试得到这两项指标？
+roles: [hardware]
+companies: [纳芯微]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, data-acquisition, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - DNL 描述单个码有多宽，即实测码宽除以理想码宽再减 1。若相邻转换点相距 1.25 LSB，这个码的 DNL 就是 +0.25 LSB。
+    - INL 描述实际传输特性相对参考直线的偏离，通常折算为 LSB。要说明采用端点连线还是最佳拟合直线，同一批数据按不同定义计算，结果可能不同。
+    - 可用低失真正弦源覆盖输入量程，采集足够多的样本并统计各码命中次数。正弦波在峰值附近停留更久，要按正弦分布计算期望次数，不能把理想直方图当作等高。
+    - 用累计码概率和已知输入分布反推出内部转换点，求相邻点间距得到 DNL，再对参考直线求 INL。单独处理端码饱和，并检查信号源失真和样本量对结果的影响。
+    - 参考资料：[ADI 码密度法测 DNL 和 INL](https://www.analog.com/en/resources/technical-articles/histogram-testing-determines-dnl-and-inl-errors.html)、[TI ADCPro 端点与最佳拟合定义](https://www.ti.com/lit/ug/sbau128c/sbau128c.pdf#page=37)。
+hardware_modules: [analog-acquisition]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

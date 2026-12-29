@@ -1,0 +1,21 @@
+id: hardware-comparator-hysteresis
+origin: foundation
+basis: 依据反相比较器的正反馈分压关系编题，假设基准源内阻可忽略且已知带载输出电平，练习按翻转前的状态计算上下阈值。
+question: 如何用正反馈给比较器设置迟滞？怎样算出两个翻转阈值？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 以反相比较器为例，信号接反相端，同相端经 `Rr` 接基准 `Vref`，再经 `Rf` 接输出形成正反馈。输出为高时门限升高，输出为低时门限降低。
+    - 忽略输入电流，同相端电压为 `Vth = (Rf × Vref + Rr × Vo) / (Rf + Rr)`。输入上升时用翻转前的高电平代入，下降时用翻转前的低电平代入。
+    - 设 `Rr = 10 kΩ`、`Rf = 90 kΩ`、基准为 2.5 V，输出高低电平为 5 V 和 0 V。输入升过 2.75 V 时输出变低，降过 2.25 V 时变高。
+    - 上例迟滞宽度为 0.5 V，输入落在两阈值之间时输出保持原状态。实际要计入失调、内置迟滞和电阻误差，开漏输出还要把上拉电阻与反馈网络联立求解。
+    - 参考资料：[ADI MAX9647 与 MAX9648 手册图 2](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX9647-MAX9648.pdf)、[TI TLV7041 反相迟滞比较器设计步骤](https://www.ti.com/lit/ab/snoa997a/snoa997a.pdf)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic]
+interview_role: principle
+depth: L2
+cluster: null

@@ -1,0 +1,20 @@
+id: sipi-transmission-line-model
+origin: interview
+question: 传输线的分布参数模型是什么？什么时候需要用它分析 PCB 走线？
+roles: [hardware]
+companies: [华为海思]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把走线和回流路径沿长度分成许多微段。每段按单位长度参数串入电阻 `R`、电感 `L`，并在信号与回流导体之间并接电容 `C` 和电导 `G`。
+    - 电阻和电导分别描述导体与介质损耗，电感和电容描述储能。阶跃沿线传播需要时间，遇到阻抗变化会反射，走线两端可能瞬时处于不同电平。
+    - 将线长除以叠层对应的传播速度，所得单程延时与较快的上升沿或下降沿时间比较。即使时钟频率低，只要延时不可忽略，就应评估传输线效应。
+    - 例如单程延时为 270 ps、上升时间为 500 ps，已达到 ADI MT-097 所举的半个边沿时间的经验判据，仍需结合实际端接检查过冲和时序。
+    - 参考资料：[是德 PLTS 传输线分布参数模型](https://helpfiles.keysight.com/csg/N1930xB/Analyzing/Analyzing_Transmission_Line_Parameters.html)、[ADI MT-097 第 1 页传输线判据](https://www.analog.com/media/en/training-seminars/tutorials/MT-097.pdf)、[TI SCAA082A 第 1.3 节传播与反射](https://www.ti.com/lit/an/scaa082a/scaa082a.pdf)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L1
+cluster: null

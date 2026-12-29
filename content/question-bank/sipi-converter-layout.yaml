@@ -1,0 +1,20 @@
+id: sipi-converter-layout
+origin: interview
+question: 高速 ADC、DAC 的 PCB 布线如何满足信号完整性要求？
+roles: [hardware]
+companies: [重庆声光电]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi, high-speed-interface]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 分别按转换器手册规划模拟输入输出、采样时钟和数字数据路径。先确定各自的端接、阻抗与时序要求，再按实际叠层设计线宽、线距和回流路径。
+    - 以 AD9084 参考板为例，缩短 ADC 输入和 DAC 输出与放大器、滤波器之间的连接。差分线到焊盘的过渡也要纳入电磁仿真，检查工作频带内的插损和回损。
+    - 采样时钟按敏感模拟信号处理，与高速数据和模拟通道保持隔离，给时钟源就近去耦。时钟抖动会调制转换信号，输入频率越高，ADC 的信噪比越容易受限。
+    - 以 AD9144 的 JESD204B 接收线为例，差分对保持连续参考面并控制对内偏斜。换层时缩短过孔残桩、在信号过孔旁布置回流地孔，再检查通道损耗和时延差。
+    - 参考资料：[ADI AN-2168 图 19 至 22 射频走线](https://www.analog.com/en/resources/app-notes/an-2168.html)、[ADI MT-031 第 10 页采样时钟](https://www.analog.com/media/en/training-seminars/tutorials/MT-031.pdf)、[ADI AD9144 第 60 至 61 页串行输入布线](https://www.analog.com/media/en/technical-documentation/data-sheets/AD9144.pdf)。
+hardware_modules: [analog-acquisition, pcb-si-pi]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

@@ -1,0 +1,19 @@
+# 长川科技一面 30多min
+company: 长川科技
+role: 未注明岗位
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/0bc80ad144a0440b8696e6aa11928507?urlSource=home-api
+author: 沫沫北北
+source_type: 个人面经
+transcription: 原文节选（第 5、7 题，发帖于 2025-09-27）
+questions:
+  - raw_question: "PLL近段和远端噪声来源分析"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-pll-noise-sources
+  - raw_question: "频谱泄露的概念"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-fft-leakage
