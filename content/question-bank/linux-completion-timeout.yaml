@@ -1,0 +1,21 @@
+id: linux-completion-timeout
+origin: scenario
+basis: 依据 Linux completion 和 kref 的生命周期规则，假设等待方可以超时退出，而执行异步任务的线程仍持有请求指针。
+question: 调用方等待 completion 超时后返回，后台任务随后才发完成通知，怎样避免访问失效内存？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel, debug-reliability]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - `wait_for_completion_timeout()` 返回 0 只表示等待超时，后台任务可能仍在运行。若把栈上的 `completion` 地址交给它，调用方返回后再执行 `complete()` 就可能写到失效的栈内存。
+    - 若必须使用栈对象，所有退出路径都要先阻止新的异步访问，再同步取消或等待已有任务彻底退出。仅发出取消请求仍有竞态，等待清理时也不能持有后台任务所需的锁。
+    - 若超时后必须立即返回，把通知对象和结果放进独立分配的请求中。提交之前给后台任务取得一份引用，提交失败时归还。等待方取完结果或超时后放掉自己的引用，后台任务完成通知且不再访问请求后再放掉它的引用。
+    - 由最后一个释放引用的路径回收请求。新请求使用自己的通知对象，避免上次迟到的 `complete()` 唤醒下一次等待。
+    - 参考资料：[内核 completion 超时与对象寿命](https://docs.kernel.org/scheduler/completion.html)、[内核 kref 跨线程引用管理](https://docs.kernel.org/core-api/kref.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L3
+cluster: null

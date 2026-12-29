@@ -1,0 +1,20 @@
+id: linux-i2c-master-xfer
+origin: interview
+question: Linux I²C 控制器驱动在哪里提供 master_xfer 回调？实现这个回调时如何处理一组消息和返回值？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 控制器驱动在 `i2c_algorithm` 中提供回调，注册前将表挂到 `i2c_adapter.algo`。Linux v6.12 中 `xfer` 和旧字段 `master_xfer` 共用同一个联合体，新代码推荐用 `xfer`。
+    - 回调按顺序处理 `msgs` 中的 `num` 条消息，逐条读取地址、方向、长度和缓冲区。普通组合传输在消息间发重复起始条件，最后才发停止条件。
+    - 成功返回已执行的消息数，失败返回负错误码。例如写 1 字节寄存器地址再读 4 字节，全部完成应返回 2。若只返回 1，调用方不能按整组成功处理。
+    - 只有核心判定处于原子传输模式且驱动提供 `xfer_atomic`（旧名 `master_xfer_atomic`） 时，才选择这个不可睡眠的回调。它用于关机后期等特殊场景，不能据此在任意中断中发起传输。
+    - 参考资料：[Linux v6.12 i2c.h 的算法表与适配器](https://raw.githubusercontent.com/torvalds/linux/v6.12/include/linux/i2c.h)、[Linux v6.12 I²C 核心的消息执行与回调选择](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/i2c-core-base.c)、[Linux v6.12 I²C 原子传输模式判定](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/i2c-core.h)。
+hardware_modules: [board-bus]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: linux-gfp-allocation
+origin: foundation
+basis: 依据 Linux 内存分配指南，假设使用 kmalloc 获取小块临时内存，允许分配失败并有明确的退出路径。
+question: 内核里为一次短时操作分配内存时，怎样由调用上下文和失败处理选择 GFP 标志？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先判断调用点能否睡眠。普通进程上下文且没有持有自旋锁等约束时，通常用 `GFP_KERNEL`，允许分配器直接回收内存，调用可能阻塞。
+    - 以未启用 `PREEMPT_RT` 的普通硬中断为例，处理函数不能睡眠。若允许失败后推迟处理，可用 `GFP_NOWAIT`，它不在当前调用中直接回收内存，内存紧张时更容易失败。
+    - 确有必要动用部分预留内存时才考虑 `GFP_ATOMIC`，它仍可能失败。Linux 6.12 文档明确排除了 NMI、持有 `raw_spin_lock` 等严格不可抢占的场景，这一限制也适用于 `GFP_NOWAIT`。
+    - 检查 `kmalloc()` 的返回值。失败时释放已占资源，按接口约定返回 `-ENOMEM` 或安排稍后处理。关键路径若无法接受失败，应提前分配缓冲区并规定耗尽时的处理方式。
+    - 参考资料：[Linux 内存分配上下文与 GFP 标志](https://docs.kernel.org/core-api/memory-allocation.html)、[Linux 6.12 常用 GFP 组合及上下文限制](https://docs.kernel.org/6.12/core-api/mm-api.html#useful-gfp-flag-combinations)、[Linux 6.12 实时内核与自旋锁语义](https://docs.kernel.org/6.12/locking/locktypes.html#spinlock-t)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

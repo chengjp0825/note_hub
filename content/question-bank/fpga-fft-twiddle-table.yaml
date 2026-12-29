@@ -1,0 +1,21 @@
+id: fpga-fft-twiddle-table
+origin: interview
+question: FPGA 实现基 2 FFT 时，怎样计算各级蝶形的旋转因子并生成查找表？
+roles: [fpga]
+companies: [理工雷科]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 前向基 2 DIT FFT 的点数 `N` 为 2 的幂。输入按位逆序，第 `s` 级从 1 算起，组长 `m=2^s`，蝶形因子为 `W=exp(−i·2πj/m)`。
+    - 组内序号 `j` 从 0 到 `m/2−1`，查表地址 `k=j·N/m`。相距 `m/2` 的输入 `a` 和 `b` 对应未缩放输出 `a+bW` 和 `a−bW`。
+    - `N=8` 时，三级每组依次查地址 `0`、`0,2`、`0,1,2,3`。第二级的地址 2 对应 `−i`，最后一级的地址 1 对应 `(1−i)/√2`。
+    - 离线遍历 `0≤k<N/2`，按 `θ=2πk/N` 计算 `cos θ` 和 `−sin θ`。实虚部各用 16 位补码、14 位小数，乘 16384 后取最近整数写入 ROM。
+    - 按此格式，8 点表的地址 0 存 `(16384,0)`，地址 1 存 `(11585,−11585)`。若 ROM 有一拍读延迟，蝶形数据与有效信号也要同步延迟一拍。
+    - 参考资料：[AMD PG109 FFT 的基 2 分解与抽取方向](https://docs.amd.com/r/en-US/pg109-xfft/Algorithm)、[MIT 快速傅里叶变换讲义第 31–32 页的 DIT 算法和蝶形图](https://sigproc.mit.edu/_static/spring26/lectures/Fast_Fourier_Transform.pdf#page=31)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

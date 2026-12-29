@@ -7,9 +7,13 @@ platform: 牛客
 url: https://www.nowcoder.com/discuss/353156140139749376
 author: 不想烦要暴富
 source_type: 个人面经
-transcription: 原文节选（第 5 题，编辑于 2020-03-13）
+transcription: 原文节选（第 2、5 题，编辑于 2020-03-13）
 questions:
   - raw_question: "BRAM和分布式RAM的区别是什么？"
     classification: GENERAL
     question_bank_ids:
       - fpga-block-distributed-ram
+  - raw_question: "如果6变量的组合逻辑可以用几个LUT资源实现？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-lut6-function

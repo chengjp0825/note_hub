@@ -1,0 +1,21 @@
+id: linux-kernel-trim-boot
+origin: interview
+question: 嵌入式 Linux 内核裁剪时，哪些配置项可以调整，怎样确认裁剪后仍能启动？
+roles: [embedded-linux]
+companies: [CVTE]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel, debug-reliability]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 从能启动的配置逐项裁剪，保留从启动介质到根文件系统所需的驱动。每轮用目标镜像冷启动，确认能识别根设备、挂载正确分区并运行预期的用户空间服务。
+    - 以 eMMC 上的 ext4 根分区为例，若内核直接挂载它，MMC 核心、板上主控制器驱动、`CONFIG_MMC_BLOCK` 和 `CONFIG_EXT4_FS` 都要内建。
+    - 若由 `initramfs` 中的早期用户空间挂载真实根分区，部分驱动可设为模块。镜像须包含这些模块及其依赖，并能在挂载前加载，单放在真实根分区里会形成循环依赖。
+    - 无需调试和单元测试时，可关闭 `CONFIG_EXT4_DEBUG` 和 `CONFIG_EXT4_KUNIT_TESTS`。复查 `.config`，保留可启动的旧镜像。
+    - 启动失败时，先核对控制台日志中的根设备和 `root=` 参数。若真实根分区已挂载，再查 `init` 及其解释器或动态库能否从该分区加载。
+    - 参考资料：[Linux v6.12 ext4 的模块、调试与测试选项](https://raw.githubusercontent.com/torvalds/linux/v6.12/fs/ext4/Kconfig)、[Linux v6.12 MMC 块设备驱动配置](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/mmc/core/Kconfig)、[Linux 6.12 根分区挂载与 init 启动故障](https://docs.kernel.org/6.12/admin-guide/init.html)。
+hardware_modules: []
+design_stages: [rtl-fw, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

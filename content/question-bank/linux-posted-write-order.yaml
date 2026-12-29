@@ -1,0 +1,21 @@
+id: linux-posted-write-order
+origin: scenario
+basis: 按 Linux 设备 I/O 与写入排序文档，假设 PCI 设备支持 posted write，驱动可读取同一设备上无副作用的寄存器。
+question: 在使用延迟写入的总线上，驱动写完停止寄存器就释放锁，为什么设备可能还没收到命令？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, debug-reliability]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - CPU 执行 `writel()` 后，写事务可能还在桥或总线队列中。自旋锁让 CPU 依次进入临界区，解锁本身不能证明停止命令已到达设备。
+    - 若要求下一个持锁者访问设备前，先前写入已送达，可在锁内写入停止命令，再用 `readl()` 读取同一设备上允许安全读回的寄存器，等读完成后再解锁。
+    - 按设备手册选读回位置。避开只写寄存器、读清状态寄存器和读取即弹出数据的 FIFO。设备正在复位、普通寄存器不可读时，需使用该总线允许的其他同步方法。
+    - 写入送达与硬件停止是两个条件。释放 DMA 缓冲区前，还要按设备协议等待空闲状态或完成中断，设置超时并处理失败。若等待会睡眠，应先保护好软件状态，再到允许睡眠的上下文等待。
+    - 参考资料：[设备 I/O 访问与 posted write](https://docs.kernel.org/driver-api/device-io.html)、[锁内安全读回与 MMIO 写入顺序](https://docs.kernel.org/driver-api/io_ordering.html)。
+hardware_modules: []
+design_stages: [rtl-fw, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

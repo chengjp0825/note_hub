@@ -1,0 +1,21 @@
+id: fpga-multicycle-edges
+origin: interview
+question: 同频同相的寄存器路径上，源端每 3 拍更新一次，目的端也只在对应边沿采样。如何选择多周期路径的建立和保持检查边沿？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [timing]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 先证明源端第 0 拍发出数据后保持到第 3 拍，中间两拍不会改写，目的端也不采样。同频同相、同沿触发时，建立检查从第 0 拍到第 3 拍，保持检查仍用同一边沿。
+    - 以综合网表中的引脚为准。若已证明的路径连接 `a_reg` 和 `b_reg`，建立约束可写为 `set_multicycle_path 3 -setup -from [get_pins a_reg/C] -to [get_pins b_reg/D]`。
+    - 再写 `set_multicycle_path 2 -hold -from [get_pins a_reg/C] -to [get_pins b_reg/D]`。
+    - 若只设建立检查，工具还会检查第 0 拍发出的数据能否避开第 2 拍的采样沿。加上保持约束后，边沿间隔为 `3−1−2=0`，仍须满足器件保持时间。
+    - 用同一组起止点运行 `report_timing -delay_type min_max`，核对两类边沿和裕量。中间若可能改写，须重审数据通路，不能靠多周期例外消除违例。
+    - 参考资料：[AMD UG903 同域使能寄存器的建立与保持约束](https://docs.amd.com/r/2026.1-English/ug903-vivado-using-constraints/Relaxing-Setup-While-Maintaining-Hold)、[AMD UG903 多周期倍数与检查边沿](https://docs.amd.com/r/2026.1-English/ug903-vivado-using-constraints/set_multicycle_path-Syntax)、[AMD UG835 时序报告的最大与最小延迟检查](https://docs.amd.com/r/en-US/ug835-vivado-tcl-commands/report_timing?contentId=86oSLxXQI2RWoLluYpwYfw)。
+hardware_modules: [clock]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L3
+cluster: null

@@ -1,0 +1,20 @@
+id: fpga-lut6-function
+origin: interview
+question: 在 AMD 7 系列 FPGA 上，一个六输入单输出组合逻辑函数通常需要几个 LUT？哪些条件会改变估计？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 在 AMD 7 系列 FPGA 上，任意六输入、单输出布尔函数通常只需一个 LUT6。六个输入可选中 `2^6=64` 个真值表项中的一项，由 `O6` 输出一位结果。
+    - 先数实际独立输入。常量或重复信号可能让函数化简，甚至省去 LUT。若另加独立使能使结果依赖七个变量，一个 LUT6 就不够，可能要拼接多个 LUT 和专用选择器。
+    - 一个物理 LUT 也可用 `O5` 和 `O6` 实现两个共享同一组输入的五输入函数。若六输入函数已经占用 `O6`，`O5` 只能复用 `INIT` 低 32 位对应的逻辑。
+    - 因此不能按输出个数直接推算占用量。例如六输入或门与取前五个输入的或门可以共用一个 LUT，两个任意的六输入函数则无法这样打包，实际占用应查实现后的资源报告。
+    - 参考资料：[AMD UG474 7 系列查找表的函数容量与级联选择器](https://docs.amd.com/r/en-US/ug474_7Series_CLB/Look-Up-Table)、[AMD UG953 7 系列 LUT6_2 的双输出与 INIT 映射](https://docs.amd.com/r/2024.1-English/ug953-vivado-7series-libraries/LUT6_2)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

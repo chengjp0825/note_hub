@@ -7,9 +7,13 @@ platform: 牛客
 url: https://www.nowcoder.com/discuss/736337829726261248
 author: 助力拿offer的Vincent
 source_type: 个人面经
-transcription: 原文节选（第 8 题，发帖于 2025-03-31）
+transcription: 原文节选（第 6、8 题，发帖于 2025-03-31）
 questions:
   - raw_question: "复位和解复位，什么场景需要一起做，什么场景需要分开？"
     classification: GENERAL
     question_bank_ids:
       - linux-reset-controller
+  - raw_question: "mtd子系统是如何处理spi多设备的？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - linux-spi-nor-mtd

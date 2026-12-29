@@ -1,0 +1,22 @@
+id: fpga-ila-timing-impact
+origin: scenario
+basis: 依据 Vivado 加入 ILA 可能影响实现时序的场景编写，假设功能逻辑与约束保持不变，两版均有布线后报告，调试集线器按非 Versal 器件讨论。
+question: 接入 ILA 前后时序结果不同，如何判断是被观测逻辑还是调试路径出现违例？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-verification, timing]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 对照接入前后相同功能约束下的布线后时序报告，先确认原设计是否已满足时序。逐条查看违例的起点、终点、发起和捕获时钟，不能只看 WNS 的变化。
+    - 若两端仍是业务寄存器，就比较同一功能路径的数据延迟和时钟偏斜。即使起点接了探针，终点在业务逻辑的违例仍要按功能路径处理。
+    - 若路径从业务寄存器到 ILA 输入寄存器，检查探针连接和采样时钟。ILA 时钟应持续运行并与被测信号同步，多个异步域的信号可按域分开采样。
+    - 若违例在 ILA 内部，可减少探针宽度、采样深度，或增加 `C_INPUT_PIPE_STAGES`。重新实现后分别复查功能路径和调试路径的建立与保持裕量。
+    - 非 Versal 的 `dbg_hub` 时钟须持续运行。若集线器内违例，按输入频率设 `C_CLK_INPUT_FREQ_HZ`，可试用 `C_ENABLE_CLK_DIVIDER`。
+    - 参考资料：[AMD UG908 2025.1 ILA 核与时序注意事项](https://docs.amd.com/r/2025.1-English/ug908-vivado-programming-debugging/ILA-Core-and-Timing-Considerations)、[AMD UG906 2025.1 时序路径摘要中的起终点与时钟信息](https://docs.amd.com/r/2025.1-English/ug906-vivado-design-analysis/Timing-Path-Summary-Header-Information)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

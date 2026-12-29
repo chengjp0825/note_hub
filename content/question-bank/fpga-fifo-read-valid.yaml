@@ -1,0 +1,22 @@
+id: fpga-fifo-read-valid
+origin: foundation
+basis: 依据 UltraScale 的 XPM_FIFO_ASYNC 读口定义编写，假设读写时钟独立且持续运行，正常读时已退出复位并启用数据有效标志。
+question: 在标准读模式与首字直通模式下，何时可以采信 FIFO 的输出数据？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design, fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 标准模式先发起有效读，等读延迟过去再取 `dout`。首字直通模式下，队首字可在发读请求前就有效，`rd_en` 用来消费当前字。
+    - 以 `XPM_FIFO_ASYNC` 为例，将 `USE_ADV_FEATURES[12]` 置 1 才会启用 `data_valid`。在读时钟域按该标志采信输出，默认配置未开启它。
+    - `std` 模式在 `rd_clk` 上升沿以 `rd_en && !empty` 判定读请求被接受。若 `FIFO_READ_LATENCY=3`，对应数据在 3 个读时钟周期后有效。
+    - 在 `fwft` 模式下，`FIFO_READ_LATENCY` 必须为 0。读端看到有效首字后，若下游还没准备好就保持 `rd_en` 为低，避免提前移走该字。
+    - 异步 FIFO 从空变为有数据时，写入信息要经过跨域同步，不能按写时钟沿推定首字已到。复位及复位忙期间保持读使能为低。
+    - 参考资料：[AMD UG974 2025.1 UltraScale 异步 FIFO 的读延迟、端口与属性](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_FIFO_ASYNC)、[AMD UG573 UltraScale FIFO 首字直通模式](https://docs.amd.com/r/en-US/ug573-ultrascale-memory-resources/FWFT-Mode?contentId=eVLg1uZzCf_zVtzUnbNI5Q)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

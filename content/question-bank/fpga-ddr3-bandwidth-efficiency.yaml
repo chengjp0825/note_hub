@@ -1,0 +1,21 @@
+id: fpga-ddr3-bandwidth-efficiency
+origin: interview
+question: FPGA 访问 DDR3 时，如何估算接口峰值带宽，并测量实际传输效率？
+roles: [fpga]
+companies: [华为]
+topic: 高速接口与 FPGA
+tagSlugs: [ddr-memory, high-speed-interface]
+answers:
+  fpga: |-
+    ## 作答要点
+    - DDR3 的引脚峰值带宽等于每根 DQ 的传输率乘数据位宽再除以 8。以 800 MHz 时钟、16 位数据总线为例，双沿传输得到 1600 MT/s，峰值为 3.2 GB/s。
+    - 读写共用 DQ，不能把读峰值和写峰值相加。用户口另按位宽、频率和每拍可传字数估算，例如 128 位、200 MHz、每拍一字的上限也是 3.2 GB/s。
+    - 以 PG150 的 DDR3 用户接口为例，写口按 `app_wdf_wren && app_wdf_rdy` 统计，扣除被掩码屏蔽的字节。读口按 `app_rd_data_valid` 统计，剔除填充。
+    - 有效字节数除以总耗时得到吞吐，再除以引脚峰值得到有效带宽利用率。它与只看 DQ 忙碌周期的总线效率可能不同。总耗时包括刷新、换行和换向等待。若 1 ms 传输 240 万有效字节，吞吐为 2.4 GB/s，效率为 75%。
+    - 分别测连续读、连续写和随机混合读写，记录突发长度与读写比例。PG150 用户口接收的写数据可能还在排队，短窗口测试要从首个请求计到队列排空。
+    - 参考资料：[AMD WP383 第 5–6 页的 DDR3 带宽、总线效率与访问模式](https://docs.amd.com/api/khub/documents/SKHv3pFeACeh9A7QJryuMg/content#page=5)、[AMD PG150 DDR3 用户接口读有效、写握手和字节掩码](https://docs.amd.com/r/en-US/pg150-ultrascale-memory-ip/User-Interface?tocId=kLdS~zIRXPqmOCWQcjY~7w)、[AMD PG150 顺序与随机读写测试负载](https://docs.amd.com/r/en-US/pg150-ultrascale-memory-ip/Efficiency-Workloads)。
+hardware_modules: [ddr]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

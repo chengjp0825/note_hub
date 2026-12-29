@@ -1,0 +1,21 @@
+id: fpga-axi-burst-boundary
+origin: scenario
+basis: 依据 AXI4 递增突发的地址边界和长度编码规则编写，假设起址按四字节对齐，每拍写满四字节，主机可拆分请求，从机支持两种长度。
+question: AXI4 主机用每拍 4 字节的 INCR 突发，从 0x0FF0 起连续写入 64 字节，怎样处理 4 KiB 边界？
+roles: [fpga]
+companies: []
+topic: 高速接口与 FPGA
+tagSlugs: [high-speed-interface, fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 把 64 字节拆成两笔 `INCR` 写突发，从 `0x0FF0` 起写 4 拍，再从 `0x1000` 起写 12 拍。每拍 4 字节，单笔突发不能跨越 4 KiB 边界。
+    - 边界前仅剩 `0x1000 - 0x0FF0 = 16` 字节，首笔写到 `0x0FFF`。余下 48 字节写到 `0x102F`，末拍起址为 `0x102C`。
+    - 两笔分别发送写地址，`AWBURST` 均为 `2'b01`，`AWSIZE` 均为 `3'b010`。`AWLEN` 编码为拍数减一，依次填 3 和 11。
+    - 只在 `WVALID && WREADY` 时累计传输拍数。两笔各自的最后一拍都要拉高 `WLAST`，若遇背压则保持到握手完成。每笔各检查一次写响应 `BRESP`。
+    - 参考资料：[Arm IHI 0022H A3.4 AXI4 突发长度、地址和写响应](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf#page=48)、[Arm IHI 0022H A3.2.2 写数据通道与末拍信号](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf#page=43)、[AMD PG267 1.1 AXI 写地址边界、数据拍数与握手检查](https://docs.amd.com/r/en-US/pg267-axi-vip/AXI-Protocol-Checks-and-Descriptions)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

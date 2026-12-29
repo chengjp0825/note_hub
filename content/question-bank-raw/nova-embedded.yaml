@@ -7,7 +7,7 @@ platform: 牛客
 url: https://www.nowcoder.com/feed/main/detail/7304b110fee34c3fa821a31313f658a5
 author: NUAA嵌入式之神
 source_type: 个人面经
-transcription: 原文节选（第 12、14、15 题，发帖于 2025-09-30）
+transcription: 原文节选（第 12、14、15、16 题，发帖于 2025-09-30）
 questions:
   - raw_question: "RK3588的I2C常见的错误码有几种"
     classification: GENERALIZABLE
@@ -21,3 +21,7 @@ questions:
     classification: GENERAL
     question_bank_ids:
       - linux-i2c-adapter
+  - raw_question: "单独针对某一个I2C设备的通信方法一般用什么结构体，有`master_xfer`的一个函数"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - linux-i2c-master-xfer

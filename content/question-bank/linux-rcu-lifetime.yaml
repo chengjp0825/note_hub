@@ -1,0 +1,20 @@
+id: linux-rcu-lifetime
+origin: interview
+question: Linux RCU 如何让读者使用旧对象，同时允许写者更新共享数据？
+roles: [embedded-linux]
+companies: [影石]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - RCU 把替换共享指针和回收旧对象分开。写者先发布已初始化的新版本，已经取得旧指针的读者仍能读完，等一个宽限期结束后才可回收旧版本。
+    - 读者在 `rcu_read_lock()` 与 `rcu_read_unlock()` 之间用 `rcu_dereference()` 取一次指针，再通过同一指针读取多个字段。
+    - 例如更新只读配置时，写者用锁串行化更新，复制旧配置并修改副本，再用 `rcu_assign_pointer()` 发布。RCU 本身不防止多个写者互相覆盖更新。
+    - 移除旧引用后，用 `synchronize_rcu()` 等待此前已开始的读侧临界区结束，或用 `call_rcu()` 延后释放。解锁后若还要使用对象，须另行保证其生命周期。
+    - 参考资料：[Linux 6.12 RCU 核心接口与对象更新示例](https://docs.kernel.org/6.12/RCU/whatisRCU.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

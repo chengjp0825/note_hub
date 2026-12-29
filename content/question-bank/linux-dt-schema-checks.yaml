@@ -1,0 +1,21 @@
+id: linux-dt-schema-checks
+origin: foundation
+basis: 按 Linux 设备树绑定编写指南，区分绑定模式自身的错误和具体板级设备树对绑定的违反。
+question: 给设备树新增一条绑定后，dt_binding_check 与 dtbs_check 分别能查出什么问题？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [device-tree]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先跑 `make dt_binding_check`，检查绑定 YAML 是否符合元模式，并检查绑定中的设备树示例。例如把 `required` 写成字符串而非属性名列表，先修绑定本身。
+    - 再用目标架构和板级配置执行 `make dtbs_check`，验证编译出的设备树是否满足匹配的绑定。例如绑定要求 `clocks`，实际节点却漏写了它。
+    - `dtbs_check` 会跳过有错误的绑定。可先用 `DT_SCHEMA_FILES` 指定相关模式快速定位，修完再去掉筛选运行 `make dt_binding_check dtbs_check`，确认目标板的 DTB 参与了检查。
+    - 通过检查只说明描述满足已覆盖的规则。还要核实运行时加载的设备树、设备匹配和板上接线。
+    - 参考资料：[内核设备树绑定的结构、示例与校验命令](https://docs.kernel.org/devicetree/bindings/writing-schema.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

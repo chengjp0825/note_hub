@@ -1,0 +1,20 @@
+id: linux-capture-buffer-ownership
+origin: interview
+question: 摄像头采集程序缓存多帧图像时，怎样避免生产者覆盖其他线程正在读取的帧？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [linux-userspace, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 用有界帧池管理所有权，采集线程只拿空闲槽写入，填完才发布给读者。即使环形下标已经绕回，仍有读者持有的槽也不能复用。
+    - 用同一把互斥锁保护就绪队列和引用交接。生产者入队后通知，消费者在锁内循环检查队列是否非空，取到属于自己的帧引用后解锁处理。
+    - 以 GStreamer 为例，预览和编码都要同一帧时，先为两条队列各保留一个引用，采集线程再释放自己的引用。两端读完各释放一次，最后一个引用释放后帧才回池。
+    - 帧池耗尽时可等待空槽，或按实时性要求丢弃新帧。例如三槽都被读者占用时，第四帧不能写回第一槽，增加槽数也只能推迟池满的时刻。
+    - 参考资料：[GStreamer GstBuffer 的引用计数与可写条件](https://gstreamer.freedesktop.org/documentation/gstreamer/gstbuffer.html)、[GStreamer GstBufferPool 的取用与归还](https://gstreamer.freedesktop.org/documentation/gstreamer/gstbufferpool.html)、[POSIX 线程条件等待与谓词复查](https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

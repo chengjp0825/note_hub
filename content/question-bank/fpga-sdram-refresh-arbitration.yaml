@@ -1,0 +1,21 @@
+id: fpga-sdram-refresh-arbitration
+origin: interview
+question: SDR SDRAM 控制器正在突发读，刷新请求到达时怎样安排读操作和刷新，避免漏数据或超出刷新时限？
+roles: [fpga]
+companies: [华为]
+topic: 高速接口与 FPGA
+tagSlugs: [ddr-memory, fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 把刷新请求记为待处理，暂停发起新读。优先提前调度，给已发出的有限突发留足收尾和预充电时间。若允许中途截断，必须能从下一份未交付的数据续读。
+    - 以 `AS4C16M16SA-6` 为例，64 ms 除以 8192 得 7.8125 µs，表 16 的 `tREFI` 平均上限为 7.8 µs。在 100 MHz 下每 780 拍实际发一次刷新命令，8192 次约需 63.9 ms。
+    - 发读前预算最坏耗时，来不及就先刷新。若已在读且未启用自动预充电，可按手册用 `BURST STOP` 截断。还要接收 CAS 延迟内的在途数据，记录下一地址和剩余拍数，刷新后补读。
+    - 正常收完突发或按时序截断后，确认各活动 Bank 均满足最小 `tRAS` 和写恢复时间，再发 `PRECHARGE ALL`。等满 `tRP`，所有 Bank 空闲后发 `AUTO REFRESH`。
+    - 在 100 MHz 下，`tRP` 下限 18 ns 要等两拍。刷新后按 `tRFC` 下限 60 ns 等六拍，期间发 `NOP`，再激活目标行，满足 `tRCD` 后读。
+    - 参考资料：[Alliance Memory AS4C16M16SA 预充电、读突发与图 9](https://www.alliancememory.com/wp-content/uploads/256Mb-AS4C16M16SA-CI_V3.0_March-2015.pdf#page=8)、[Alliance Memory AS4C16M16SA 突发停止与自动刷新](https://www.alliancememory.com/wp-content/uploads/256Mb-AS4C16M16SA-CI_V3.0_March-2015.pdf#page=16)、[Alliance Memory AS4C16M16SA 表 16 交流时序参数](https://www.alliancememory.com/wp-content/uploads/256Mb-AS4C16M16SA-CI_V3.0_March-2015.pdf#page=20)。
+hardware_modules: [ddr]
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L3
+cluster: null

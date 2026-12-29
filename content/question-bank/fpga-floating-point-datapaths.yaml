@@ -1,0 +1,21 @@
+id: fpga-floating-point-datapaths
+origin: interview
+question: FPGA 中的浮点加法要经过哪些步骤，和浮点乘法相比，主要的硬件开销各在哪里？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 对有限正规数，浮点加法依次拆包、对阶、有效数加减、规格化、舍入并重新打包。主要开销在可变移位、宽加减和前导零检测，乘法则主要消耗有效数乘法器。
+    - 以单精度为例，补回隐含的最高位后有 24 位有效数。按指数差右移较小指数一侧，保留保护位、舍入位，并将更低的移出位按位或成粘滞位。
+    - 同号相加若进位就右移并增大指数，异号相减若接近抵消就按前导零数左移并减小指数。完全抵消单独处理，舍入进位也可能再次改变指数。
+    - 乘法把符号异或、无偏指数相加，做 `24×24` 位乘法得到 48 位积，可映射到 DSP。两个规格化有效数的乘积绝对值在 `[1,4)` 内，舍入前至多右移一位。
+    - 零、无穷、NaN、次正规数和指数越界要单独核对。例如 PG060 v7.1 的加乘按最近值舍入，正中间时取偶数，次正规输入和次正规结果按带符号零处理，不能假定完整支持 IEEE 754。
+    - 参考资料：[Guyot 浮点加法器的移位、前导零检测与舍入](https://www.ece.ucdavis.edu/~vojin/CLASSES/EPFL/Lectures/Guyot/english/Flottan.htm)、[CMU 浮点运算讲义第 36–37 页的乘法与加法](https://www.cs.cmu.edu/~18213/lectures/03-float.pdf#page=36)、[AMD PG060 v7.1 次正规数、舍入模式与 DSP 选项](https://docs.amd.com/api/khub/documents/ym1A7qsltTGP_saZFTrikQ/content#page=8)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

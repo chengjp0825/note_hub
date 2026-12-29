@@ -1,0 +1,20 @@
+id: linux-pcie-bridge-enumeration
+origin: interview
+question: Linux 枚举 PCIe 设备时，如何通过 PCI 桥发现下游总线上的设备？
+roles: [embedded-linux]
+companies: [影石]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - Linux 从根总线开始读取配置空间，按设备号和功能号识别设备。遇到 PCI 桥时，内核为其下游找到或创建子总线，再递归执行相同的扫描流程。
+    - 桥的 `Primary` 指上游总线号，`Secondary` 指直接相连的下游总线号，`Subordinate` 给出桥后可转发配置访问的总线号上限。
+    - Linux v6.12 分两轮处理桥。第一轮先扫描可以沿用固件编号的桥，记下占用范围。第二轮再给未配置或需重新编号的桥分配总线号，避免范围重叠。
+    - 普通桥重新编号时先写入临时范围，递归返回后再更新上限。若直接下游是 2，桥后还有总线 3，`Subordinate` 至少要为 3，预留热插拔空间时还可更大。
+    - 参考资料：[Linux v6.12 probe.c 的插槽扫描、桥编号与递归枚举](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/pci/probe.c)。
+hardware_modules: [high-speed-serial]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

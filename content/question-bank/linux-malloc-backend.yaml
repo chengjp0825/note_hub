@@ -1,0 +1,20 @@
+id: linux-malloc-backend
+origin: interview
+question: Linux 用户程序调用 malloc 时，分配器何时可能用到 brk 或 mmap？
+roles: [embedded-linux]
+companies: [海康威视]
+topic: 嵌入式 Linux
+tagSlugs: [linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 以 glibc 2.40 为例，`malloc` 可直接复用线程缓存或分配区中的空闲块。需要向内核申请更多空间时，才可能用到 `brk` 或 `mmap`。
+    - 主分配区可通过 `sbrk` 调整堆末端，在 Linux 上它由 `brk` 系统调用实现。若堆无法连续扩展，分配器还可能用 `mmap` 补充空间。
+    - 若现有空间不足，内部块大小达到当前阈值且映射数未到上限，`sysmalloc` 可尝试用 `mmap` 单独映射该块。释放时可以独立解除映射。
+    - 默认初始阈值是 128 KiB。释放超过当前阈值且不超过规定上限的直接映射块时，阈值可能上调。显式设置 `M_MMAP_THRESHOLD` 会关闭动态调整。
+    - 参考资料：[glibc 2.40 malloc.c 的复用、扩容与动态阈值](https://raw.githubusercontent.com/bminor/glibc/glibc-2.40/malloc/malloc.c)、[Linux brk 手册的库函数与系统调用差异](https://man7.org/linux/man-pages/man2/brk.2.html)、[Linux mallopt 手册的 M_MMAP_THRESHOLD 与动态调整](https://man7.org/linux/man-pages/man3/mallopt.3.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

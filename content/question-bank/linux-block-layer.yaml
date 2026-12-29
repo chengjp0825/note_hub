@@ -1,0 +1,20 @@
+id: linux-block-layer
+origin: interview
+question: 通用块层在 Linux 存储 I/O 路径中承担什么职责？
+roles: [embedded-linux]
+companies: [字节跳动]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 块设备按逻辑块地址访问数据，例如磁盘。通用块层把文件系统等上层提交的块 I/O 组织成请求，`blk-mq` 用多队列向驱动分派请求并跟踪完成情况。
+    - 一次普通读写用 `bio` 描述目标块设备、操作、扇区范围和数据缓冲区。块层可把扇区相邻且满足合并条件的多个 `bio` 组织成一个 `request`。
+    - 请求可以直接分派，也可以先进入软件队列等候合并或调度。I/O 调度器可为公平性或吞吐量调整顺序，选择 `none` 时不做这种重排。
+    - 块层经硬件分派队列把请求交给驱动，驱动负责向设备下发命令。完成时可凭 `tag` 找到对应请求，上层不能假定请求按提交顺序完成。
+    - 参考资料：[Linux 6.12 blk-mq 的请求分派、调度与完成](https://docs.kernel.org/6.12/block/blk-mq.html)、[Linux v6.12 blk_types.h 的 bio 字段与操作码](https://raw.githubusercontent.com/torvalds/linux/v6.12/include/linux/blk_types.h)。
+hardware_modules: [storage]
+design_stages: [system-arch]
+interview_role: principle
+depth: L1
+cluster: null

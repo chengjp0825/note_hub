@@ -1,0 +1,21 @@
+id: fpga-ram-byte-enables
+origin: foundation
+basis: 依据 Vivado 块 RAM 字节写使能模板编写，假设缓存按字寻址、最低使能位对应最低字节，另一端口不同时访问该地址。
+question: 在一块字宽为 32 位的 RAM 中只修改一个字节，怎样组织写使能并核实推断结果？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 把每个 32 位字划成四个 8 位列，共用字地址。端口使能时用 `we[3:0]` 逐列控制写入，单字节写只置一位，其余三列保持原值。
+    - 设 `we[0]` 控制最低字节。原字为 `0x11223344` 时，令 `we=4'b0100`，写数据 `[23:16]` 为 `0xAA`，结果应为 `0x11AA3344`。
+    - 在时钟块中逐列判断 `we[i]`，命中时只更新 `mem[addr][8*i +: 8]` 对应的 8 位。写完再单独读回，等数据有效后检查该字节和其余三字节。
+    - 综合后用 `report_ram_utilization -include_lutram` 查该数组的深度、位宽和原语映射，再沿网表追踪各字节写使能，确认是否用了 BRAM 的分列写入功能。
+    - 参考资料：[AMD UG901 2025.1 块 RAM 的字节写使能](https://docs.amd.com/r/2025.1-English/ug901-vivado-synthesis/Byte-Write-Enable-Block-RAM)、[AMD UG901 2025.1 真双口 RAM 分字节写入 Verilog 示例](https://docs.amd.com/r/2025.1-English/ug901-vivado-synthesis/Byte-Write-Enable-True-Dual-Port-with-Byte-Wide-Write-Enable-Verilog)、[AMD UG835 2025.1 RAM 利用率报告与映射表](https://docs.amd.com/r/2025.1-English/ug835-vivado-tcl-commands/report_ram_utilization)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null
