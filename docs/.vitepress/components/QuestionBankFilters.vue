@@ -13,11 +13,7 @@ const {
   company,
   topic,
   activeTagLabel,
-  companies,
-  visibleTopics,
-  remainingTopicCount,
-  visibleTags,
-  remainingTagCount,
+  getFacetOptions,
   tagsExpanded,
   topicsExpanded,
   items,
@@ -124,12 +120,18 @@ onUnmounted(() => {
   window.removeEventListener('question-bank-route-change', revealAnchor)
 })
 
+const options = computed(() => getFacetOptions(choiceCounts.value))
 const removableFilters = computed(() => {
   const filters: { label: string, value: string, remove: () => void }[] = []
-  if (!panelExpanded.value) {
-    if (topic.value) filters.push({ label: '专题', value: topic.value, remove: selectAllTopic })
-    if (company.value) filters.push({ label: '公司', value: company.value, remove: selectAllCompany })
-    if (activeTagLabel.value) filters.push({ label: '技术标签', value: activeTagLabel.value, remove: selectAllTag })
+  // 旧链接或新的关键词可能让已选条件变为零题，面板展开时也要能单独撤销。
+  if (topic.value && (!panelExpanded.value || !options.value.topics.visible.includes(topic.value))) {
+    filters.push({ label: '专题', value: topic.value, remove: selectAllTopic })
+  }
+  if (company.value && (!panelExpanded.value || !options.value.companies.includes(company.value))) {
+    filters.push({ label: '公司', value: company.value, remove: selectAllCompany })
+  }
+  if (activeTagLabel.value && (!panelExpanded.value || !options.value.tags.visible.includes(activeTagLabel.value))) {
+    filters.push({ label: '技术标签', value: activeTagLabel.value, remove: selectAllTag })
   }
   if (clusterLabel.value) filters.push({ label: '题组', value: clusterLabel.value, remove: () => { cluster.value = null } })
   if (moduleLabels.value.length) filters.push({
@@ -150,13 +152,6 @@ watch([canReview, canResume], ([review, resume]) => {
     randomButton.value?.focus({ preventScroll: true })
   }
 })
-
-// 展开状态来自浏览器会话，折叠样式随索引加载后的选项生成，避免水合时沿用服务端的收起状态。
-// 窄屏收起时优先展示选中的条件，其次展示当前可选的一项。
-const topicPreview = computed(() => topic.value
-  ?? visibleTopics.value.find(name => choiceCounts.value.topics.has(name)) ?? visibleTopics.value[0])
-const tagPreview = computed(() => activeTagLabel.value
-  ?? visibleTags.value.find(name => choiceCounts.value.tags.has(name)) ?? visibleTags.value[0])
 
 function clearQuery(event: MouseEvent | KeyboardEvent) {
   if ('isComposing' in event && event.isComposing) return
@@ -249,24 +244,24 @@ const toggleTagsExpanded = () => {
         <div>
           <button type="button" :aria-pressed="!topic" :class="{ on: !topic }" @click="selectAllTopic">全部</button>
           <button
-            v-for="name in visibleTopics"
+            v-for="name in options.topics.visible"
             :key="name"
             type="button"
             :aria-pressed="topic === name"
-            :disabled="topic !== name && (searching || !choiceCounts.topics.has(name))"
-            :class="{ on: topic === name, 'extra-option': !topicsExpanded && name !== topicPreview }"
+            :disabled="topic !== name && searching"
+            :class="{ on: topic === name, 'extra-option': !topicsExpanded && name !== options.topics.preview }"
             @click="toggleTopic(name)"
-          >{{ name }} <small>{{ choiceCounts.topics.get(name) ?? 0 }}</small></button>
+          >{{ name }} <small>{{ choiceCounts.topics.get(name) }}</small></button>
           <button
-            v-if="visibleTopics.length > 1"
+            v-if="options.topics.visible.length > 1"
             class="tag-more"
-            :class="{ 'mobile-more': !remainingTopicCount }"
+            :class="{ 'mobile-more': !options.topics.remaining }"
             :aria-label="topicsExpanded ? '收起专题' : '展开更多专题'"
             type="button"
             :aria-expanded="topicsExpanded"
             @click="toggleTopicsExpanded"
           >
-            {{ topicsExpanded ? '收起' : '更多' }}<span v-if="!topicsExpanded" class="more-count">{{ remainingTopicCount }}</span>
+            {{ topicsExpanded ? '收起' : '更多' }}<span v-if="!topicsExpanded" class="more-count">{{ options.topics.remaining }}</span>
           </button>
         </div>
       </div>
@@ -275,16 +270,16 @@ const toggleTagsExpanded = () => {
         <div>
           <button type="button" :aria-pressed="!company" :class="{ on: !company }" @click="selectAllCompany">全部</button>
           <button
-            v-for="name in companies"
+            v-for="name in options.companies"
             :key="name"
             type="button"
             :aria-pressed="company === name"
-            :disabled="company !== name && (searching || !choiceCounts.companies.has(name))"
-            :title="`${name} · ${choiceCounts.companies.get(name) ?? 0} 题`"
+            :disabled="company !== name && searching"
+            :title="`${name} · ${choiceCounts.companies.get(name)} 题`"
             :class="{ on: company === name }"
             @click="toggleCompany(name)"
           >{{ name }}<small v-if="roles.length || topic || activeTagLabel || query || cluster || hardwareModules.length">{{
-            choiceCounts.companies.get(name) ?? 0
+            choiceCounts.companies.get(name)
           }}</small></button>
         </div>
       </div>
@@ -293,24 +288,24 @@ const toggleTagsExpanded = () => {
         <div>
           <button type="button" :aria-pressed="!activeTagLabel" :class="{ on: !activeTagLabel }" @click="selectAllTag">全部</button>
           <button
-            v-for="name in visibleTags"
+            v-for="name in options.tags.visible"
             :key="name"
             type="button"
             :aria-pressed="activeTagLabel === name"
-            :disabled="activeTagLabel !== name && (searching || !choiceCounts.tags.has(name))"
-            :class="{ on: activeTagLabel === name, 'extra-option': !tagsExpanded && name !== tagPreview }"
+            :disabled="activeTagLabel !== name && searching"
+            :class="{ on: activeTagLabel === name, 'extra-option': !tagsExpanded && name !== options.tags.preview }"
             @click="toggleTag(name)"
-          >{{ name }} <small>{{ choiceCounts.tags.get(name) ?? 0 }}</small></button>
+          >{{ name }} <small>{{ choiceCounts.tags.get(name) }}</small></button>
           <button
-            v-if="visibleTags.length > 1"
+            v-if="options.tags.visible.length > 1"
             class="tag-more"
-            :class="{ 'mobile-more': !remainingTagCount }"
+            :class="{ 'mobile-more': !options.tags.remaining }"
             :aria-label="tagsExpanded ? '收起技术标签' : '展开更多技术标签'"
             type="button"
             :aria-expanded="tagsExpanded"
             @click="toggleTagsExpanded"
           >
-            {{ tagsExpanded ? '收起' : '更多' }}<span v-if="!tagsExpanded" class="more-count">{{ remainingTagCount }}</span>
+            {{ tagsExpanded ? '收起' : '更多' }}<span v-if="!tagsExpanded" class="more-count">{{ options.tags.remaining }}</span>
           </button>
         </div>
       </div>

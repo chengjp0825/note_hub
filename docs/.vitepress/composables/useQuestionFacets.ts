@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import {
   matchesQuestionFilters,
+  type searchQuestionIndex,
   type QuestionBankIndex,
   type QuestionIndexItem,
   type QuestionRole
@@ -39,6 +40,22 @@ interface FacetSelection {
   tagSlug: Ref<string | null>
 }
 
+function matchingOptions(names: string[], counts: ReadonlyMap<string, number>) {
+  return names.filter(name => (counts.get(name) ?? 0) > 0)
+}
+
+// 先去掉空选项，再计算折叠数量。窄屏只预览一项，优先显示仍有结果的已选项。
+function collapsibleOptions(names: string[], selected: string | null, expanded: boolean, limit: number) {
+  const active = selected && names.includes(selected) ? selected : null
+  const collapsed = names.slice(0, limit)
+  if (active && !collapsed.includes(active)) collapsed.push(active)
+  return {
+    visible: expanded ? names : collapsed,
+    remaining: names.length - collapsed.length,
+    preview: active ?? names[0]
+  }
+}
+
 export function useQuestionFacets(
   questions: Readonly<Ref<QuestionIndexItem[]>>,
   stats: Readonly<Ref<QuestionBankIndex['stats'] | null>>,
@@ -53,16 +70,6 @@ export function useQuestionFacets(
     || [...new Set(questions.value.flatMap((question) => question.companies))])
   const topics = computed(() => stats.value?.topics.map((entry) => entry.name)
     || [...new Set(questions.value.flatMap((question) => question.topic))])
-  const baseVisibleTopics = computed(() => topicsExpanded.value ? topics.value : topics.value.slice(0, 4))
-  const visibleTopics = computed(() => {
-    const base = baseVisibleTopics.value
-    if (topic.value && !base.includes(topic.value)) return [...base, topic.value]
-    return base
-  })
-  const remainingTopicCount = computed(() => Math.max(
-    0,
-    topics.value.length - (topic.value && !topics.value.slice(0, 4).includes(topic.value) ? 5 : 4)
-  ))
 
   const tagFrequency = (source: QuestionIndexItem[]) => {
     const counts = new Map<string, number>()
@@ -75,31 +82,25 @@ export function useQuestionFacets(
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
     .map(([value]) => value)
   const allTags = computed(() => sortTags(tagFrequency(questions.value)))
-  // 技术标签只随岗位、公司和专题联动，关键词等其他筛选不收窄可选范围。
+  // 只有岗位、公司和专题变化才清理失效标签。关键词等条件只影响选项展示。
   const upstreamQuestions = computed(() => {
     const filters = { roles: roles.value, company: company.value, topic: topic.value }
     return questions.value.filter(question => matchesQuestionFilters(question, filters))
   })
-  const upstreamCounts = computed(() => tagFrequency(upstreamQuestions.value))
-  const availableTagCounts = computed(() => {
-    const counts = upstreamCounts.value
-    if (!tag.value || counts.has(tag.value)) return counts
-    return new Map(counts).set(tag.value, 0)
-  })
+  const availableTagCounts = computed(() => tagFrequency(upstreamQuestions.value))
   const availableTags = computed(() => sortTags(availableTagCounts.value))
-  const availableTagSet = computed(() => new Set(upstreamCounts.value.keys()))
   const activeTagLabel = computed(() => tag.value || (
     tagSlug.value ? resolveTagLabel(tagSlug.value) || tagSlug.value : null
   ))
-  const collapsedTags = computed(() => {
-    const base = availableTags.value.slice(0, 6)
-    const selected = activeTagLabel.value
-    if (selected && availableTagCounts.value.has(selected) && !base.includes(selected)) base.push(selected)
-    return base
-  })
-  const visibleTags = computed(() => tagsExpanded.value ? availableTags.value : collapsedTags.value)
-  const remainingTagCount = computed(() => availableTags.value.length - collapsedTags.value.length)
   const totalTags = computed(() => allTags.value.length)
+
+  function getFacetOptions(counts: ReturnType<typeof searchQuestionIndex>['counts']) {
+    return {
+      companies: matchingOptions(companies.value, counts.companies),
+      topics: collapsibleOptions(matchingOptions(topics.value, counts.topics), topic.value, topicsExpanded.value, 4),
+      tags: collapsibleOptions(matchingOptions(availableTags.value, counts.tags), activeTagLabel.value, tagsExpanded.value, 6)
+    }
+  }
 
   function resolveTagLabel(slug: string): string | null {
     const fromStats = stats.value?.tags.find((entry) => entry.slug === slug)?.label
@@ -112,7 +113,7 @@ export function useQuestionFacets(
 
   function pruneTags() {
     if (!questions.value.length) return
-    if (tag.value && !availableTagSet.value.has(tag.value)) tag.value = null
+    if (tag.value && !availableTagCounts.value.has(tag.value)) tag.value = null
     const slug = tagSlug.value
     if (slug && !upstreamQuestions.value.some(question => question.tagSlugs.includes(slug))) tagSlug.value = null
   }
@@ -124,8 +125,7 @@ export function useQuestionFacets(
   })
 
   return {
-    companies, topics, tagsExpanded, topicsExpanded, baseVisibleTopics, visibleTopics, remainingTopicCount,
-    allTags, availableTagCounts, availableTags, availableTagSet, visibleTags, remainingTagCount, totalTags,
-    activeTagLabel, resolveTagLabel, pruneTags
+    companies, topics, tagsExpanded, topicsExpanded, allTags, availableTagCounts, availableTags, totalTags,
+    getFacetOptions, activeTagLabel, resolveTagLabel, pruneTags
   }
 }

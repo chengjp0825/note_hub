@@ -40,6 +40,32 @@ test('专题与公司各排除自己，保留其余交集、关键词及多岗�
   }
 })
 
+test('三类筛选只显示有题的选项，切换同一维度时保留其他可选项和全库统计', t => {
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  const filters = scope.run(() => useQuestionFilters(shallowRef(rows), shallowRef(null)))!
+  const options = () => filters.getFacetOptions(searchQuestionIndex(rows, filters.currentFilters()).counts)
+  filters.restoreFilters({ company: '甲', topic: '通信' })
+  assert.deepEqual(options().companies, ['甲', '乙'])
+  assert.deepEqual(options().topics.visible, ['通信', '供电'])
+  assert.deepEqual(options().tags.visible, ['GPIO', 'SPI'])
+  filters.query.value = 'LDO'
+  assert.deepEqual(options().companies, [])
+  assert.deepEqual(options().topics, { visible: ['供电'], remaining: 0, preview: '供电' })
+  assert.deepEqual(options().tags.visible, [])
+  assert.equal(filters.topic.value, '通信')
+  filters.selectAllTopic()
+  assert.deepEqual(options().companies, ['甲'])
+  assert.deepEqual(options().tags.visible, ['LDO'])
+  assert.equal(filters.companies.value.length, 2)
+  assert.equal(filters.totalTags.value, 4)
+  filters.restoreFilters({ tagSlug: 'gpio', cluster: 'missing' })
+  assert.equal(filters.activeTagLabel.value, 'GPIO')
+  assert.deepEqual(options().tags, { visible: [], remaining: 0, preview: undefined })
+  filters.cluster.value = null
+  assert.deepEqual(options().tags.visible, ['GPIO', 'I2C', 'LDO', 'SPI'])
+})
+
 test('空结果按单个条件恢复，保留范围和其余筛选', t => {
   const scope = effectScope()
   t.after(() => scope.stop())
@@ -118,19 +144,24 @@ test('折叠时仍显示选中的低频标签和专题，重建页面时恢复�
   })
   const questions = shallowRef(Array.from({ length: 9 }, (_, i) => item(String(i), '乙', '主题' + i, ['T' + i])))
   const create = () => scope.run(() => useQuestionFilters(questions, shallowRef(null)))!
+  const options = (f: ReturnType<typeof create>) =>
+    f.getFacetOptions(searchQuestionIndex(questions.value, f.currentFilters()).counts)
   const filters = create()
   filters.toggleTag('T8')
-  assert.equal(filters.visibleTags.value.at(-1), 'T8')
-  assert.equal(filters.remainingTagCount.value, 2)
+  assert.equal(options(filters).tags.visible.at(-1), 'T8')
+  assert.equal(options(filters).tags.remaining, 2)
+  assert.deepEqual(options(filters).topics.visible, ['主题8'])
+  filters.selectAllTag()
   filters.toggleTopic('主题8')
-  assert.equal(filters.visibleTopics.value.at(-1), '主题8')
-  assert.equal(filters.remainingTopicCount.value, 4)
+  assert.equal(options(filters).topics.visible.at(-1), '主题8')
+  assert.equal(options(filters).topics.remaining, 4)
+  assert.equal(options(filters).topics.preview, '主题8')
   filters.clear()
   filters.tagsExpanded.value = true
   await nextTick()
   const restored = create()
-  assert.equal(restored.visibleTags.value.length, 9)
-  assert.equal(restored.visibleTopics.value.length, 4)
+  assert.equal(options(restored).tags.visible.length, 9)
+  assert.equal(options(restored).topics.visible.length, 4)
 })
 
 test('筛选内与全库复习进度独立更新，忽略库外记录及原型属性', () => {

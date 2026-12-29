@@ -46,6 +46,15 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     const fpga = questions.filter(q => q.roles.includes('fpga'))
     const linux = questions.filter(q => q.roles.includes('embedded-linux'))
     const topic = name => page.locator('#filters-topic button').filter({ hasText: name })
+    const checkOptions = async (facet, names) => {
+      const row = page.locator('#filters-' + facet)
+      assert.ok(await row.getByRole('button', { name: '全部', exact: true }).isVisible())
+      const options = await row.locator('button[aria-pressed]').evaluateAll(buttons =>
+        buttons.slice(1).map(button => [button.firstChild.textContent.trim(), Number(button.querySelector('small')?.textContent)]))
+      const expected = new Map()
+      for (const name of names) expected.set(name, (expected.get(name) ?? 0) + 1)
+      assert.deepEqual(options.sort(), [...expected].sort(), facet + ' 仅展示实际命中的选项和题数')
+    }
     await settled(fpga.length)
     const toggle = page.locator('.filter-toggle')
     const facets = page.locator('#qb-facets')
@@ -62,9 +71,11 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.equal(page.url(), firstUrl)
     for (const name of ['高速接口与 FPGA', '电源与硬件设计', '通信与网络']) {
       const n = fpga.filter(q => q.topic === name).length
+      assert.ok(n > 0)
       assert.equal(await topic(name).locator('small').innerText(), String(n))
-      assert.equal(await topic(name).isDisabled(), n === 0)
+      assert.ok(await topic(name).isEnabled())
     }
+    await checkOptions('company', fpga.flatMap(q => q.companies))
     await checkLayout()
     await page.setViewportSize({ width: 1340, height: 760 })
     await page.goto(bank + 'roles.html')
@@ -83,7 +94,54 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     await settled(fpga.length)
     await page.goForward()
     await settled(linux.length)
+    await checkOptions('company', linux.flatMap(q => q.companies))
     console.log('PASS 岗位介绍经侧栏连续换岗及前进后退')
+
+    const hardware = questions.filter(q => q.roles.includes('hardware'))
+    await goto({ role: 'hardware' })
+    await settled(hardware.length)
+    await checkOptions('company', hardware.flatMap(q => q.companies))
+    assert.equal(await page.locator('.context-section dt:text-is("公司") + dd').innerText(),
+      String(new Set(questions.flatMap(q => q.companies)).size))
+    for (const [facet, names, limit] of [
+      ['topic', hardware.map(q => q.topic), 4],
+      ['tag', hardware.flatMap(q => q.tags), 6]
+    ]) {
+      const more = page.locator('#filters-' + facet + ' .tag-more')
+      assert.equal(await more.locator('.more-count').innerText(), String(new Set(names).size - limit))
+      await more.click()
+      await checkOptions(facet, names)
+      await more.click()
+    }
+    const input = page.locator('.tools input')
+    const matches = hardware.filter(q => q.question.includes('示波器'))
+    assert.ok(matches.length && matches.length < hardware.length)
+    await input.fill('示波器')
+    await settled(matches.length)
+    await checkOptions('company', matches.flatMap(q => q.companies))
+    await checkOptions('topic', matches.map(q => q.topic))
+    await checkOptions('tag', matches.flatMap(q => q.tags))
+    await input.fill('never-a-valid-question')
+    await settled(0)
+    for (const facet of ['topic', 'company', 'tag']) await checkOptions(facet, [])
+    assert.equal(await facets.locator('.tag-more').count(), 0)
+    await input.fill('')
+    await settled(hardware.length)
+    await checkOptions('company', hardware.flatMap(q => q.companies))
+    const sampleQuestion = matches.find(q => q.companies.length && q.tags.length)
+    const selectedCompany = sampleQuestion.companies[0]
+    const selectedTag = sampleQuestion.tags[0]
+    await goto({ role: 'hardware', company: selectedCompany, tag: selectedTag, q: 'never-a-valid-question' })
+    await settled(0)
+    await checkOptions('company', [])
+    await checkOptions('tag', [])
+    await btn('清除公司 ' + selectedCompany).click()
+    assert.ok(!new URL(page.url()).searchParams.has('company'))
+    await btn('清除技术标签 ' + selectedTag).click()
+    assert.ok(!new URL(page.url()).searchParams.has('tag'))
+    await input.fill('')
+    await settled(hardware.length)
+    console.log('PASS 公司、专题、标签随岗位和关键词隐藏零题选项，更多数量与全库概览正确')
 
     await page.setViewportSize({ width: 390, height: 844 })
     await goto({ role: 'hardware' })
@@ -141,8 +199,9 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
     assert.ok(emptyTopic, '需要一个没有 FPGA 题目的专题来验证空结果恢复')
     await goto({ role: 'fpga', topic: emptyTopic, source: '保留', pageSize: '5' })
     await settled(0)
-    assert.ok(await topic(emptyTopic).isEnabled())
-    assert.ok(await topic(emptyTopic).isVisible(), '无结果时仍能看到当前专题')
+    assert.equal(await topic(emptyTopic).count(), 0)
+    assert.ok(await btn('清除专题 ' + emptyTopic).isEnabled())
+    assert.ok(await btn('清除专题 ' + emptyTopic).isVisible(), '无结果时仍能撤销当前专题')
     await toggle.click()
     assert.ok(await facets.isHidden())
     assert.ok(await btn('清除专题 ' + emptyTopic).isVisible())
