@@ -76,6 +76,13 @@ docs/ ─VitePress→ docs/.vitepress/dist/ ─Docker→ Nginx 镜像 ─SSH→ 
 - 不提交生成目录、缓存、调试文件或本机配置。
 - 不提交 API Key、Token、SSH 密钥、服务器地址等敏感信息；部署凭据只通过 GitHub Secrets 提供。
 
+## Worker 工作树收尾
+
+1. 每批任务结束后，在接收成果的分支运行 `node scripts/check-worker-worktrees.mjs`。它只读盘点 `nh-*` 工作树、未检出的同名分支和 Orca 创建的 `detached-nh-*` 快照，提交数相对当前 HEAD 计算。其他命名用 `git worktree list` 补查。
+2. 逐项核对提交和工作区差异，确认有效改动已集成、测试通过。单独检查未跟踪文件和被忽略的采集资料、验证记录。需要保留的内容先备份到工作树外并验证可恢复。
+3. 在用户授权的清理范围内，确认任务已结束、终端空闲、工作树未锁定。对 Orca 管理的工作树，通过 Orca 按准确标识移除。遇到未确认的差异或拒绝移除时保留该项，不强制清理。
+4. 对已合入的本地临时分支使用 `git branch -d`，复查工作树、分支和 `git status`。不自动推送或部署。
+
 ## 禁止事项
 
 - 不要编辑或提交 `docs/.vitepress/cache/`、`docs/.vitepress/dist/`。
