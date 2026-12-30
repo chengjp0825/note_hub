@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { parse, stringify } from 'yaml'
 import { readQuestionBankInput } from '../../scripts/question-bank-input.mjs'
+import { taskEnv, testDirectory } from '../../scripts/workspace.mjs'
 import { approved, readSourceReview, verifyIds, verifySources } from './review.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
@@ -48,14 +49,6 @@ test('复核清单涵盖全部原档，题单、机构来源和变更的历史�
   assert.throws(() => verifySources(sources, review), /一一对应/)
 })
 
-function workspace(t) {
-  const build = path.join(root, '.notehub-build')
-  fs.mkdirSync(build, { recursive: true })
-  const cwd = fs.mkdtempSync(path.join(build, 'question-bank-'))
-  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
-  return cwd
-}
-
 // 负例会覆写副本，逐层检查来源并只向新建的普通文件写入内容。
 function copyContent(source, dest) {
   function directory(relative) {
@@ -79,7 +72,7 @@ function copyContent(source, dest) {
 }
 
 test('拒绝来源目录和 YAML 文件的符号链接', t => {
-  const cwd = workspace(t)
+  const cwd = testDirectory(t)
   const source = path.join(cwd, 'source')
   const target = path.join(cwd, 'target')
   const bank = path.join(source, 'question-bank')
@@ -97,7 +90,7 @@ test('拒绝来源目录和 YAML 文件的符号链接', t => {
 })
 
 test('题库生成器', async (t) => {
-  const cwd = workspace(t)
+  const cwd = testDirectory(t)
   copyContent(path.join(root, 'content'), path.join(cwd, 'content'))
 
   function records(directory) {
@@ -110,7 +103,7 @@ test('题库生成器', async (t) => {
   }
 
   function run(status, args = [script], directory = cwd) {
-    const result = spawnSync(process.execPath, args, { cwd: directory, encoding: 'utf8' })
+    const result = spawnSync(process.execPath, args, { cwd: directory, env: taskEnv(directory), encoding: 'utf8' })
     assert.ifError(result.error)
     assert.equal(result.status, status, result.stderr || result.stdout)
     return result
@@ -180,7 +173,7 @@ test('题库生成器', async (t) => {
     }
   })
   await t.test('混合题库的岗位、专题和公司统计相互独立', subtest => {
-    const mixed = workspace(subtest)
+    const mixed = testDirectory(subtest)
     copyContent(path.join(root, 'content'), path.join(mixed, 'content'))
     const original = JSON.parse(run(0, statsArgs, mixed).stdout)
     const added = [

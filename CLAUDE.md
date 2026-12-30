@@ -17,6 +17,8 @@ npm run dev                    # 启动本地开发服务器
 npm run build                  # 构建并检查站内链接
 npm run preview                # 预览生产构建
 npm run check:staged-doc-links # 检查暂存区文档链接
+npm run check:workspace        # 只读核查本地工作目录与占用
+npm run clean                  # 清理已退出任务的临时目录
 ```
 
 提交前至少运行与改动相关的检查。涉及站点配置、组件、依赖或构建流程时，必须运行 `npm run build`。
@@ -75,6 +77,23 @@ docs/ ─VitePress→ docs/.vitepress/dist/ ─Docker→ Nginx 镜像 ─SSH→ 
 - 修改依赖时同步更新 `package.json` 与 `package-lock.json`，使用 `npm audit` 核验安全状态。
 - 不提交生成目录、缓存、调试文件或本机配置。
 - 不提交 API Key、Token、SSH 密钥、服务器地址等敏感信息；部署凭据只通过 GitHub Secrets 提供。
+
+## 本地任务文件
+
+主 agent 和所有 worker 共用以下规则。`.notehub-build/` 根目录只允许三个子目录。按需创建，不兼容旧目录，不保留历史版本或迁移副本。
+
+- `tools/` 只留当前使用的工具和可复用的核验脚本。升级工具时替换旧版本。
+- `references/<主题>/` 只留现行文章用到的一手资料和索引。正式题源及复核记录归入 `content/question-bank-raw/`。
+- `runtime/` 存放临时文件。主任务使用 `main/<任务ID>/`，worker 使用 `workers/<任务ID>/`。通过下列命令分配目录，禁止在根目录、分组目录或其他任务的目录里直接写文件。
+
+```bash
+npm run workspace:run -- <命令> [参数...]
+npm run workspace:run -- --worker <命令> [参数...]
+```
+
+每次调用自动分配独立的 `NOTEHUB_TASK_DIR`，同时设置 `TMPDIR`、`TMP` 和 `TEMP`。一次任务的多步操作放在同一个前台命令里执行。截图、方案对比、日志、抽取的素材和题库副本都放进任务目录。任务退出前完成验收并将要交付的成果写入正确的项目路径。命令成功或失败都会清除自己的临时目录，禁止把待交付文件仅留在其中。
+
+新增 Node 测试通过 `scripts/workspace.mjs` 的 `testDirectory(t)` 获取目录，浏览器测试使用 `withQuestionBankBrowser` 回调的 `dir`。每轮收尾运行 `npm run check:workspace`。异常中断后运行 `npm run clean`，再复查。遇到归属不明的文件或链接先核实，禁止整目录删除。所有任务结束后 `runtime/` 应为空。
 
 ## Worker 工作树收尾
 

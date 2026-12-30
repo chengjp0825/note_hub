@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { parse, stringify } from 'yaml'
 import { loadTaxonomy, validateTaxonomy } from '../../scripts/question-bank-taxonomy.mjs'
+import { testDirectory } from '../../scripts/workspace.mjs'
 
 const file = path.resolve('content/question-bank-taxonomy.yaml')
 const source = fs.readFileSync(file, 'utf8')
@@ -32,9 +33,7 @@ test('分类结构错误应先于内容指纹检查报出', () => {
 })
 
 function fixture(t) {
-  fs.mkdirSync('.notehub-build', { recursive: true })
-  const root = fs.mkdtempSync(path.resolve('.notehub-build/taxonomy-'))
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const root = testDirectory(t)
   fs.mkdirSync(path.join(root, 'content'))
   const yaml = path.join(root, 'content/question-bank-taxonomy.yaml')
   const lock = path.join(root, 'content/question-bank-taxonomy.sha256')
