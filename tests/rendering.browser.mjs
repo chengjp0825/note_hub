@@ -10,6 +10,43 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   })
   await page.route('**/*', route =>
     new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+
+  // 提问常显，若有追问则和回答一起折叠。
+  async function checkQuestions(followUps, label = '满分回答') {
+    const questions = page.locator('.vp-doc .warning[data-qa]')
+    assert.equal(await questions.count(), followUps.length, page.url())
+    for (const [i, hasFollowUp] of followUps.entries()) {
+      const question = questions.nth(i)
+      const title = question.locator(':scope > .custom-block-title')
+      const answer = question.locator(':scope > details')
+      const summary = answer.locator('summary')
+      const body = answer.locator(':scope > p').first()
+      const followUp = answer.locator(':scope > .warning')
+      assert.ok(await title.isVisible())
+      assert.match(await title.innerText(), /^❓ .+？$/)
+      assert.equal(await answer.count(), 1)
+      assert.equal(await followUp.count(), Number(hasFollowUp))
+      assert.equal(await summary.innerText(), `💡 点击查看${label}`)
+      assert.ok(await summary.evaluate(el => el.offsetHeight >= 44))
+      assert.ok(await answer.evaluate(el => {
+        const style = getComputedStyle(el)
+        return parseFloat(style.borderLeftWidth) > 0 && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+      }), '回答应有独立底色和左边线')
+      assert.ok(await body.isHidden())
+      if (hasFollowUp) assert.ok(await followUp.isHidden())
+      await summary.press('Enter')
+      assert.equal(await summary.innerText(), `💡 ${label}`)
+      assert.ok(await body.isVisible())
+      if (hasFollowUp) assert.ok(await followUp.isVisible())
+      assert.ok(await question.evaluate(el => el.scrollWidth <= el.clientWidth), page.url())
+      assert.ok(await answer.evaluate(el => el.scrollWidth <= el.clientWidth), page.url())
+      await summary.press('Space')
+      assert.ok(await body.isHidden())
+      assert.equal(await summary.innerText(), `💡 点击查看${label}`)
+      assert.ok(await summary.evaluate(el => el === document.activeElement))
+    }
+  }
+
   const article = `${origin}/should-know/si-pi/ac-coupling.html`
   await page.goto(article)
 
@@ -75,4 +112,31 @@ await withQuestionBankBrowser(async ({ browser, bank, errors }) => {
   await page.waitForURL(article)
   await checkBlock()
   assert.ok(await entry.evaluate(doc => doc === document))
+  await checkQuestions([true])
+  await page.goto(`${origin}/should-know/si-pi/differential-signaling-lvds.html`)
+  await checkQuestions([true, true, false])
+
+  for (const [slug, count] of [
+    ['pcb-trace-impedance', 1],
+    ['oscilloscope-square-wave', 3],
+    ['pcb-power-ground', 1],
+    ['chip-power-delivery', 4]
+  ]) {
+    await page.goto(`${origin}/should-know/si-pi/${slug}.html`)
+    await checkQuestions(Array(count).fill(false), '详细解答')
+    if (slug === 'chip-power-delivery') {
+      // 供电支路表在最窄的回答框内也要能横向读完每行。
+      await page.setViewportSize({ width: 320, height: 800 })
+      const box = page.locator('.vp-doc [data-qa]').filter({ hasText: '有效电容' })
+      await box.locator('summary').press('Enter')
+      assert.ok(await box.locator('table').evaluate(table => {
+        return table.offsetWidth <= table.parentElement.clientWidth &&
+          [...table.querySelectorAll('th, td')].every(cell => {
+            const style = getComputedStyle(cell)
+            const height = cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+            return height < 1.5 * parseFloat(style.lineHeight)
+          })
+      }))
+    }
+  }
 })

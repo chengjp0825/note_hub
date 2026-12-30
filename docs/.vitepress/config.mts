@@ -214,6 +214,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'PCB 走线的 50 Ω', link: '/should-know/si-pi/pcb-trace-impedance' },
+            { text: '示波器上的方波', link: '/should-know/si-pi/oscilloscope-square-wave' },
             { text: 'AC 耦合', link: '/should-know/si-pi/ac-coupling' },
             { text: '差分信号', link: '/should-know/si-pi/differential-signaling-lvds' },
             { text: '预加重与去加重', link: '/should-know/si-pi/pre-emphasis-de-emphasis' },

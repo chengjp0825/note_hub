@@ -54,7 +54,9 @@ $$
 
 把同样的线做得长一倍，每厘米需要的电荷和波前走过一厘米的时间都不变。**直流电阻和单程延时都翻倍，特性阻抗保持不变。**
 
-::: details 电容解释了充电，电感在哪儿？
+:::: warning ❓ 电容解释了充电，电感在哪儿？ {data-qa}
+
+::: details 💡 <span class="qa-hint">点击查看</span>详细解答
 电流沿走线和参考平面构成的回路流动，磁场也会储能。把每单位长度的电感、电容分别记作 $L'$ 和 $C'$。在[均匀无损线模型](https://athena.ecs.csus.edu/~milica/EEE161/lecturenotes/TransmissionLines.pdf#page=14)中，波速为 $v=1/\sqrt{L'C'}$。
 
 在 $\Delta t$ 内，波前推进 $v\Delta t$，新充入的电荷为 $C'v\Delta t\,V^+$。除以 $\Delta t$ 得到 $I^+=C'vV^+$，代入波速就得到
@@ -65,6 +67,7 @@ $$
 
 上例取 $L'=3\ \mathrm{nH/cm}$、$C'=1.2\ \mathrm{pF/cm}$，就能同时算出 60 ps/cm 和 50 Ω。真实走线还有导体损耗和介质损耗，完整的[分布参数模型](https://helpfiles.keysight.com/csg/N1930xB/Analyzing/Analyzing_Transmission_Line_Parameters.html)还要加上单位长度串联电阻和并联电导。此时特性阻抗可以是复数，也会随频率变化。
 :::
+::::
 
 ## 2. 近端为何先到半幅？
 
@@ -81,6 +84,8 @@ $$
 现在只改一件事，在 B 和地之间接一只 50 Ω 电阻。波到达时，0.5 V 加在电阻上，流过的电流刚好是 10 mA。电压、电流都满足负载要求，[没有反射波](https://www.ti.com/lit/an/scaa082a/scaa082a.pdf#page=6)返回。两端最终都停在 0.5 V，终端电阻持续消耗 5 mW 的功率。
 
 实际数字信号有上升和下降时间。按 [ADI 的初筛经验](https://www.analog.com/media/en/training-seminars/tutorials/MT-097.pdf#page=1)，单程延时达到边沿时间的一半时，就该考虑传输线效应。比如 1 MHz 时钟，周期足有 1000 ns，但只要上升时间短到 1 ns，这根延时 0.6 ns 的线就值得仔细看看。
+
+要在板上看清这段 1.2 ns 的台阶，探头和示波器得有多快？可以接着看[示波器上的方波](./oscilloscope-square-wave.md)。
 
 ## 3. 为什么偏偏是 50 Ω？
 

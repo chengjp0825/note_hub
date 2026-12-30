@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="996" viewBox="0 0 720 498" role="img" aria-labelledby="title desc">
+  <title id="title">同一开关节点的三次上升时间读数</title>
+  <desc id="desc">按 TI SSZTCJ0 第 2 页数据绘制。下部仅标注 1 GHz 测量中两条游标的时间和对应电压，未作波形插值。</desc>
+  <rect x="0" y="0" width="720" height="498" rx="16" fill="#f5f8fb"/>
+  <g font-family="Arial, 'Noto Sans CJK SC', sans-serif" stroke-linecap="round" stroke-linejoin="round">
+    <text x="28" y="42" fill="#466278" font-size="24">测量带宽</text>
+    <text x="188" y="42" fill="#466278" font-size="24">上升时间</text>
+    <text x="688" y="42" fill="#466278" font-size="23" text-anchor="end" font-weight="bold">TI  ·  LMG5200</text>
+    <text x="93" y="101" fill="#19394d" font-size="26" text-anchor="middle" font-weight="bold">100 MHz</text><rect x="188" y="79" width="390" height="28" rx="5" fill="#5082a6"/><text x="595" y="102" fill="#19394d" font-size="27" font-weight="bold">3 ns</text>
+    <text x="93" y="160" fill="#19394d" font-size="26" text-anchor="middle" font-weight="bold">500 MHz</text><rect x="188" y="138" width="130" height="28" rx="5" fill="#5082a6"/><text x="335" y="161" fill="#19394d" font-size="27" font-weight="bold">1 ns</text>
+    <text x="93" y="219" fill="#19394d" font-size="26" text-anchor="middle" font-weight="bold">1 GHz</text><rect x="188" y="197" width="101.4" height="28" rx="5" fill="#007870"/><text x="306.4" y="220" fill="#007870" font-size="27" font-weight="bold">0.78 ns</text>
+    <path d="M188 62 188 241" fill="none" stroke="#466278" stroke-width="2"/>
+    <path d="M28 251 692 251" fill="none" stroke="#d7e2e9" stroke-width="2"/>
+    <text x="28" y="293" fill="#19394d" font-size="26" font-weight="bold">1 GHz 时的游标位置</text>
+    <text x="689" y="293" fill="#007870" font-size="24" text-anchor="end" font-weight="bold">10% → 90%</text>
+    <path d="M45 400 678 400" fill="none" stroke="#466278" stroke-width="2"/>
+    <path d="M360 391 360 410" fill="none" stroke="#466278" stroke-width="2.5"/>
+    <text x="360" y="444" fill="#466278" font-size="23" text-anchor="middle">0</text>
+    <path d="M108 358 108 415" fill="none" stroke="#007870" stroke-width="3"/><circle cx="108" cy="400" r="6.6" fill="#fff" stroke="#007870" stroke-width="3"/><text x="108" y="444" fill="#19394d" font-size="25" text-anchor="middle" font-weight="bold">−420 ps</text><text x="108" y="349" fill="#007870" font-size="25" text-anchor="middle" font-weight="bold">2.4 V</text>
+    <path d="M576 358 576 415" fill="none" stroke="#007870" stroke-width="3"/><circle cx="576" cy="400" r="6.6" fill="#fff" stroke="#007870" stroke-width="3"/><text x="576" y="444" fill="#19394d" font-size="25" text-anchor="middle" font-weight="bold">360 ps</text><text x="576" y="349" fill="#007870" font-size="25" text-anchor="middle" font-weight="bold">21.6 V</text>
+    <path d="M108 374H576M120 366.8L108 374 120 381.2M564 366.8L576 374 564 381.2" fill="none" stroke="#007870" stroke-width="2.4"/>
+    <rect x="280" y="351" width="124" height="46" rx="0" fill="#f5f8fb"/>
+    <text x="342" y="383" fill="#007870" font-size="27" text-anchor="middle" font-weight="bold">780 ps</text>
+    <text x="360" y="481" fill="#466278" font-size="21" text-anchor="middle">数据来源  ·  TI SSZTCJ0  第 2 页</text>
+  </g>
+</svg>

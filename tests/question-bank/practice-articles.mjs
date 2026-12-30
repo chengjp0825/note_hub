@@ -13,6 +13,10 @@ export const practiceArticles = [
     questions: ['sipi-transmission-line-model', 'sipi-trace-impedance-factors', 'sipi-source-termination']
   },
   {
+    path: '/should-know/si-pi/oscilloscope-square-wave.html', id: 'si-oscilloscope-square-wave',
+    questions: ['nova-probe-bandwidth-019', 'sipi-probe-capacitive-loading']
+  },
+  {
     path: '/should-know/si-pi/ac-coupling.html', id: 'si-ac-coupling',
     questions: ['huarui-hardware-round2-pcie-link-debug-008', 'allwinner-usb-disconnect-013']
   },
