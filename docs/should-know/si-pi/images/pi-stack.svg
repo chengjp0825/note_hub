@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="848" viewBox="0 0 720 424" role="img" aria-labelledby="title desc">
+  <title id="title">四层与六层叠层的两个示例</title>
+  <desc id="desc">四层板依次为信号、地、分区电源、信号。六层板依次为信号、地、信号、电源、地、信号。示例不按比例，六层板内信号层靠近第二层地。</desc>
+<rect x="0" y="0" width="720" height="424" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(14 0)">
+<text x="174" y="41" font-size="26" text-anchor="middle" font-weight="650" fill="#183749">四层示例</text>
+
+<rect x="46" y="103" width="46" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="126" y="103" width="12" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="157" y="103" width="30" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="230" y="103" width="17" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="272" y="103" width="40" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<text x="24" y="117" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L1</text>
+<text x="176" y="93" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+<rect x="46" y="116" width="266" height="47" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="163" width="266" height="13" rx="1" fill="#4bb4a4" stroke="#007b72" stroke-width="2"/>
+<text x="24" y="177" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L2</text>
+<text x="176" y="153" font-size="22" text-anchor="middle" font-weight="600" fill="#007b72">地</text>
+<rect x="46" y="176" width="266" height="101" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="277" width="145" height="13" rx="1" fill="#729bd2" stroke="#295a99" stroke-width="2"/>
+<rect x="205" y="277" width="107" height="13" rx="1" fill="#729bd2" stroke="#295a99" stroke-width="2"/>
+<text x="24" y="291" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L3</text>
+<text x="176" y="267" font-size="22" text-anchor="middle" font-weight="600" fill="#295a99">电源</text>
+<rect x="46" y="290" width="266" height="47" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="337" width="46" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="126" y="337" width="12" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="157" y="337" width="30" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="230" y="337" width="17" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="272" y="337" width="40" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<text x="24" y="351" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L4</text>
+<text x="176" y="385" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+</g>
+<g transform="translate(365 0)">
+<text x="174" y="41" font-size="26" text-anchor="middle" font-weight="650" fill="#183749">六层示例</text>
+
+<rect x="46" y="88" width="46" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="126" y="88" width="12" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="157" y="88" width="30" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="230" y="88" width="17" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="272" y="88" width="40" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<text x="24" y="102" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L1</text>
+<text x="176" y="78" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+<rect x="46" y="101" width="266" height="38" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="139" width="266" height="13" rx="1" fill="#4bb4a4" stroke="#007b72" stroke-width="2"/>
+<text x="24" y="153" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L2</text>
+<text x="176" y="129" font-size="22" text-anchor="middle" font-weight="600" fill="#007b72">地</text>
+<rect x="46" y="152" width="266" height="38" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="190" width="46" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="126" y="190" width="12" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="157" y="190" width="30" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="230" y="190" width="17" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="272" y="190" width="40" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<text x="24" y="204" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L3</text>
+<text x="176" y="180" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+<rect x="46" y="203" width="266" height="48" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="251" width="145" height="13" rx="1" fill="#729bd2" stroke="#295a99" stroke-width="2"/>
+<rect x="205" y="251" width="107" height="13" rx="1" fill="#729bd2" stroke="#295a99" stroke-width="2"/>
+<text x="24" y="265" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L4</text>
+<text x="176" y="241" font-size="22" text-anchor="middle" font-weight="600" fill="#295a99">电源</text>
+<rect x="46" y="264" width="266" height="38" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="302" width="266" height="13" rx="1" fill="#4bb4a4" stroke="#007b72" stroke-width="2"/>
+<text x="24" y="316" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L5</text>
+<text x="176" y="292" font-size="22" text-anchor="middle" font-weight="600" fill="#007b72">地</text>
+<rect x="46" y="315" width="266" height="38" rx="0" fill="#e2e8f0" stroke="none" stroke-width="2"/>
+<rect x="46" y="353" width="46" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="126" y="353" width="12" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="157" y="353" width="30" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="230" y="353" width="17" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<rect x="272" y="353" width="40" height="13" rx="1" fill="#e4a364" stroke="#b14f15" stroke-width="1.5"/>
+<text x="24" y="367" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">L6</text>
+<text x="176" y="401" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+</g>
+</g>
+</svg>

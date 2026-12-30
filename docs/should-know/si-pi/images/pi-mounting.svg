@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="748" viewBox="0 0 720 374" role="img" aria-labelledby="title desc">
+  <title id="title">旁路电容焊盘和过孔的位置</title>
+  <desc id="desc">对同一只贴片电容，左边两个焊盘都接了长走线才入孔，右边一对过孔紧靠焊盘，减小安装电感。铜色为电源，绿色为地。</desc>
+<rect x="0" y="0" width="720" height="374" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(16 0)">
+<rect x="0" y="65" width="336" height="211" rx="8" fill="#e3eee9" stroke="#9bafbf" stroke-width="2"/>
+<text x="168" y="42" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">引线绕远</text>
+<path d="M120 185H77V110H32" stroke="#b14f15" fill="none" stroke-width="16"/>
+<path d="M217 185H265V235H302" stroke="#007b72" fill="none" stroke-width="16"/>
+<rect x="97" y="156" width="44" height="64" rx="4" fill="#f2ac70" stroke="#b14f15" stroke-width="2"/>
+<rect x="195" y="156" width="44" height="64" rx="4" fill="#76cbbf" stroke="#007b72" stroke-width="2"/>
+<rect x="108" y="167" width="121" height="42" rx="4" fill="#a2aab7" stroke="#435e72" stroke-width="2"/>
+<rect x="130" y="167" width="77" height="42" rx="0" fill="#384e66" stroke="none" stroke-width="2"/>
+<text x="168" y="196" font-size="21" text-anchor="middle" font-weight="650" fill="#fff">C</text>
+<circle cx="32" cy="110" r="12" fill="#fff" stroke="#b14f15" stroke-width="7"/>
+<circle cx="302" cy="235" r="12" fill="#fff" stroke="#007b72" stroke-width="7"/>
+<text x="168" y="254" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">顶层俯视</text>
+</g>
+<g transform="translate(366 0)">
+<rect x="0" y="65" width="336" height="211" rx="8" fill="#e3eee9" stroke="#9bafbf" stroke-width="2"/>
+<text x="168" y="42" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">就近换层</text>
+<path d="M120 185V118H151" stroke="#b14f15" fill="none" stroke-width="19"/>
+<path d="M217 185V118H186" stroke="#007b72" fill="none" stroke-width="19"/>
+<rect x="97" y="156" width="44" height="64" rx="4" fill="#f2ac70" stroke="#b14f15" stroke-width="2"/>
+<rect x="195" y="156" width="44" height="64" rx="4" fill="#76cbbf" stroke="#007b72" stroke-width="2"/>
+<rect x="108" y="167" width="121" height="42" rx="4" fill="#a2aab7" stroke="#435e72" stroke-width="2"/>
+<rect x="130" y="167" width="77" height="42" rx="0" fill="#384e66" stroke="none" stroke-width="2"/>
+<text x="168" y="196" font-size="21" text-anchor="middle" font-weight="650" fill="#fff">C</text>
+<circle cx="151" cy="118" r="12" fill="#fff" stroke="#b14f15" stroke-width="7"/>
+<circle cx="186" cy="118" r="12" fill="#fff" stroke="#007b72" stroke-width="7"/>
+<text x="168" y="254" font-size="20" text-anchor="middle" font-weight="500" fill="#435e72">顶层俯视</text>
+</g>
+<circle cx="86" cy="321" r="10" fill="#fff" stroke="#b14f15" stroke-width="6"/>
+<text x="163" y="329" font-size="23" text-anchor="middle" font-weight="600" fill="#b14f15">电源孔</text>
+<circle cx="288" cy="321" r="10" fill="#fff" stroke="#007b72" stroke-width="6"/>
+<text x="345" y="329" font-size="23" text-anchor="middle" font-weight="600" fill="#007b72">地孔</text>
+<text x="536" y="329" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">同封装、同叠层</text>
+</g>
+</svg>

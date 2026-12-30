@@ -213,9 +213,12 @@ export default defineConfig({
           text: 'SI/PI 信号与电源完整性',
           collapsed: false,
           items: [
+            { text: 'PCB 走线的 50 Ω', link: '/should-know/si-pi/pcb-trace-impedance' },
             { text: 'AC 耦合', link: '/should-know/si-pi/ac-coupling' },
             { text: '差分信号', link: '/should-know/si-pi/differential-signaling-lvds' },
             { text: '预加重与去加重', link: '/should-know/si-pi/pre-emphasis-de-emphasis' },
+            { text: 'PCB 上的电源与地', link: '/should-know/si-pi/pcb-power-ground' },
+            { text: '芯片的供电网络', link: '/should-know/si-pi/chip-power-delivery' },
             { text: '滤波器设计', link: '/under-construction' },
           ],
         },

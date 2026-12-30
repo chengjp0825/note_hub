@@ -9,6 +9,10 @@ export const practiceArticles = [
     questions: ['xinkailai-mcu-round2-i2c-bus-recovery-005', 'linux-i2c-errors']
   },
   {
+    path: '/should-know/si-pi/pcb-trace-impedance.html', id: 'si-pcb-trace-impedance',
+    questions: ['sipi-transmission-line-model', 'sipi-trace-impedance-factors', 'sipi-source-termination']
+  },
+  {
     path: '/should-know/si-pi/ac-coupling.html', id: 'si-ac-coupling',
     questions: ['huarui-hardware-round2-pcie-link-debug-008', 'allwinner-usb-disconnect-013']
   },
@@ -19,5 +23,13 @@ export const practiceArticles = [
   {
     path: '/should-know/si-pi/pre-emphasis-de-emphasis.html', id: 'si-emphasis',
     questions: ['huarui-hardware-round2-high-speed-interfaces-014', 'sipi-eye-closure']
+  },
+  {
+    path: '/should-know/si-pi/pcb-power-ground.html', id: 'pi-pcb-power-ground',
+    questions: ['power-converter-selection-001', 'nova-layer-reduction-022', 'sipi-dc-drop-remote-sense']
+  },
+  {
+    path: '/should-know/si-pi/chip-power-delivery.html', id: 'pi-chip-power-delivery',
+    questions: ['sipi-target-impedance', 'sipi-bypass-loop', 'sipi-capacitor-antiresonance']
   }
 ]

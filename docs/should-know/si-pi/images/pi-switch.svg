@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="766" viewBox="0 0 720 383" role="img" aria-labelledby="title desc">
+  <title id="title">一个 CMOS 反相器如何给负载电容充放电</title>
+  <desc id="desc">左边上管导通，电源给输出电容充电。右边下管导通，输出电容经下管放电到地。箭头表示对应边沿的常规电流。</desc>
+<defs>
+<marker id="a-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#007b72"/></marker>
+<marker id="a-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b14f15"/></marker>
+</defs>
+<rect x="0" y="0" width="720" height="383" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<path d="M360 24 360 328" stroke="#9bafbf" fill="none" stroke-width="1.5"/>
+<g transform="translate(7 0)">
+<text x="176" y="40" font-size="25" text-anchor="middle" font-weight="650" fill="#b14f15">输出上升 · 充电</text>
+<path d="M79 91H152V119M152 169V226M152 278V302M152 198H269V238M246 238h46M246 250h46M269 250V302H80" stroke="#183749" fill="none" stroke-width="3"/>
+<text x="79" y="79" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">VDD</text>
+<text x="80" y="329" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">GND</text>
+<text x="290" y="187" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">输出</text>
+<text x="310" y="252" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">C</text>
+<path d="M152 119 152 169" stroke="#b14f15" fill="none" stroke-width="4"/>
+<path d="M152 278 183 226" stroke="#183749" fill="none" stroke-width="4"/>
+<circle cx="152" cy="119" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="169" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="226" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="278" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="198" r="5" fill="#183749" stroke="none" stroke-width="2"/>
+<circle cx="152" cy="302" r="5" fill="#183749" stroke="none" stroke-width="2"/>
+<text x="86" y="154" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">上管</text>
+<text x="86" y="261" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">下管</text>
+<path d="M175 96V174H246V214" stroke="#b14f15" fill="none" stroke-width="4" marker-end="url(#a-o)"/>
+</g>
+<g transform="translate(359 0)">
+<text x="176" y="40" font-size="25" text-anchor="middle" font-weight="650" fill="#007b72">输出下降 · 放电</text>
+<path d="M79 91H152V119M152 169V226M152 278V302M152 198H269V238M246 238h46M246 250h46M269 250V302H80" stroke="#183749" fill="none" stroke-width="3"/>
+<text x="79" y="79" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">VDD</text>
+<text x="80" y="329" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">GND</text>
+<text x="290" y="187" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">输出</text>
+<text x="310" y="252" font-size="22" text-anchor="middle" font-weight="500" fill="#183749">C</text>
+<path d="M152 119 183 169" stroke="#183749" fill="none" stroke-width="4"/>
+<path d="M152 278 152 226" stroke="#007b72" fill="none" stroke-width="4"/>
+<circle cx="152" cy="119" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="169" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="226" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="278" r="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<circle cx="152" cy="198" r="5" fill="#183749" stroke="none" stroke-width="2"/>
+<circle cx="152" cy="302" r="5" fill="#183749" stroke="none" stroke-width="2"/>
+<text x="86" y="154" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">上管</text>
+<text x="86" y="261" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">下管</text>
+<path d="M245 223H176V287" stroke="#007b72" fill="none" stroke-width="4" marker-end="url(#a-t)"/>
+</g>
+<text x="360" y="368" font-size="21" text-anchor="middle" font-weight="500" fill="#435e72">用理想开关表示上下管，省略输入控制</text>
+</g>
+</svg>

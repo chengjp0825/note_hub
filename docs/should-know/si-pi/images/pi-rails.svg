@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="752" viewBox="0 0 720 376" role="img" aria-labelledby="title desc">
+  <title id="title">从 5 V 输入分出三路电源</title>
+  <desc id="desc">示例板用 Buck 为 3.3 V 外设和 1.0 V 内核分别降压，用 3.3 V 支路上的 LDO 为低电流模拟电路提供 1.8 V。</desc>
+<defs>
+<marker id="a-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#007b72"/></marker>
+</defs>
+<rect x="0" y="0" width="720" height="376" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<rect x="28" y="127" width="113" height="116" rx="8" fill="#fff" stroke="#9bafbf" stroke-width="2"/>
+<text x="84" y="177" font-size="23" text-anchor="middle" font-weight="500" fill="#435e72">输入</text>
+<text x="84" y="213" font-size="30" text-anchor="middle" font-weight="700" fill="#183749">5 V</text>
+<path d="M141 185H178V64H224M178 185V313H224" stroke="#295a99" fill="none" stroke-width="5"/>
+<circle cx="178" cy="185" r="6" fill="#295a99" stroke="none" stroke-width="2"/>
+<rect x="224" y="35" width="114" height="58" rx="6" fill="#ffedd9" stroke="#b14f15" stroke-width="2"/>
+<text x="281" y="72" font-size="25" text-anchor="middle" font-weight="600" fill="#b14f15">Buck</text>
+<path d="M338 64 540 64" stroke="#007b72" fill="none" stroke-width="4" marker-end="url(#a-t)"/>
+<text x="439" y="50" font-size="23" text-anchor="middle" font-weight="650" fill="#007b72">3.3 V</text>
+<rect x="547" y="30" width="148" height="68" rx="6" fill="#d7efea" stroke="#007b72" stroke-width="2"/>
+<text x="621" y="72" font-size="24" text-anchor="middle" font-weight="600" fill="#183749">外设</text>
+<rect x="345" y="159" width="114" height="58" rx="6" fill="#ffedd9" stroke="#b14f15" stroke-width="2"/>
+<text x="402" y="196" font-size="25" text-anchor="middle" font-weight="600" fill="#b14f15">LDO</text>
+<path d="M459 188 540 188" stroke="#007b72" fill="none" stroke-width="4" marker-end="url(#a-t)"/>
+<text x="499.5" y="174" font-size="23" text-anchor="middle" font-weight="650" fill="#007b72">1.8 V</text>
+<rect x="547" y="154" width="148" height="68" rx="6" fill="#d7efea" stroke="#007b72" stroke-width="2"/>
+<text x="621" y="196" font-size="24" text-anchor="middle" font-weight="600" fill="#183749">模拟电路</text>
+<rect x="224" y="284" width="114" height="58" rx="6" fill="#ffedd9" stroke="#b14f15" stroke-width="2"/>
+<text x="281" y="321" font-size="25" text-anchor="middle" font-weight="600" fill="#b14f15">Buck</text>
+<path d="M338 313 540 313" stroke="#007b72" fill="none" stroke-width="4" marker-end="url(#a-t)"/>
+<text x="439" y="299" font-size="23" text-anchor="middle" font-weight="650" fill="#007b72">1.0 V</text>
+<rect x="547" y="279" width="148" height="68" rx="6" fill="#d7efea" stroke="#007b72" stroke-width="2"/>
+<text x="621" y="321" font-size="24" text-anchor="middle" font-weight="600" fill="#183749">内核</text>
+<path d="M383 64v68H289v56h56" stroke="#007b72" fill="none" stroke-width="4"/>
+<circle cx="383" cy="64" r="6" fill="#007b72" stroke="none" stroke-width="2"/>
+</g>
+</svg>

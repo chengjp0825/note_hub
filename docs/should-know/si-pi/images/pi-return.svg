@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="726" viewBox="0 0 720 363" role="img" aria-labelledby="title desc">
+  <title id="title">参考面上的高频回流与分割</title>
+  <desc id="desc">俯视同一条信号走线。左侧参考面连续，主要回流集中在走线下方。右侧参考面遇到狭槽，若无就近替代回路，回流会绕行。</desc>
+<defs>
+<marker id="a-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#007b72"/></marker>
+<marker id="a-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b14f15"/></marker>
+</defs>
+<rect x="0" y="0" width="720" height="363" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(20 0)">
+<text x="166" y="44" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">连续参考面</text>
+<rect x="0" y="76" width="332" height="220" rx="8" fill="#d7efea" stroke="#62b3a5" stroke-width="2"/>
+
+
+
+<path d="M34 130 296 130" stroke="#f8bb82" fill="none" stroke-width="23"/>
+<path d="M44 130 286 130" stroke="#b14f15" fill="none" stroke-width="4" marker-end="url(#a-o)"/>
+<circle cx="33" cy="130" r="8" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="298" cy="130" r="8" fill="#b14f15" stroke="none" stroke-width="2"/>
+<path d="M295 163 37 163" stroke="#007b72" fill="none" stroke-width="5" marker-end="url(#a-t)"/>
+<text x="88" y="109" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+<text x="166" y="205" font-size="22" text-anchor="middle" font-weight="650" fill="#007b72">主要回流区</text>
+</g>
+<g transform="translate(368 0)">
+<text x="166" y="44" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">参考面开槽</text>
+<rect x="0" y="76" width="332" height="220" rx="8" fill="#d7efea" stroke="#62b3a5" stroke-width="2"/>
+<rect x="154" y="75" width="24" height="138" rx="0" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<path d="M154 77V213h24V77" stroke="#007b72" fill="none" stroke-width="2"/>
+<path d="M34 130 296 130" stroke="#f8bb82" fill="none" stroke-width="23"/>
+<path d="M44 130 286 130" stroke="#b14f15" fill="none" stroke-width="4" marker-end="url(#a-o)"/>
+<circle cx="33" cy="130" r="8" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="298" cy="130" r="8" fill="#b14f15" stroke="none" stroke-width="2"/>
+<path d="M295 163H208Q201 163 201 178V222Q201 236 188 236H144Q131 236 131 222V178Q131 163 119 163H37" stroke="#007b72" fill="none" stroke-width="5" stroke-dasharray="7 6" marker-end="url(#a-t)"/>
+<text x="88" y="109" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">信号</text>
+<text x="166" y="275" font-size="22" text-anchor="middle" font-weight="650" fill="#007b72">回流绕行</text>
+</g>
+<text x="360" y="338" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">俯视示意，回流路径略微错开以便辨认</text>
+</g>
+</svg>

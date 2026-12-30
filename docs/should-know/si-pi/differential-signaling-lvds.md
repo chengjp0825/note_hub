@@ -287,6 +287,7 @@ $$
 
 ## 8. 相关文章
 
+- [PCB 走线的 50 Ω](./pcb-trace-impedance.md)
 - [AC 耦合：高速链路里的“隔直通交”基础能力](./ac-coupling.md)
 - [STM32G0 系列：入门级 MCU 选型与实践](../../microcontrollers/stm32g0.md)
 
