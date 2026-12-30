@@ -1,0 +1,20 @@
+id: chip-ate-pmu-accuracy
+origin: interview
+question: 把测试机的 PMU 设为输出 50 mA，怎样根据精度规格估算实际输出电流范围？
+roles: [hardware]
+companies: [纳芯微]
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 只有 50 mA 设定值还算不出范围。先查参数测量单元（PMU）的强制电流量程、编程准确度、负载和校准条件，区分输出规格、回读精度和最小设定步进。
+    - 用 NI PXIe-4145 源测量单元举例。在表 3 的 100 mA 档、一年准确度、环境 23 °C ± 5 °C 且满足 `Tcal ± 5 °C` 等条件下，基本误差为 ±（电流的 0.03% + 25 μA）。
+    - 50 mA 的 0.03% 是 15 μA，加上 25 μA 得 ±40 μA。仅计这两项时，预期区间为 49.960～50.040 mA，换量程或仪器应重新查表。
+    - 检查负载所需电压是否落在恒流工作区。若触发电压钳位，设定电流可能达不到。实际测试还要核对预热、自校准、负载调整率及超出规定温区时的附加误差。
+    - 参考资料：[NI PXIe-4145 表 3 与附加规格](https://download.ni.com/support/manuals/376100d.pdf#page=5)、[ADI PMU 电压与电流钳位](https://www.analog.com/en/resources/design-notes/how-to-set-pmu-voltage-and-current-clamps.html)。
+hardware_modules: []
+design_stages: [selection, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

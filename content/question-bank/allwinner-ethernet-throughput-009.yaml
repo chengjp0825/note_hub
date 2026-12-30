@@ -10,16 +10,18 @@ topic: 通信与网络
 answers:
   hardware: |-
     ## 作答要点
-    - 先确认链路协商速率、双工、MTU 和测试工具，再用 `ethtool` 查看 link、CRC/FCS、丢包和 PHY 统计，用 iperf3 分别测试单向/双向吞吐。
-    - 若 10/100 正常而 1000 异常，优先检查 RGMII 时钟延迟、差分/共模、电源噪声、磁性器件和走线；
-    - 若多系统都异常偏硬件，只有某内核/驱动异常则转向驱动和 DMA/NAPI。
-    - Linux PHY 文档指出 RGMII 延迟不匹配会出现 CRC 错误、丢包或降速。
-    - 参考：[Linux PHY 文档](https://docs.kernel.org/networking/phy.html)
+    - 先分开看协商速率和业务吞吐。若千兆端口只协商到 100 Mb/s，先核对两端通告能力、自协商结果、四对双绞线的连通和交换机端口配置。
+    - 已协商到 1 Gb/s 全双工时，固定对端、MTU、流数和测试时长，分别测试收发方向。把压测前后两端的 CRC、丢包和链路重连次数作差。
+    - 若接收端 CRC 增加，用已知正常的线缆、端口和板卡逐项替换。铜缆侧检查连接器、磁性器件和 PHY 供电，板内为 RGMII 时再检查对应方向的时钟偏斜。
+    - 若链路稳定、无明显帧错误而吞吐低，再比对主机负载和接收缓冲不足计数。同一套硬件更换内核时也要核对 PHY 初始化差异。
+    - 参考资料：[TI DP83867IR 的千兆铜缆收发与自协商](https://www.ti.com/lit/ds/symlink/dp83867ir.pdf)、[Linux 接口统计中的帧错误和丢包计数](https://docs.kernel.org/networking/statistics.html)。
   embedded-linux: |-
     ## 作答要点
-    - 软件侧先固定测试条件，用 `ethtool eth0`、`ethtool -S eth0`、`ip -s link` 和 iperf3 采集协商、错误计数、队列和吞吐；
-    - 再检查设备树 `phy-mode`、RGMII delay、驱动日志、DMA ring、NAPI 和中断亲和性。
-    - 用另一块板/另一条线/另一内核做交叉验证，才能区分硬件链路、驱动配置和网络对端瓶颈。
+    - 用 `ethtool eth0` 核对本端和对端通告、当前速率、双工及链路状态。只协商到百兆时，先排除对端限制和线缆问题。
+    - 固定对端和参数，用 `iperf3 -c <服务器地址>` 测本机发送，加 `-R` 测本机接收。分开记录吞吐、重传和单核占用，避免用文件拷贝速度代替网络吞吐。
+    - 对比两端压测前后的 `ip -s -s link show dev eth0` 与 `ethtool -S eth0`。若 `rx_crc_errors` 或 `rx_frame_errors` 增加，检查物理路径和 MAC 与 PHY 间的时序。驱动私有计数先核实定义。
+    - 若 missed、no-buffer 等随负载增加，核对 DMA 接收环、队列、IRQ 分布与 NAPI 处理能力。每次只调整一个条件，再用同一流量复测。
+    - 参考：[Linux 接口统计](https://docs.kernel.org/networking/statistics.html) 和 [iperf3 测试方向](https://software.es.net/iperf/invoking.html)。
 tagSlugs:
   - high-speed-interface
 hardware_modules:

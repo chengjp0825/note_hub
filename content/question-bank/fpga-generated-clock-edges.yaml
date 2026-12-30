@@ -1,0 +1,22 @@
+id: fpga-generated-clock-edges
+origin: foundation
+basis: 依据 Vivado 派生时钟约束示例编写，假设单一主时钟驱动分频寄存器，输出确实接到下游时钟脚，另考察专用时钟原语的自动推导。
+question: 把输入时钟分频后驱动另一组寄存器，如何确定派生时钟的源和边沿关系？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [timing]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 先在输入端口用 `create_clock` 定义主时钟。沿网表找到分频器的时钟输入和真正驱动下游时钟脚的输出，分别确定派生时钟的参考源和定义点。
+    - 若 `REGA` 每逢上升沿翻转，在 `REGA/Q` 用 `create_generated_clock` 定义时钟，`-source` 选 `REGA/C` 或上游主时钟输入端口。
+    - 若主时钟周期为 10 ns，分频输出在首个上升沿由低变高，可用 `-divide_by 2`。等价的 `-edges {1 3 5}` 指定输出上升、下降、再上升对应的主时钟边沿。
+    - 把主时钟上升沿和下降沿都计入编号，上例的三个边沿分别在 0、10、20 ns，输出周期为 20 ns。若实际翻转相位不同，需按电路重新选择边沿。
+    - 若分频来自 UltraScale 的 MMCM、PLL 或 `BUFGCE_DIV`，先核对工具自动推导的时钟及波形。在同一对象上手工定义时钟会阻止自动推导。
+    - 参考资料：[AMD UG903 2025.1 示例一 寄存器二分频的源与定义点](https://docs.amd.com/r/2025.1-English/ug903-vivado-using-constraints/Example-One-Simple-Division-by-2)、[AMD UG903 2025.1 示例二 用主时钟边沿描述二分频](https://docs.amd.com/r/2025.1-English/ug903-vivado-using-constraints/Example-Two-Division-by-2-With-the-edges-Option)、[AMD UG903 2025.1 自动派生时钟及适用原语](https://docs.amd.com/r/2025.1-English/ug903-vivado-using-constraints/Automatically-Derived-Clocks)。
+hardware_modules: [clock]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

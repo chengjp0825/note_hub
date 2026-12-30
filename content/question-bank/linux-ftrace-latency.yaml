@@ -1,0 +1,21 @@
+id: linux-ftrace-latency
+origin: scenario
+basis: 依据内核 ftrace 和事件跟踪文档，假设平台启用了函数图跟踪，目标函数可以被跟踪，且允许短时采集调度事件。
+question: 驱动偶发长延迟，怎样用 ftrace 缩小跟踪范围并判断时间花在哪段调用中？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先固定触发长延迟的工况，记录未跟踪时的耗时分布。到 tracefs 检查 `available_tracers` 和 `available_filter_functions`，确认有 `function_graph` 且目标驱动入口可见。
+    - 在 `set_graph_function` 指定该入口，让函数图集中显示它和被调函数。核对现有函数过滤器，短时采集一次正常请求和一次慢请求，比较相同调用层次及子调用耗时，避免把父子耗时重复相加。
+    - 核对 `sleep-time` 选项。启用时，任务被切出 CPU 的时间也计入函数耗时。结合 `sched_switch`、`sched_wakeup` 等事件，区分执行时间、阻塞等待和唤醒后排队的时间。
+    - 若请求转交工作线程或中断处理，按请求标识和时间关联后续事件。检查缓冲区是否覆盖记录，再缩小范围复测，结束后恢复跟踪配置并与未开启跟踪时的结果比较。
+    - 参考资料：[ftrace 函数图、过滤范围与 sleep-time](https://docs.kernel.org/trace/ftrace.html)、[内核事件跟踪和事件过滤](https://docs.kernel.org/trace/events.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

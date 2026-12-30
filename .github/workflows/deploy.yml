@@ -5,6 +5,10 @@
 # ==============================================================================
 name: NoteHub Cloud Build & Deploy
 
+concurrency:
+  group: notehub-production
+  cancel-in-progress: false
+
 # ------------------------------------------------------------------------------
 # 🚀 触发器配置 (Triggers)
 # ------------------------------------------------------------------------------
@@ -49,6 +53,9 @@ jobs:
           # 注意：如果你的 VitePress 需要读取 Git 历史来生成 "最后更新时间"，请将此值改为 0。
           fetch-depth: 1
 
+      - name: Verify deployment recovery offline
+        run: python3 -B tests/deploy/test_deploy.py
+
       # --- 步骤 2：配置 Node.js 环境 ---
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -60,7 +67,7 @@ jobs:
       - name: Install dependencies & Build
         run: |
           npm ci              # 严格依据 package-lock.json 安装依赖，保证环境一致性
-          npm run build       # 执行 VitePress 打包，产物将生成在 docs/.vitepress/dist
+          npm run check       # 含构建、类型检查、测试和产物校验
         env:
           # 屏蔽环境变量：强制关闭 Husky。因为我们在纯净的 CI 环境中编译，
           # 不需要执行本地的 git pre-commit 钩子，这能消除找不到 .git 目录的报错。
@@ -153,14 +160,94 @@ jobs:
             fi
             sudo docker rm -f vitepress-site-candidate
 
-            sudo docker rm -f vitepress-site-rollback >/dev/null 2>&1 || true
-            if sudo docker container inspect vitepress-site >/dev/null 2>&1; then
-              sudo docker stop vitepress-site
-              sudo docker rename vitepress-site vitepress-site-rollback
+            trap - EXIT
+
+            healthy() {
+              for attempt in 1 2 3 4 5; do
+                if curl --max-time 5 --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null \
+                  && curl --max-time 5 --fail --silent --show-error http://127.0.0.1:8080/question-bank/ >/dev/null; then
+                  return 0
+                fi
+                sleep 2
+              done
+              return 1
+            }
+
+            # 查询失败时必须中止，不能把 Docker 故障当作首次部署。
+            container_id() {
+              name=$1
+              shift
+              for retry in 1 2 3; do
+                if id="$(sudo docker ps -aq --no-trunc --filter "name=^/$name$" "$@")"; then
+                  echo "$id"
+                  return 0
+                fi
+                [ "$retry" = 3 ] || sleep 1
+              done
+              return 1
+            }
+
+            site=vitepress-site
+            backup=vitepress-site-rollback
+            owner="notehub.deploy=${{ github.run_id }}-${{ github.run_attempt }}"
+            old="$(container_id "$site")"
+            previous="$(container_id "$backup")"
+            if [ -n "$previous" ]; then
+              # 只有当前服务可用时才允许淘汰上一版，禁止强删运行中的备份。
+              if [ -z "$old" ] || ! healthy; then
+                echo "当前服务不可用，保留 $backup，须人工检查" >&2
+                exit 1
+              fi
+              sudo docker rm "$previous"
+            fi
+
+            restore() {
+              # 无法确认归属时保留现场，仍尝试用已知 ID 启动旧实例。
+              confirmed=true
+              if ! current="$(container_id "$site")"; then
+                confirmed=false
+              elif [ -n "$current" ] && [ "$current" != "$old" ]; then
+                # run 报错也可能留下容器，日志失败不能阻断恢复。
+                if owned="$(container_id "$site" --filter "label=$owner")" && [ "$owned" = "$current" ]; then
+                  sudo docker logs "$current" || echo "无法读取新实例日志" >&2
+                  sudo docker rm -f "$current" || confirmed=false
+                else
+                  confirmed=false
+                fi
+              fi
+              if [ -n "$old" ]; then
+                if [ "$confirmed" = true ] && [ "$current" != "$old" ]; then
+                  # 即使无法改回名称，也要按 ID 尝试恢复原端口的服务。
+                  sudo docker rename "$old" "$site" || echo "无法确认旧实例已改回原名" >&2
+                fi
+                sudo docker start "$old" || return 1
+                healthy || return 1
+                [ "$confirmed" = true ] || return 1
+                restored="$(container_id "$site")" || return 1
+                [ "$restored" = "$old" ] || return 1
+                echo "旧实例已恢复并通过探活"
+              fi
+              [ "$confirmed" = true ]
+            }
+
+            failed() {
+              trap '' HUP INT TERM
+              trap - EXIT
+              restore || echo "清理或回滚失败，须人工检查，旧实例 ID=$old" >&2
+              exit 1
+            }
+
+            # 从 stop 前开始保护，按 ID 判断 rename 是否实际生效。
+            trap failed EXIT
+            trap 'trap "" HUP INT TERM; exit 1' HUP INT TERM
+            if [ -n "$old" ]; then
+              sudo docker stop "$old"
+              sudo docker rename "$old" "$backup"
             fi
 
             sudo docker run -d \
               --name vitepress-site \
+              --label "$owner" \
               --publish 127.0.0.1:8080:8080 \
               --restart unless-stopped \
               --read-only \
@@ -169,22 +256,5 @@ jobs:
               --security-opt no-new-privileges \
               "$image"
 
-            deployment_ok=false
-            for attempt in 1 2 3 4 5; do
-              if curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null \
-                && curl --fail --silent --show-error http://127.0.0.1:8080/question-bank/ >/dev/null; then
-                deployment_ok=true
-                break
-              fi
-              sleep 2
-            done
-
-            if [ "$deployment_ok" != true ]; then
-              sudo docker logs vitepress-site
-              sudo docker rm -f vitepress-site
-              if sudo docker container inspect vitepress-site-rollback >/dev/null 2>&1; then
-                sudo docker rename vitepress-site-rollback vitepress-site
-                sudo docker start vitepress-site
-              fi
-              exit 1
-            fi
+            healthy
+            trap - EXIT HUP INT TERM

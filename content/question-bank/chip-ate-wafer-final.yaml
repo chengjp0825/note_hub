@@ -1,0 +1,20 @@
+id: chip-ate-wafer-final
+origin: foundation
+basis: 以常规封装器件的晶圆筛选和封装终测流程为例，考查两个阶段的接触方式、成本及可见失效。
+question: 晶圆电测（CP）和封装后终测（FT）各自能筛出什么问题？为什么要分两次测？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 晶圆电测（CP）在切割封装前用探针卡接触各颗裸片，记录每个晶圆坐标的测试结果。提前筛出不合格裸片，可节省后续封装及测试成本。
+    - 封装后终测（FT）通过测试座等接口接触成品引脚。除复核电气参数与功能，还能筛出封装互连异常或装配后才暴露的性能问题。
+    - 两阶段覆盖范围取决于可接触节点、温度、速度和测试成本。若 CP 通过而 FT 失败，要结合坐标追溯、测试条件和接触情况复查，不能仅凭先后顺序判定封装有问题。
+    - 参考资料：[Advantest 晶圆测试与封装终测术语](https://www.advantest.com/en/investors/ir-library/glossary/)、[Advantest 晶圆电测流程](https://www.advantest.com/en/semiconductor-basics/wafer-inspection/)。
+hardware_modules: []
+design_stages: [system-arch]
+interview_role: principle
+depth: L1
+cluster: null

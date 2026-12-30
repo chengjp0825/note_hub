@@ -1,0 +1,20 @@
+id: fpga-axi-write-channels
+origin: interview
+question: 以 AXI4 存储映射写事务为例，写地址、写数据和写响应三个通道如何配合？
+roles: [fpga]
+companies: [禾赛科技]
+topic: 高速接口与 FPGA
+tagSlugs: [high-speed-interface]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 一次 AXI4 写突发用 `AW` 传一次起始地址和突发属性，用 `W` 逐拍传数据及字节选通，最后用 `B` 返回一次整笔写事务的响应。
+    - 各通道独立握手，`ACLK` 上升沿采到 `VALID` 和 `READY` 同为高才算传输。发送方不能等 `READY` 才拉高 `VALID`，遇背压要保持有效信号和载荷稳定。
+    - 地址和数据可任一先到，也可同拍到。例如 `AWLEN=3` 要完成四次数据握手，第四拍带 `WLAST`。若此时 `WREADY=0`，就保持末拍数据和标志，不能提前结束。
+    - 从端收到地址且末拍数据握手完成后，才能拉高 `BVALID` 给出 `BRESP`，不能等主端先拉高 `BREADY`。响应握手完成后，主端检查写入是否成功。
+    - 参考资料：[Arm IHI0022H A1 与 A3 写通道和握手依赖](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf#page=46)、[PG267 AXI 写地址、数据和响应稳定性检查](https://docs.amd.com/r/en-US/pg267-axi-vip/AXI-Protocol-Checks-and-Descriptions)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: chip-ate-continuity
+origin: foundation
+basis: 依据保护二极管的导通特性和 PMU 强制电流测电压模式编写，仅讨论器件规范允许该项测试的引脚。
+question: 量产测试中，怎样利用 I/O 引脚的保护二极管检查开路和短路？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在带对地保护二极管的普通输入脚上，可用 PMU 强制小电流并测引脚电压，检查经接触件、封装和钳位结的通路。先确认引脚确有这条通路及允许的注入电流。
+    - 例如测试规范允许芯片断电、相关电源与其余指定引脚保持 0 V，令 PMU 从被测脚吸收小电流。对地二极管导通后，引脚相对地应呈负的正向压降。
+    - 读数接近 0 V 要排查对地短路或与另一接地脚桥接。电压逼近负向钳位且电流达不到设定值时，先检查探针、插座接触和开路。
+    - 窗口取决于电流、温度和保护结构，不能用固定的 0.7 V 判所有引脚。对特殊钳位或无该保护结的引脚，应按设计提供的通路另定测试。
+    - 参考资料：[维也纳工业大学混合信号测试 §2.3.1](https://repositum.tuwien.at/bitstream/20.500.12708/8327/2/Heindl%20Mario%20-%202017%20-%20Systematic%20testing%20of%20analog%20mixed-signal%20systems.pdf#page=32)、[ADI PMU 电压和电流钳位](https://www.analog.com/en/resources/design-notes/how-to-set-pmu-voltage-and-current-clamps.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

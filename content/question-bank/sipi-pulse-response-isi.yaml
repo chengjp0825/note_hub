@@ -1,0 +1,21 @@
+id: sipi-pulse-response-isi
+origin: foundation
+basis: 依据 MathWorks 的线性时不变通道叠加原理和后游标取样方法，假设双极性 NRZ 仅有两个后游标，采样相位固定，忽略噪声和抖动。
+question: 同样发送当前位 1，为什么接收电压会随前两位变化？怎样从单比特脉冲响应找出使当前位判决余量最小的三位码型？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, high-speed-interface]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 用 `+1` 表示 1，`−1` 表示 0。对宽度为一个单位间隔（UI）的正脉冲，假设主采样值为 300 mV，延后 1 UI 和 2 UI 的采样值依次为 60 mV 和 −20 mV。
+    - 前一位的第一后游标和前两位中较早一位的第二后游标恰好落到当前采样点。按时间从早到晚记三位为 `a、b、+1`，叠加电压为 `300 + 60b − 20a` mV。
+    - 要让两项都拉低电压，取 `b = −1`、`a = +1`，即 `101`，得到 220 mV。相反，`011` 得到 380 mV，两者相差 160 mV。
+    - 判决门限为 0 V 时，当前位最小余量为 220 mV。若还有更长的尾迹，须增加参与叠加的历史位数，再搜索最坏码型。
+    - 参考资料：[MathWorks Understanding IBIS-AMI Simulations 线性叠加](https://www.mathworks.com/help/signal-integrity/ug/understanding-ibis-ami-simulations.html)、[MathWorks The SerDes Toolbox DFE Adaptation 后游标采样](https://www.mathworks.com/help/serdes/ug/the-serdes-toolbox-dfe-adaptation.html)。
+hardware_modules: [high-speed-serial]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: sipi-vna-time-alias
+origin: scenario
+basis: 依据 Keysight FieldFox 时域测量的重复周期公式，设 VNA 线性等间隔扫频，包含两个端点，以零为时域起点，观察带通变换的幅度。
+question: VNA 在 2 GHz 跨度内扫 201 点，怎样判断 35 ns 处的峰是否来自 135 ns 响应的混叠？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 201 个频点之间有 200 个间隔，频率步进 `Δf = 2 GHz / 200 = 10 MHz`。时域响应每 `1/Δf = 100 ns` 重复一次，135 ns 与 35 ns 在首个周期重合。
+    - 保持起止频率和窗函数不变，把点数增至 401 并按新扫频设置重新校准。步进变为 5 MHz，重复周期扩展到 200 ns，显示范围也要覆盖 135 ns。
+    - 若原峰移到 135 ns 且 35 ns 处不再有峰，支持混叠解释。若两处都有峰，原图可能叠加了两个响应。还要确认更晚的回波没有折回观察区。
+    - 只拉长显示时间不能改变重复周期。固定点数缩小频率跨度也能延长周期，但会降低相邻响应的时间分辨率。
+    - 参考资料：[Keysight FieldFox Time Domain 的 Measurement Range and Alias Responses](https://helpfiles.keysight.com/csg/FieldFoxOnlineSupplementalHelp/Concepts/TimeDomain.htm)。
+hardware_modules: [high-speed-serial]
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

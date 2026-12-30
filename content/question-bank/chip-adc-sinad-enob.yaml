@@ -1,0 +1,21 @@
+id: chip-adc-sinad-enob
+origin: foundation
+basis: 依据 ADI MT-003 的 SINAD 定义和 ENOB 换算式编写。假设各项均为同一参考阻抗下、已按频谱归一化并在第一奈奎斯特带内积分的等效功率，噪声与谐波互不重复，无其他杂散。
+question: ADC 以 20 MS/s 采样满幅且未削顶的 1 MHz 正弦波，FFT 得到基波功率 1 mW、直流 2 nW、噪声 0.6 nW、谐波合计 0.4 nW。怎样计算 SINAD 和 ENOB？输入欠幅时如何处理？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, data-acquisition, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 本例积分带宽为 0～10 MHz。基波作信号，直流分量剔除，其余频谱成分计入噪声与失真。谐波要保留，若已计入噪声总量就不能再加一次。
+    - 分母按线性功率相加，得到 `0.6 nW + 0.4 nW = 1 nW`。基波功率为 `1 mW = 10⁶ nW`，因此 `SINAD = 10 log₁₀(10⁶ / 1) = 60 dB`。若原始数据为 dB，先换回同一基准下的线性功率。
+    - 对满幅正弦，用 `ENOB = (SINAD_dB − 1.76) / 6.02`，本例约为 9.67 位。这个有效位数反映给定频率、幅度和带宽下的动态性能。
+    - 若要求按 MT-003 式 2 折算到满幅，在实测 SINAD 的分贝值上加 `20 log₁₀(满幅幅度 / 实际幅度)` 再换算。半幅时加约 6.02 dB，仍要注明实测幅度，因为满幅下的失真可能不同。
+    - 参考资料：[ADI MT-003 Rev. A 第 5～6 页，SINAD 定义与 ENOB 式 1、2](https://www.analog.com/media/en/training-seminars/tutorials/mt-003.pdf#page=5)。
+hardware_modules: [analog-acquisition]
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

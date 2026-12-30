@@ -1,0 +1,21 @@
+id: sipi-buck-prebias-sinking
+origin: scenario
+basis: 按 TI TPS40041 手册的预偏置启动时序编写。假设输入已稳定，输出在使能前被另一支路抬高，按标称稳压值计算，不讨论输入掉电时的隔离。
+question: TPS40041 同步 Buck 的目标输出为 1.2 V。启动前输出已有 1.0 V 或 1.15 V，能否凭“支持预偏置启动”认定两种情况下都不会从输出吸电流？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 不能。若同步下管过早导通，已有的输出电压会经电感和下管建立反向电流。以开关节点流向输出为正，此时电感电流的斜率约为 `−Vout / L`。
+    - 当内部软启动电压超过反馈脚电压时，TPS40041 才开始输出 PWM。起初下管只有很窄的导通脉冲，再逐周期延长，逐步进入全同步整流。
+    - 手册建议预偏置不超过稳压值的 90%，本例为 `1.2 V × 90% = 1.08 V`。1.0 V 在建议范围内，1.15 V 约为目标值的 95.8%，启动时可能从预偏置源吸电流。
+    - 正常运行时该控制器可双向调节电流。若预偏置高于目标值，软启动结束后还会主动吸电流。检查时同步观察输出电压、上下管驱动和带方向的电感电流，强预偏置源可能掩盖电压回落。
+    - 参考资料：[TI TPS40040/41 手册 SLUS700D 第 12 页 Pre-Bias Startup、图 20 和图 21](https://www.ti.com/lit/ds/symlink/tps40041.pdf#page=12)。
+hardware_modules: [power-conversion]
+design_stages: [selection, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

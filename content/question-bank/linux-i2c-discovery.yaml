@@ -1,0 +1,20 @@
+id: linux-i2c-discovery
+origin: interview
+question: Linux 下如何查明一条 I²C 总线上有哪些设备？地址探测结果能说明什么？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, debug-reliability]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - I²C 没有统一的硬件枚举机制。先用 `i2cdetect -l` 列出总线，再查 `/sys/bus/i2c/devices`，结合设备树和多路复用器拓扑确认目标逻辑总线。
+    - 例如 `2-0049` 表示内核在逻辑总线 2 的地址 `0x49` 登记了设备。看 `name` 确认登记名称，看 `driver` 链接确认绑定情况，登记本身不能证明芯片在线。
+    - `i2cdetect -F 2` 只查询适配器支持的操作。主动探测会发出 SMBus 事务，某些芯片可能丢失数据或锁住总线，未核实设备兼容性时应避免探测。
+    - 解读已有结果时，十六进制数字只表示该地址对这次探测有响应，不能识别型号。`UU` 表示驱动占用而跳过，`--` 表示本次未获响应，不能据此断言没有器件。
+    - 参考资料：[Linux 6.12 I²C 逻辑总线与设备目录](https://docs.kernel.org/6.12/i2c/i2c-sysfs.html)、[Linux 6.12 I²C 设备的静态声明](https://docs.kernel.org/6.12/i2c/instantiating-devices.html)、[i2c-tools 的 i2cdetect 选项、探测风险与结果](https://manpages.debian.org/bookworm/i2c-tools/i2cdetect.8.en.html)。
+hardware_modules: [board-bus]
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

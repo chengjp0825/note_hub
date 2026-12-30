@@ -1,0 +1,21 @@
+id: sipi-tdr-discontinuity
+origin: foundation
+basis: 依据阶跃反射的极性和往返传播原理编题，假设参考面已知、首段均匀且传播速度可由叠层或标定线获得。
+question: 怎样从 TDR 曲线判断阻抗不连续的方向，并估算它与测试端的距离？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 用正阶跃看均匀线段后的首次反射，相对原平台上跳表示阻抗升高，下跳表示阻抗降低。开路和短路分别对应反射系数 `+1` 和 `−1`，匹配处无反射。
+    - 以板端为测试参考面。若原始时间包含电缆和夹具延时，先扣除这段往返时间，剩余的回波往返时间 `Δt` 对应沿线距离 `d = v × Δt / 2`。
+    - 假设该段传播速度为 150 mm/ns，回波晚到 0.8 ns，则不连续点约在沿线 60 mm 处。若仪器已显示单程距离，就不再除以二。
+    - 当两个突变离得太近，有限的阶跃上升速度会使两个回波叠在一起。对照走线长度、过孔和连接器位置，避免把一个宽峰直接判为单个缺陷。
+    - 参考资料：[泰克 TDR 教程图 5、6 与反射系数](https://map-assets.tek.com/map-assets/emea/pdf-files/Tektronix-Understanding-Applying-TDR-Primer_48W-74128-0.pdf#page=7)、[泰克 TDR 测试图 3 与上升时间分辨率](https://www.tek.com/en/documents/primer/tdr-test)。
+hardware_modules: [pcb-si-pi]
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

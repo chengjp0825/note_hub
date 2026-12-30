@@ -1,0 +1,21 @@
+id: linux-pipe-poll-hangup
+origin: foundation
+basis: 依据 poll(2) 与 pipe(7)，假设匿名管道的所有写端都已关闭，缓冲区里仍有数据，读端使用非阻塞模式。
+question: 管道读端同时收到 POLLIN 和 POLLHUP，应该怎样处理剩余数据？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - `poll()` 返回的 `revents` 是位掩码。`POLLIN` 表示有数据可读，`POLLHUP` 表示写端都已关闭。两者可同时出现，此时直接关读端会丢掉缓冲区里的数据。
+    - 任一标志出现都尝试用非零长度的缓冲区 `read()`。返回正数就按实际字节数处理并继续读，短读也不代表结束。返回 0 才确认到达文件末尾，随后从监听集合中移除并关闭读端。
+    - 遇到 `EINTR` 可重试。非阻塞读在写端仍开着、当前无数据时可能返回 `EAGAIN`，此时回到事件循环。其他错误单独处理。
+    - 若预期的挂断一直没有到来，检查 `fork()` 或 `dup()` 后是否还有未关闭的写端副本。
+    - 参考资料：[poll 的挂断与可读事件](https://man7.org/linux/man-pages/man2/poll.2.html)、[管道的读写端、非阻塞和 EOF](https://man7.org/linux/man-pages/man7/pipe.7.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

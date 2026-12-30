@@ -1,0 +1,21 @@
+id: chip-ate-thermal-stability
+origin: scenario
+basis: 根据 TI TMP116/117 热响应与自热分析设计温度传感器终测。假设能读取独立的近端参考温度，示例稳定窗口为题设要求。
+question: 温箱到温后，成品温度传感器的读数还在升高。怎样区分样品尚未稳定和连续转换造成的自热？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把温箱显示值、靠近封装的参考温度和芯片读数按时间记录。若局部参考仍在变化，先检查夹具热惯性和气流，不能用温箱到温时刻代替样品稳定时刻。
+    - 可先用低占空比转换观察温度。假设要求最近 30 s 内参考和芯片各自的极差都不超过 0.10 ℃，若分别为 0.04 ℃ 和 0.18 ℃，此时仍不能取数。
+    - 以 TMP117 为例，保持安装、气流和供电不变。连续转换下固定 AVG，调 CONV 使待机时间依次为长、短、长。各段稳定后，若芯片与近端参考的温差由 0.03 ℃ 升至 0.21 ℃ 再回到 0.03 ℃，支持转换活动引起约 0.18 ℃ 的附加温升。
+    - 还要排除邻近器件功耗和读出方式同步变化。按规定转换模式重新确定等待时间，温度稳定和测温精度合格要分开判断。
+    - 参考资料：[TI SNOA986A 第 5～6 页温度稳定与待机时间](https://www.ti.com/lit/an/snoa986a/snoa986a.pdf#page=5)、[TMP117 第 7.4.1 节图 7-3](https://www.ti.com/lit/ds/symlink/tmp117.pdf#page=14)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

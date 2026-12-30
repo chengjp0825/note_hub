@@ -1,0 +1,21 @@
+id: linux-devres-cleanup
+origin: foundation
+basis: 以 Linux Devres 的驱动绑定失败清理机制为依据，假定 probe 既取得受管资源，也可能启动外设和后台工作。
+question: 驱动在 probe 中申请了多项 devm 资源，初始化中途失败时，哪些清理工作仍由驱动负责？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - `probe` 返回错误后，驱动核心会释放本次绑定中成功登记的受管资源，例如 `devm_kzalloc` 的内存、受管的寄存器映射。仍要逐个检查申请结果并返回正确错误码。
+    - 自动释放只执行已登记的清理动作。普通分配、额外取得的引用以及尚未登记撤销动作的硬件配置，仍要由驱动回退。取得一个受管时钟句柄并不自动撤销随后手工执行的使能。
+    - 按依赖的逆序收尾。先阻止新中断或新请求，停妥 DMA，等待工作项退出，再让它们依赖的内存和寄存器被释放。不能指望一次失败的探测还会走正常解绑的 `remove`。
+    - 需要统一失败和解绑路径时，可在成功启动某项操作后用 `devm_add_action_or_reset` 登记对应撤销动作。登记本身失败时会立即执行该动作，错误路径要避免重复清理。
+    - 参考资料：[Devres 受管资源](https://docs.kernel.org/driver-api/driver-model/devres.html)、[Linux v6.12 受管清理动作](https://raw.githubusercontent.com/torvalds/linux/v6.12/include/linux/device.h)、[Linux v6.12 探测失败清理](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/base/dd.c)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

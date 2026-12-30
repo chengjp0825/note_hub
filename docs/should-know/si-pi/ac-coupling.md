@@ -1,7 +1,17 @@
 ---
 title: AC 耦合
 icon: wave-square
+knowledge:
+  id: si-ac-coupling
+  questions:
+    - huarui-hardware-round2-pcie-link-debug-008
+    - allwinner-usb-disconnect-013
 ---
+
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
+
 # AC 耦合 (AC Coupling)
 
 ## 1. 什么是 AC 耦合
@@ -47,10 +57,10 @@ flowchart LR
 上图所示，耦合电容位于发射端与传输线之间，承担了直流隔离的任务。
 
 
-::: warning ❓ 那我问你：为什么高速串行链路必须用 AC 耦合，不能直接 DC 耦合？
+::::: warning ❓ 那我问你：为什么高速串行链路必须用 AC 耦合，不能直接 DC 耦合？ {data-qa}
 面试官推了推眼镜："高速 SerDes 动不动就几 Gbps，你告诉我为什么不能像低速信号一样直接连线传输？AC 耦合到底解决了什么问题？"
 
-::: details 💡 点击查看满分回答
+:::: details 💡 <span class="qa-hint">点击查看</span>满分回答
 **高速链路绝对不能直接 DC 耦合！会导致信号完全失真。**
 
 1. **共模电压差异**：发射端和接收端通常在不同 PCB 上，由不同电源供电。地电位差可能达到几伏，直接 DC 耦合会导致接收端偏置点偏离最佳眼图中心，BER 恶化 1000 倍以上。
@@ -63,8 +73,9 @@ flowchart LR
 
 ::: warning ❓❓ 那我接着问你
 **AC 耦合电容的位置一定是靠近发送端吗？**
-
 :::
+::::
+:::::
 
 ---
 
@@ -339,6 +350,8 @@ AC 耦合是高速数字链路中一项基础却至关重要的设计技术。�
 理解这一技术背后的物理原理，而非机械地套用经验值，是避免设计陷阱的根本。
 
 ---
+
+<RelatedQuestions />
 
 ## 相关文章
 

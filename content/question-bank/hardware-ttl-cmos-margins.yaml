@@ -1,0 +1,20 @@
+id: hardware-ttl-cmos-margins
+origin: interview
+question: 怎样计算数字接口的高、低电平噪声容限？5 V TTL 输出能直接驱动 5 V CMOS 输入吗？
+roles: [hardware]
+companies: [华为海思]
+topic: 电源与硬件设计
+tagSlugs: [board-design, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 5 V TTL 直驱 5 V CMOS 需核对门限。高电平容限为 `VOH(min) − VIH(min)`，低电平容限为 `VIL(max) − VOL(max)`。
+    - 以 SN7400 为例，在手册规定的最低供电下，输出拉电流 0.4 mA 时高电平至少 2.4 V，灌电流 16 mA 时低电平至多 0.4 V。
+    - 按 TI 给出的 5 V 门限，74HC 要求高电平至少 3.5 V，算得高电平容限为 −1.1 V。即使样机能识别高电平，这组规格也无法保证可靠直连。
+    - 换用 5 V 的 74HCT，输入高、低门限分别为 2.0 V 和 0.8 V，上例两项容限均为 0.4 V。实际设计还要按具体型号核对温度、电源范围和总负载。
+    - 参考资料：[TI SN7400 手册第 6.3、6.5 节](https://www.ti.com/lit/ds/symlink/sn74ls00.pdf)、[TI 74HCT 应用指南图 2 与表 1](https://www.ti.com/lit/an/scla011/scla011.pdf)。
+hardware_modules: [board-bus]
+design_stages: [selection, schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

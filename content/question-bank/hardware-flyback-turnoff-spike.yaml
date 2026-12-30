@@ -1,0 +1,20 @@
+id: hardware-flyback-turnoff-spike
+origin: interview
+question: 反激电源的 MOSFET 关断时，漏极为什么会出现尖峰电压？怎样抑制？
+roles: [hardware]
+companies: [欣旺达]
+topic: 电源与硬件设计
+tagSlugs: [board-design, power-design, circuit-protection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 反激 MOSFET 关断后，漏极电压先要承担输入电压和次级折算到原边的反射电压。原边漏感中的电流不能突变，也不能经磁耦合直接转到次级，因此会在这个平台上叠加尖峰。
+    - 漏感电流给 MOSFET 输出电容和绕组寄生电容充电，形成过冲和振铃。设漏感为 L、关断瞬间电流为 I，储能为 `½LI²`，同一漏感下关断电流翻倍，待处理的能量约增至四倍。
+    - 可通过改善绕组耦合减小漏感，用 RCD 钳位让二极管引导漏感电流给电容充电，再由电阻耗能。若主要问题是高频振铃，可用 RC 吸收网络增加阻尼，同时评估额外损耗。
+    - 选型时按最大输入、反射电压和剩余过冲核对 MOSFET 的漏源耐压余量。钳位支路还要核对二极管的峰值电流与导通速度、电容耐压和电阻的重复耗散功率。
+    - 参考资料：[ADI 反激原边漏感与 RCD 钳位设计](https://www.analog.com/en/resources/technical-articles/snubber-circuits-suppress-voltage-transient-spikes.html)。
+hardware_modules: [power-conversion]
+design_stages: [schematic, pcb-si-pi]
+interview_role: debug
+depth: L2
+cluster: null

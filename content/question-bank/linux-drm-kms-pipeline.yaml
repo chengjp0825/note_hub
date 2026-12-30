@@ -1,0 +1,21 @@
+id: linux-drm-kms-pipeline
+origin: interview
+question: Linux DRM/KMS 如何把一帧图像送到显示器？各核心对象分别负责什么？
+roles: [embedded-linux]
+companies: [CVTE]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - KMS 用 `plane` 从 `framebuffer` 取像素，交给 `CRTC` 合成并按显示时序扫描输出，再经 `encoder` 路由到 `connector` 对应的显示端。
+    - `framebuffer` 描述像素所在的缓冲区、格式、行跨度和偏移。每个 `plane` 指定从中取哪块源矩形，以及把它放在 CRTC 画面的哪个目标矩形。
+    - 多个图层可共用一个 CRTC，例如底图叠加光标。若源、目标矩形大小不同，就需要缩放能力，驱动应在原子检查时拒绝硬件无法支持的组合。
+    - `encoder` 表示输出路径上的信号转换环节，实际转换也可能由桥接芯片完成。`connector` 表示显示端点，既可以是可热插拔的接口，也可以是固定面板。
+    - 显示模式不变时，应用可通过 `page flip` 切换到下一帧的缓冲区。通常在垂直消隐期切换以避免撕裂，异步翻页不保证这一点。
+    - 参考资料：[Linux 6.12 DRM/KMS 显示管线、对象与翻页](https://docs.kernel.org/6.12/gpu/drm-kms.html)。
+hardware_modules: []
+design_stages: [system-arch]
+interview_role: flow
+depth: L2
+cluster: null

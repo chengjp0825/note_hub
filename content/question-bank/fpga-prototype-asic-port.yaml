@@ -1,0 +1,21 @@
+id: fpga-prototype-asic-port
+origin: interview
+question: 将 ASIC 设计移到 FPGA 上做原型验证时，哪些实现差异需要优先处理？
+roles: [fpga]
+companies: [芯动科技]
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-verification]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 先列出 ASIC 专用库单元、存储宏和门控时钟，用 FPGA 能实现的资源替换。对每个替代模块明确哪些周期接受输入、何时输出有效，以及复位后能观察到什么。
+    - 替换带使能的触发器时，核对复位极性、时机和优先级。以 AMD 7 系列 `FDRE` 为例，先令 `Q=1`，再令 `CE=0`、`R=1`，下个上升沿应清零。若误把复位写在使能分支里，Q 就会保持为 1。
+    - 替换 SRAM 时逐项核对读延迟、字节写使能和同一端口写入时的输出。原设计要求读出旧值就选 `READ_FIRST`，若改成输出新值，依赖旧值的流水线就会算错。
+    - 仅当门控的作用是让寄存器停更时，才改用公共时钟和寄存器使能。检查开关前后第一拍和最后一拍，避免用普通组合逻辑在时钟线上直接做与运算。
+    - 用相同激励比对替换前后的有效数据，再查综合后的 RAM 与寄存器映射。按原型实际时钟重做静态时序和跨时钟域检查，原型通过也不能替代 ASIC 时序签核。
+    - 参考资料：[AMD UG949 门控时钟与时钟使能](https://docs.amd.com/r/2024.2-English/ug949-vivado-design-methodology/Using-Gated-Clocks)、[AMD UG953 FDRE 的同步复位优先级](https://docs.amd.com/r/2025.1-English/ug953-vivado-7series-libraries/FDRE)、[AMD UG901 块 RAM 读写同步模式](https://docs.amd.com/r/2024.2-English/ug901-vivado-synthesis/Block-RAM-Read/Write-Synchronization-Modes?contentId=Mmu2Kc_U0kvTqMXbJsPifg)。
+hardware_modules: [fpga-platform]
+design_stages: [system-arch, rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

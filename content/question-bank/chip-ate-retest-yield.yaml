@@ -1,0 +1,21 @@
+id: chip-ate-retest-yield
+origin: scenario
+basis: 按 NI TestStand 半导体模块（TSM）的 STDF 日志规则设计。假设同一批次内重测由 TSM 识别，每颗器件有稳定标识，每次测试完整结束，最终判定取最后一次有效结果。
+question: 成品终测（FT）100 颗首测通过 90 颗，其余各重测一次，6 颗转为合格。用 NI TSM 的 STDF 日志怎样复算首测良率、最终良率和测试总次数？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先区分器件数和执行次数。按批次和稳定器件标识对每次测试的器件结果记录（PRR）分组，按执行先后排列。每组首条算首测，末条算最终结果，只测一次的器件两次统计都用同一条。
+    - 首测良率为 `90 / 100 = 90%`。重测后 6 颗转合格，4 颗仍失败，最终良率为 `(90 + 6) / 100 = 96%`。器件共测了 `100 + 10 = 110` 次，不能拿 110 作器件良率的分母。
+    - 在该实现中，PIR、PRR 等明细保留重测历史，PCR、HBR、SBR 等汇总对重测件只纳入最后结果。TSR 按测试项累计执行次数，包含重测，一次器件测试可执行多个测试项。
+    - 标识丢失时，仍可按完整记录数出 110 次执行，但无法逐颗配对。若该版 TSM 的 PRR.PART_FLG 可靠标出重测，仍可筛出首测统计。若连标志也不可信，需要另外的首测记录，最终分档汇总无法反推首测良率。
+    - 参考资料：[NI TSM 的 STDF 重测计数说明](https://www.ni.com/docs/en-US/bundle/teststand-semiconductor-module/page/standard-test-data-format-log.html)、[NI TSM 手册第 43～44 页的标志与版本差异](https://www.farnell.com/datasheets/3990084.pdf#page=44)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

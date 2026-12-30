@@ -1,0 +1,22 @@
+id: chip-ate-probe-cleaning
+origin: scenario
+basis: 依据 FormFactor 探针卡在线清洁案例设计。假设能按裸片坐标追溯首测、触测次数和清针记录，清洁方法与参数须符合所用探针卡的维护规范。
+question: 晶圆电测（CP）时，距上次清针的触测次数越多，首测失败率越高。怎样验证是否由探针接触变差引起？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 每次清针后从零开始计触测次数，分段统计首测失败裸片数占该段首测裸片数的比例。把重测单列，同时看最先失败的引脚、通断读数和可用的接触电阻数据。
+    - 把失败位置画回晶圆图。若探针台总从中心扫到边缘，触测次数就和晶圆区域混在一起。选同批次、相近区域的新测裸片作对照，固定探针卡、工位、温度、程序和下压条件。
+    - 按规范清针，对比清针前后相邻分段，并跨多个清针周期重复。若同一组引脚的接触电阻和失败率一起升高，清针后又一起回落，才有较强证据支持针尖污染。
+    - 若改变清针时点后，异常仍集中在同一晶圆区域且接触读数稳定，应转查区域性工艺差异等原因。仅凭原裸片再次触测通过，无法区分清针效果与重复接触的影响。
+    - 用多轮数据估计接触开始恶化的触测次数，试验更短间隔并比较首测良率、清针停机时间和针尖磨损。过密的研磨清洁会牺牲探针寿命和设备利用率。
+    - 参考资料：[FormFactor Pyramid 探针卡清针参数第 6 步](https://www.formfactor.com/blog/2018/9-steps-determining-online-cleaning-parameters-pyramid-probe-cards/)、[在线清针频率与寿命、利用率的权衡](https://www.formfactor.com/blog/2019/probe-cards-online-cleaning-frequency-vs-trade-offs/)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

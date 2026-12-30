@@ -1,0 +1,21 @@
+id: chip-ate-wafer-map-registration
+origin: scenario
+basis: 参照 JMP STDF Reader 2.0 的 DUT Summary 坐标与方向字段。设两份图都从晶圆正面观察，仅原点和纵轴方向不同，坐标以裸片间距为单位。
+question: 复测晶圆图的坏点上下翻转，还偏了几行。怎样用已知裸片核对坐标，避免把不同裸片配成一对？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 核对批号、晶圆号、定位平边方向、中心坐标及两轴正方向。先确认两份数据使用相同的行列间距，保留空位，不能按导出记录的行号配对。
+    - 设首测横轴向右、纵轴向上，复测横轴向右、纵轴向下。同一标记裸片在两图分别是 (10, 20) 和 (12, 35)，则首测 (x, y) 对应复测 (x + 2, 55 − y)。
+    - 再查两个独立标记。首测 (13, 20) 应落在 (15, 35)，(10, 24) 应落在 (12, 31)。一横一纵能检查轴交换和符号错误，仅核对中心点做不到。
+    - 映射后检查每个测试轮次内的坐标重复、缺失和越界。若独立标记不符，暂停逐颗比较，回查观察面、旋转角度和索引起点。
+    - 参考资料：[JMP STDF Reader Add-In v2.0 第 3.1 节 DUT Summary](https://media.marketplace.jmp.com/e8c07a7f-0f13-4d5b-8c98-25928a959df1/JMP_STDF_AddIn_Usability_v2.0.pdf#page=9)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

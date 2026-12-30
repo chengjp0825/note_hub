@@ -1,0 +1,21 @@
+id: hardware-linear-regulator-thermal-limit
+origin: scenario
+basis: 按 TI TPS7E82 的结温估计方法设计板级热测算例。假设环境、风速和邻近热源不变，温升与耗散成正比，忽略地端电流。热参数和结温目标均为题设。
+question: 线性稳压器从 5 V 降到 3 V，环境 65 ℃，带 200 mA 至热稳态时封装顶面中心为 91 ℃。若 ΨJT 为 10 ℃/W，目标结温不超过 110 ℃，能连续带 350 mA 吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, power-design, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在实测点，稳压器耗散 `(5 V − 3 V) × 0.2 A = 0.4 W`。按 `Tj ≈ Ttop + ΨJT × P`，结温约 95 ℃。ΨJT 用于从顶面温度估计结温，不能直接乘总功耗求对环境温升。
+    - 这块板在给定散热条件下，每瓦耗散对应的结温升幅约为 `(95 − 65) / 0.4 = 75 ℃/W`。铜箔、过孔及气流都影响这个结果。
+    - 允许温升为 45 ℃，对应 0.6 W，即热约束下约 300 mA。350 mA 会耗散 0.7 W，估计结温 117.5 ℃，超过目标。
+    - 300 mA 是热估算边界，最大压差、散热条件与测量误差还需留余量。此处只借用 TPS7E82 的估算方法，该型号推荐工作电流上限为 300 mA，不能用它做 350 mA 负载试验。
+    - 参考资料：[TI TPS7E82 Rev C 第 7.1.7、7.1.8 节，式 8、10](https://www.ti.com/lit/ds/symlink/tps7e82.pdf#page=24)、[TI SPRA953D 第 3 节，ΨJT 的适用范围](https://www.ti.com/lit/an/spra953d/spra953d.pdf#page=8)。
+hardware_modules: [power-conversion]
+design_stages: [bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

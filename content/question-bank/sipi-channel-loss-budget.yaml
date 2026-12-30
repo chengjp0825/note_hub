@@ -1,0 +1,21 @@
+id: sipi-channel-loss-budget
+origin: scenario
+basis: 依据 TI SNLA347A 的分段插损估算法，设 NRZ 通道各段近似匹配。两档频点的损耗和限值均为练习数据，限值已扣除设计余量。
+question: 近似匹配的 NRZ 通道从 5 升到 10 Gb/s，两档奈奎斯特频点插损均限 12 dB。在 2.5 和 5 GHz，走线分别损耗 0.20 和 0.35 dB/cm，连接器与过孔合计分别损耗 2 和 3 dB。30 cm 走线能保留吗？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, high-speed-interface]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 交替码每两位构成一个周期，两个线速对应的奈奎斯特频率分别为 2.5 GHz 和 5 GHz。各段要在同一频点、相同参考阻抗下取值，插损用正数表示。
+    - 低速档用 2.5 GHz 数据，总损耗为 `30 × 0.20 + 2 = 8 dB`，余量 4 dB。
+    - 高速档为 `30 × 0.35 + 3 = 13.5 dB`，超过预算 1.5 dB。固定连接器和过孔时，走线长度上限约为 `(12 − 3) / 0.35 = 25.7 cm`，保留原长度则需降低单位长度损耗。
+    - 分段相加忽略了多次反射。定版前用各段完整 S 参数级联，对照全频带限值检查凹口，单个频点合格无法保证通道通过。
+    - 参考资料：[TI SNLA347A 第 2.1 节高速通道长度与插损](https://www.ti.com/tw/lit/pdf/snla347#page=4)。
+hardware_modules: [high-speed-serial]
+design_stages: [pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

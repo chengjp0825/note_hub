@@ -1,0 +1,20 @@
+id: fpga-programmable-delay-step
+origin: interview
+question: 20 位数据流的可编程延时从 500 拍切到 200 拍，如何处理已写入的样本？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 在延时线已填满且每拍各进出一个 20 位样本时，切到 200 拍意味着待输出样本少了 300 个。允许跳样就切抽头，要求无损就需要先消化 300 个样本的积压。
+    - 设第 `n−1` 拍刚输出 `x[n−501]`，第 `n` 拍直接改取 `x[n−200]`，就会跳过 `x[n−500]` 至 `x[n−201]`，应向下游标记这次不连续。
+    - 无损时可用环形缓冲，暂停接收新样本，读指针按成功输出次数前进。送出 300 个后再恢复一进一出，过渡期间不能承诺每个样本都延时 200 拍。
+    - 若输入不接受背压，输出又最多每拍一个，增加缓存只能把积压移到别处。要无损缩短端到端延时，需要输出暂时提速或等待输入空隙。
+    - 参考资料：[AMD UG901 动态移位寄存器的抽头选择](https://docs.amd.com/r/2024.2-English/ug901-vivado-synthesis/Dynamic-Shift-Registers)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L3
+cluster: null

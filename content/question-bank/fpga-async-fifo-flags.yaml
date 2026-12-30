@@ -1,0 +1,21 @@
+id: fpga-async-fifo-flags
+origin: interview
+question: 采用格雷码指针同步的异步 FIFO，读端怎样判空、写端怎样判满？
+roles: [fpga]
+companies: [芯动科技]
+topic: FPGA 逻辑设计
+tagSlugs: [cdc, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 以 Cummings 的异步 FIFO 为例。深度为 `2^A` 时，两端各用 `A+1` 位指针，低 `A` 位二进制数寻址，多一位记录回绕。读端判两指针是否相等，写端判写指针是否领先一整圈。
+    - 读请求且非空时读指针加一，写请求且非满时写指针加一，未获准的指针保持。用 `g = b ^ (b >> 1)` 把下一二进制值转为格雷码，寄存后送到对端同步。
+    - 在读时钟域，下一读格雷码与已同步的写格雷码全部相等，就在本拍时钟沿置位 `empty`。这样读走最后一个字后，下一次读请求就会被挡住。
+    - 在写时钟域，把已同步的读格雷码最高两位取反，其余位保持。如果结果与下一写格雷码相等，就寄存 `full=1`。只翻转最高位适用于对应的二进制指针比较。
+    - 复位后指针清零，初始为空且未满。对端操作要经过同步才可见，例如写入后读端可能仍报空，读出后写端也可能仍报满。使用 `XPM_FIFO_ASYNC` 时，等各域复位忙信号撤销，再按各自的空满标志读写。
+    - 参考资料：[Cummings 异步 FIFO 读空与写满判定源码](https://userpages.cs.umbc.edu/tinoosh/cmpe316/tutorials/FIFO.pdf#page=12)、[UG974 异步 FIFO 读写使能与标志延迟](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_FIFO_ASYNC)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L3
+cluster: null

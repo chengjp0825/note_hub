@@ -1,0 +1,15 @@
+# oppo社招面经——底层驱动软件工程师（CPU方向）
+company: OPPO
+role: 底层驱动软件工程师（CPU方向）
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/736336268304322560
+author: 助力拿offer的Vincent
+source_type: 公开题单（亲历待核）
+transcription: 原文节选（一面第 8 题，发帖于 2025-03-31）
+questions:
+  - raw_question: "动态调频相关的了解吗？cpufreq？"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-cpufreq-policy

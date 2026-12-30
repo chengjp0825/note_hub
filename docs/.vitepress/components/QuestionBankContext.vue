@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
 import { QUESTION_ROLE_LABELS } from '../lib/question-bank-client'
 
@@ -16,47 +16,39 @@ const {
   topic,
   company,
   activeTagLabel,
-  ratings,
+  clusterLabel,
+  moduleLabels,
+  ratingCounts,
+  totalReviewedCount: practicedCount,
+  unpracticedCount,
+  percent,
+  ratingLoadError,
   clear
 } = bank
 
 const labels = QUESTION_ROLE_LABELS
 
-const ratingCounts = computed(() => {
-  const counts = { mastered: 0, uncertain: 0, review: 0 }
-  for (const question of questions.value) {
-    const rating = ratings.value[question.id]
-    if (rating && rating in counts) counts[rating] += 1
-  }
-  return counts
-})
-
-const practicedCount = computed(() =>
-  ratingCounts.value.mastered + ratingCounts.value.uncertain + ratingCounts.value.review
-)
-
-const unpracticedCount = computed(() => Math.max(0, questions.value.length - practicedCount.value))
-
-function percent(count: number) {
-  return questions.value.length ? Math.round((count / questions.value.length) * 100) : 0
+function clearFilters() {
+  clear()
+  // 右栏会随条件清空一起消失，键盘用户可以从常驻按钮继续调整筛选。
+  document.querySelector<HTMLButtonElement>('.bank .filter-toggle')?.focus()
 }
 </script>
 
 <template>
   <aside class="context-aside" aria-label="页面上下文与题库概览">
-    <p class="context-eyebrow">页面上下文</p>
-    <section class="context-section">
+    <section v-if="hasActiveFilters" class="context-section">
       <div class="context-head">
         <h2>当前筛选</h2>
-        <button v-if="hasActiveFilters" type="button" class="context-clear" @click="clear">一键清空</button>
+        <button type="button" class="context-clear" @click="clearFilters">清除筛选</button>
       </div>
-      <div v-if="hasActiveFilters" class="context-filter-groups">
+      <div class="context-filter-groups">
         <div v-if="activeFilterQuery" class="context-filter-group">
           <b>关键词</b>
           <div class="context-tags"><span>{{ activeFilterQuery }}</span></div>
         </div>
         <div v-if="activeFilterRoles.length" class="context-filter-group">
-          <b>岗位 · 满足任意一个</b>
+          <b>岗位{{ activeFilterRoles.length > 1 ? ' · 任一' : '' }}</b>
           <div class="context-tags"><span v-for="r in activeFilterRoles" :key="r">{{ labels[r] }}</span></div>
         </div>
         <div v-if="topic" class="context-filter-group">
@@ -71,24 +63,20 @@ function percent(count: number) {
           <b>技术标签</b>
           <div class="context-tags"><span>#{{ activeTagLabel }}</span></div>
         </div>
+        <div v-if="clusterLabel" class="context-filter-group">
+          <b>题组</b>
+          <div class="context-tags"><span>{{ clusterLabel }}</span></div>
+        </div>
+        <div v-if="moduleLabels.length" class="context-filter-group">
+          <b>模块{{ moduleLabels.length > 1 ? ' · 任一' : '' }}</b>
+          <div class="context-tags"><span v-for="(name, i) in moduleLabels" :key="i">{{ name }}</span></div>
+        </div>
       </div>
-      <p v-else class="context-empty">未设置筛选条件，当前显示全部题目。</p>
     </section>
 
-    <section class="context-section">
-      <h2>题库概览</h2>
-      <dl>
-        <div><dt>题目</dt><dd>{{ questions.length }}</dd></div>
-        <div><dt>已练习</dt><dd>{{ practicedCount }}</dd></div>
-        <div><dt>岗位方向</dt><dd>{{ Object.keys(labels).length }}</dd></div>
-        <div><dt>公司</dt><dd>{{ companies.length }}</dd></div>
-        <div><dt>技术标签</dt><dd>{{ totalTags }}</dd></div>
-      </dl>
-    </section>
-
-    <section class="context-section">
+    <section v-if="!ratingLoadError" class="context-section">
       <div class="context-head">
-        <h2>复习进度</h2>
+        <h2>全库练习进度</h2>
         <span class="progress-pct">{{ percent(practicedCount) }}%</span>
       </div>
       <div
@@ -99,22 +87,22 @@ function percent(count: number) {
         <span
           v-if="ratingCounts.mastered"
           class="seg mastered"
-          :style="{ width: `${percent(ratingCounts.mastered)}%` }"
+          :style="{ flexGrow: ratingCounts.mastered }"
         />
         <span
           v-if="ratingCounts.uncertain"
           class="seg uncertain"
-          :style="{ width: `${percent(ratingCounts.uncertain)}%` }"
+          :style="{ flexGrow: ratingCounts.uncertain }"
         />
         <span
           v-if="ratingCounts.review"
           class="seg review"
-          :style="{ width: `${percent(ratingCounts.review)}%` }"
+          :style="{ flexGrow: ratingCounts.review }"
         />
         <span
           v-if="unpracticedCount"
           class="seg unpracticed"
-          :style="{ width: `${percent(unpracticedCount)}%` }"
+          :style="{ flexGrow: unpracticedCount }"
         />
       </div>
       <ul class="progress-legend">
@@ -124,32 +112,33 @@ function percent(count: number) {
         <li><i class="dot unpracticed"></i><span>未练习</span><b>{{ unpracticedCount }}</b></li>
       </ul>
     </section>
+
+    <section class="context-section">
+      <h2>题库概览</h2>
+      <dl>
+        <div><dt>题目</dt><dd>{{ questions.length }}</dd></div>
+        <div><dt>已练习</dt><dd>{{ ratingLoadError ? '未知' : practicedCount }}</dd></div>
+        <div><dt>岗位方向</dt><dd>{{ Object.keys(labels).length }}</dd></div>
+        <div><dt>公司</dt><dd>{{ companies.length }}</dd></div>
+        <div><dt>技术标签</dt><dd>{{ totalTags }}</dd></div>
+      </dl>
+    </section>
   </aside>
 </template>
 
 <style scoped>
 .context-aside {
   position: sticky;
-  top: calc(var(--vp-nav-height) + 16px);
+  top: calc(var(--vp-nav-height) + 24px);
   min-width: 0;
-  padding: 2px 0 0;
-  border: 0;
-  background: transparent;
-}
-
-.context-eyebrow {
-  margin: 0 0 14px;
-  color: var(--vp-c-text-2);
-  font: 700 0.62rem var(--vp-font-family-mono);
-  letter-spacing: 0.12em;
-}
-
-.context-section {
-  padding: 0;
+  padding: 6px 0 0 23px;
+  border-left: 1px solid var(--qb-border);
 }
 
 .context-section + .context-section {
-  margin-top: 20px;
+  margin-top: 24px;
+  border-top: 1px solid var(--qb-border);
+  padding-top: 20px;
 }
 
 .context-head {
@@ -157,20 +146,17 @@ function percent(count: number) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
 }
 
 .context-aside h2 {
-  margin: 0 0 7px;
-  color: var(--vp-c-text-1);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-}
-
-.context-head h2 {
   margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--vp-c-text-1);
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.5;
 }
 
 .context-clear {
@@ -179,7 +165,7 @@ function percent(count: number) {
   background: transparent;
   color: var(--qb-accent-strong);
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -197,16 +183,10 @@ function percent(count: number) {
   outline-offset: 2px;
 }
 
-.context-empty {
-  margin: 0;
-  color: var(--vp-c-text-2);
-  font-size: 0.72rem;
-  line-height: 1.55;
-}
-
 .context-filter-groups {
   display: grid;
-  gap: 8px;
+  gap: 9px;
+  margin-top: 14px;
 }
 
 .context-filter-group {
@@ -217,9 +197,8 @@ function percent(count: number) {
 
 .context-filter-group > b {
   color: var(--vp-c-text-2);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .context-tags {
@@ -231,17 +210,11 @@ function percent(count: number) {
 }
 
 .context-tags span {
-  box-sizing: border-box;
   max-width: 100%;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
   color: var(--vp-c-text-1);
-  font-size: 0.74rem;
-  font-weight: 500;
+  font-size: 0.84rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
 .context-tags span + span::before {
@@ -253,8 +226,8 @@ function percent(count: number) {
 
 .context-aside dl {
   display: grid;
-  gap: 7px;
-  margin: 0;
+  gap: 10px;
+  margin: 14px 0 0;
 }
 
 .context-aside dl div {
@@ -266,29 +239,30 @@ function percent(count: number) {
 
 .context-aside dt {
   color: var(--vp-c-text-2);
-  font-size: 0.74rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .context-aside dd {
   margin: 0;
   color: var(--vp-c-text-1);
-  font: 600 0.76rem var(--vp-font-family-mono);
+  font: 500 0.82rem/1.5 var(--vp-font-family-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .progress-pct {
   color: var(--qb-accent-strong);
-  font: 700 0.72rem var(--vp-font-family-mono);
+  font: 600 0.9rem/1.5 var(--vp-font-family-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .progress-bar {
   display: flex;
-  height: 6px;
-  margin: 7px 0 9px;
+  height: 7px;
+  margin: 14px 0;
   overflow: hidden;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--vp-c-text-3) 18%, transparent);
+  background: var(--qb-surface-2);
 }
 
 .seg {
@@ -314,13 +288,12 @@ function percent(count: number) {
 
 .seg.unpracticed,
 .dot.unpracticed {
-  background: color-mix(in srgb, var(--vp-c-text-3) 60%, transparent);
+  background: var(--vp-c-divider);
 }
 
 .progress-legend {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 8px;
+  gap: 9px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -329,11 +302,11 @@ function percent(count: number) {
 .progress-legend li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
   margin: 0;
   color: var(--vp-c-text-2);
-  font-size: 0.66rem;
+  font-size: 0.82rem;
   line-height: 1.5;
 }
 
@@ -347,7 +320,7 @@ function percent(count: number) {
 .progress-legend b {
   margin-left: auto;
   color: var(--vp-c-text-1);
-  font: 600 0.68rem var(--vp-font-family-mono);
+  font: 500 0.82rem/1.5 var(--vp-font-family-mono);
   font-variant-numeric: tabular-nums;
 }
 

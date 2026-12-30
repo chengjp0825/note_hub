@@ -1,19 +1,10 @@
 import MarkdownIt from 'markdown-it'
 import { createContentLoader, type ContentData } from 'vitepress'
 
-type NodeKind = 'core' | 'project' | 'normal'
+import type { GraphData, NodeKind } from './.vitepress/lib/knowledge-graph.ts'
 
-interface GraphNodeData {
-  key: string
-  label: string
-  kind: NodeKind
-  route?: string
-}
-
-interface GraphData {
-  nodes: GraphNodeData[]
-  edges: Array<[string, string]>
-}
+// VitePress 在构建时把加载器的返回值作为 data 导出。
+export declare const data: GraphData
 
 const includePrefixes = [
   '/should-know',

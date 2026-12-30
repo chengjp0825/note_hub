@@ -1,0 +1,21 @@
+id: sipi-capacitor-ripple-loss
+origin: interview
+question: 开关电源中的电容为什么会产生损耗？怎样估算并减小这些损耗？
+roles: [hardware]
+companies: [CVTE]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 电容充放电时，纹波电流流过等效串联电阻 ESR 会发热。ESR 随频率和温度变化。以铝电解电容为例，直流偏压下还存在漏电损耗，稳态可按端电压乘以漏电流估算。
+    - 以连续导通的 Buck 输入电容为例，忽略电感纹波，假设上游只提供平均电流，本地电容承担全部交流分量。主开关导通时从输入端取 `Iout`，关断时取零，占空比为 `D`，故平均输入电流为 `D × Iout`。
+    - 电容放电和充电的电流幅值分别为 `(1 − D) × Iout` 和 `D × Iout`。按各段时间占比对电流平方加权后开方，得 `Irms ≈ Iout × √[D(1 − D)]`。固定输出电流时，`D = 0.5` 对电容的纹波电流要求最高。
+    - 假设输出 4 A、占空比 0.5，电容纹波电流有效值约 2 A。若工作温度下开关频率及主要谐波处的 ESR 均约 20 mΩ，则 `P ≈ Irms² × ESR = 80 mW`。若各频点 ESR 差异大，按各次谐波的损耗求和。
+    - 可选择相应频段 ESR 更低的电容，或并联分担纹波。按实际支路阻抗核算每颗的电流，逐一核对频率、温度对应的额定纹波电流和温升。输出电容承担的电流波形不同，需另算。
+    - 参考资料：[ADI AN-44 的 Input Capacitor (Buck Converter) 与 Output Capacitor 两节](https://www.analog.com/en/resources/app-notes/an-44.html)、[TDK 铝电解电容技术资料第 3.5、3.7、4.1 节](https://www.tdk-electronics.tdk.com/download/537898/11a9011cd3cac4ccfbc490fbd4ce88b4/pdf-generaltechnicalinformation.pdf#page=12)。
+hardware_modules: [power-conversion]
+design_stages: [selection, schematic]
+interview_role: principle
+depth: L2
+cluster: null

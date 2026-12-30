@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="664" viewBox="0 0 720 332" role="img" aria-labelledby="title desc">
+  <title id="title">沿着 3V3 和 GND 测一圈</title>
+  <desc id="desc">稳压器输出端对地为 3.30 V，芯片电源脚与地脚之间为 3.25 V。电流从稳压器经上方铜箔流向负载，再沿下方地平面返回。</desc>
+<defs>
+<marker id="a-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#007b72"/></marker>
+<marker id="a-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b14f15"/></marker>
+</defs>
+<rect x="0" y="0" width="720" height="332" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<rect x="30" y="74" width="114" height="184" rx="10" fill="#e0eaf6" stroke="#295a99" stroke-width="2"/>
+<rect x="576" y="74" width="114" height="184" rx="10" fill="#e0eaf6" stroke="#295a99" stroke-width="2"/>
+<text x="87" y="173" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">稳压器</text>
+<text x="633" y="173" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">芯片</text>
+<rect x="144" y="84" width="432" height="24" rx="1" fill="#ffc58a" stroke="#b14f15" stroke-width="2"/>
+<rect x="144" y="224" width="432" height="24" rx="1" fill="#a9dbd1" stroke="#007b72" stroke-width="2"/>
+<path d="M275 96 446 96" stroke="#b14f15" fill="none" stroke-width="5" marker-end="url(#a-o)"/>
+<path d="M446 236 275 236" stroke="#007b72" fill="none" stroke-width="5" marker-end="url(#a-t)"/>
+<text x="360" y="56" font-size="25" text-anchor="middle" font-weight="650" fill="#b14f15">3V3 · 供电  5 A</text>
+<text x="360" y="298" font-size="25" text-anchor="middle" font-weight="650" fill="#007b72">GND · 回流  5 A</text>
+<path d="M199 96 199 236" stroke="#435e72" fill="none" stroke-width="2"/>
+<circle cx="199" cy="96" r="7" fill="#b14f15" stroke="#fff" stroke-width="2"/>
+<circle cx="199" cy="236" r="7" fill="#007b72" stroke="#fff" stroke-width="2"/>
+<circle cx="199" cy="166" r="49" fill="#fff" stroke="#435e72" stroke-width="2"/>
+<text x="199" y="173" font-size="24" text-anchor="middle" font-weight="700" fill="#183749">3.30 V</text>
+<text x="175" y="133" font-size="21" text-anchor="middle" font-weight="600" fill="#b14f15">+</text>
+<text x="175" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#007b72">−</text>
+<path d="M521 96 521 236" stroke="#435e72" fill="none" stroke-width="2"/>
+<circle cx="521" cy="96" r="7" fill="#b14f15" stroke="#fff" stroke-width="2"/>
+<circle cx="521" cy="236" r="7" fill="#007b72" stroke="#fff" stroke-width="2"/>
+<circle cx="521" cy="166" r="49" fill="#fff" stroke="#435e72" stroke-width="2"/>
+<text x="521" y="173" font-size="24" text-anchor="middle" font-weight="700" fill="#183749">3.25 V</text>
+<text x="497" y="133" font-size="21" text-anchor="middle" font-weight="600" fill="#b14f15">+</text>
+<text x="497" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#007b72">−</text>
+<text x="360" y="175" font-size="25" text-anchor="middle" font-weight="650" fill="#183749">相差 50 mV</text>
+</g>
+</svg>

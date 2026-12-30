@@ -1,0 +1,21 @@
+id: hardware-sar-acquisition-settling
+origin: scenario
+basis: 沿用 Microchip PIC18-Q35 第 43.3 节的保持电容充电模型。按理想 12 位等码宽 ADC、一阶充电和满量程阶跃估算，元件值均为题设。
+question: 12 位 SAR ADC 切换通道后可能出现满量程阶跃。源阻抗与开关等串联电阻合计 10 kΩ，采样电容 20 pF，采集 1 μs 能把残差压到半个 LSB 内吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 开关闭合期间，电容从上次电压向新输入充电。时间常数 `τ = RC = 200 ns`，1 μs 后剩余阶跃比例为 `exp(−5)`，折合约 27.6 LSB。
+    - 半个码宽对应满量程的 `1/8192`。令 `exp(−t/τ) ≤ 1/8192`，得到 `t ≥ τ ln(8192) ≈ 1.802 μs`，可先试 2 μs。
+    - 核对开关实际闭合时长。仅延长转换后的空闲期，若开关仍断开就无助于建立。还要按器件要求计入放大器建立时间和温度修正。
+    - 交替采两个相距接近满量程的稳定输入，比较切换首样与长采集时间下的均值。延长采集后首样偏差应缩小，反向切换时偏差方向也应反转。
+    - 参考资料：[Microchip 43.3 ADC Acquisition Requirements，式 43-1 与电容充电推导](https://onlinedocs.microchip.com/oxy/GUID-C6AC8D13-F975-4EAF-8E95-658D87223FA0-en-US-5/GUID-5A67E3DA-91B9-4352-AD48-7ED6A4E8F963.html)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic, bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

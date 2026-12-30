@@ -1,0 +1,21 @@
+id: sipi-target-impedance
+origin: foundation
+basis: 根据供电网络的电压预算与瞬态电流关系编题，假设已知同一负载端的单侧动态裕量和电流阶跃，目标阻抗仅用于初步设计。
+question: 怎样从负载阶跃和允许的动态电压偏差估算 PDN 目标阻抗？该检查哪个频段？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在规定负载端，用允许的单侧动态电压偏差除以相应电流阶跃幅度，初估 `Ztarget ≈ ΔVdyn / |ΔI|`。这里取电流变化量，单位为安培。
+    - 若给的是总电压容差，先扣除稳压误差、直流压降等已占用的预算。假设剩余下跌裕量为 20 mV，电流从 2 A 升至 6 A，目标约为 `20 mV / 4 A = 5 mΩ`。
+    - 从负载端看阻抗随频率的变化，覆盖负载活动的主要频谱。低频检查稳压器响应，中频检查板级去耦及交接处的阻抗峰，高频还要考虑封装和片内供电网络。
+    - 板级去耦的有效上限按器件指南和寄生参数确定。用实际阶跃的边沿和持续时间做瞬态仿真，核对加载下冲与卸载过冲，不能仅凭单个频点达标就验收。
+    - 参考资料：[AMD UG863 目标阻抗公式与纹波预算](https://docs.amd.com/r/en-US/ug863-versal-pcb-design/Target-Impedance)、[AMD UG483 第 2 章供电网络与噪声频谱](https://docs.amd.com/api/khub/documents/6L8DUUei7ZCE78qwQafC3A/content)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [system-arch, pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,0 +1,15 @@
+# 华为上研 高速高频信号完整性 实习面经
+company: 华为
+role: 高速与高频信号完整性实习
+year: 2020
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/353156417341300736?sourceSSR=dynamic
+author: 从一到一
+source_type: 个人面经
+transcription: 原文节选（技术面简答题 b，面试于 2020-04-21，编辑于 2020-05-09）
+questions:
+  - raw_question: "S参数的含义"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - sipi-two-port-scattering

@@ -1,0 +1,21 @@
+id: chip-por-ramp-margin
+origin: scenario
+basis: 按 ADI 图 1 的阈值加定时器模型独立设题。假设单电源线性单调上升，目标电压高于 3.0 V，忽略阈值和延时公差，只检验供电条件。
+question: 某芯片电源越过 2.8 V 后固定延时 1 ms 解除 POR，启动至少需要 3.0 V。若电源以 0.1 V/ms 线性单调上升，能保证启动吗？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, timing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 假设电源线性单调上升，计时从电源越过 2.8 V 开始。到解除上电复位时，电源还需升高至少 0.2 V，所以这段线性斜坡的最低斜率是 0.2 V/ms。
+    - 以 0.1 V/ms 上升时，越过 2.8 V 后 1 ms 解除复位，此时电源只有 2.9 V。越过阈值 2 ms 后才达到 3.0 V，比复位释放晚了 1 ms。最终稳态电压合格也不能消除这段风险。
+    - 核对芯片端电源与复位释放标记的同一份波形，比较跨阈时刻、释放时刻和真正达到启动下限的时刻。非线性斜坡应直接读释放时的电压，整段平均斜率可能掩盖平台。
+    - 实际评估需核对最低触发阈值、最短延时、器件规定的上电范围及其他启动条件。若电源中途跌回阈值以下，还要查该器件的重新计时规则。
+    - 参考资料：[ADI《Power-On Reset and Related Supervisory Functions》图 1](https://www.analog.com/en/resources/technical-articles/poweron-reset-and-related-supervisory-functions.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

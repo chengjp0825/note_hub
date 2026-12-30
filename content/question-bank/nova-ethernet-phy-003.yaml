@@ -10,16 +10,18 @@ topic: 通信与网络
 answers:
   hardware: |-
     ## 作答要点
-    - 先核对 MAC 支持的接口类型、速率和时钟架构，再筛选 PHY 的供电、温度和封装条件。
-    - 评估 RGMII 内部/外部延迟、MDIO 配置、磁性器件、连接器、EMC、诊断能力和生命周期。
-    - 确认驱动与目标操作系统支持，核对复位、strap、电源时序和时钟输入输出。
-    - 实际 PHY 料号及板级参数属于 Prep 经历追问，必须由 BOM、原理图和实测记录证明。
+    - 先确定介质与两端接口。铜缆千兆以太网要核对 PHY 的线侧能力，以及 MAC 是否支持目标 RGMII 或 SGMII 模式、参考时钟方向和电平。
+    - RGMII 要分别预算收发延迟，核对芯片内部延迟范围、上电绑带和软件覆盖条件。SGMII 要确认两端 PCS 对带内状态和协商方式的约定。
+    - 核对电源轨、上电次序、复位、MDIO 地址与板上其他器件的冲突，按原厂要求匹配磁性器件和连接器。
+    - 按工作温度、功耗、EMC 和供货周期筛选。样机验证冷启动、断线重连、不同速率与对端互通，并记录错误计数。
+    - 参考资料：[TI DP83867IR 电气条件、延迟设置与应用电路](https://www.ti.com/lit/ds/symlink/dp83867ir.pdf)、[Linux PHY 接口模式和 RGMII 时延分工](https://docs.kernel.org/networking/phy.html)。
   embedded-linux: |-
     ## 作答要点
-    - 核对 PHY ID、MDIO 地址、设备树接口模式、时钟、复位 GPIO 和驱动绑定。
-    - 根据 PHY/MAC 文档确认内部延迟配置，避免 PHY、MAC 和 PCB 重复补偿。
-    - 使用内核日志、寄存器读回、协商状态和错误计数验证配置。
-    - 具体项目型号和参数必须回查 BOM/原理图，不能从通用答案推断。
+    - 先确认目标内核包含适配该 PHY ID 的驱动和 MAC 接口支持。核对 MDIO 地址、复位、时钟和设备树中的 PHY 引用，检查实际探测和绑定日志。
+    - RGMII 要按原理图与走线核对 `phy-mode`，再检查 MAC 与 PHY 最终生效的延迟，不能只看复位绑带。
+    - SGMII 要检查 MAC、PCS 和 PHY 的带内状态配置是否一致。它与 1000BASE-X 的控制字语义不同，链路亮灯仍可能读错速率或双工。
+    - 用 `ethtool` 对照支持、通告与协商结果，测试不同对端、重连和双向流量。若产品需要休眠唤醒或线缆诊断，另验驱动是否实现。
+    - 参考：[Linux PHY 接口模式与协商](https://docs.kernel.org/networking/phy.html)。
 tagSlugs:
   - high-speed-interface
 hardware_modules:

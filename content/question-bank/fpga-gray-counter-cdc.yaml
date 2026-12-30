@@ -1,0 +1,21 @@
+id: fpga-gray-counter-cdc
+origin: foundation
+basis: 以 AMD UltraScale 的 XPM_CDC_GRAY 为例，检查源计数轨迹是否满足 UG974 的格雷编码条件。
+question: 用 XPM_CDC_GRAY 将二进制计数值跨域传输时，为什么要检查相邻输入是否只增减一或保持不变？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [cdc]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 反射格雷码用 `g = b ^ (b >> 1)` 编码。相邻计数值的编码只变一位，保持计数时没有位变化，这正是逐位同步后还原计数值的前提。
+    - 例如三位计数器从 3 跳到 5，编码从 `010` 变为 `111`。若这两位到达时间不同，接收端可能采到两个值都不对应的组合。给每位各加两级寄存器也不能保证字的一致性。
+    - 在源时钟下检查加减步长、装载和清零路径，仿真可打开 `SIM_LOSSLESS_GRAY_CHK`。还要按 UG974 核实每个输入值能被 `dest_clk` 采样至少两次。只检查步长，仍可能漏掉更新过快的中间值。
+    - 用 `report_cdc` 核对同步结构，实现后检查跨域总线偏斜。任意配置字可用握手传递，要求连续事件逐个保留时考虑有容量和流控保证的异步 FIFO。
+    - 参考资料：[UG974 XPM_CDC_GRAY](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_CDC_GRAY)、[UG903 跨域总线偏斜](https://docs.amd.com/r/2026.1-English/ug903-vivado-using-constraints/About-Bus-Skew-Constraints)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

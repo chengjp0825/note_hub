@@ -1,0 +1,21 @@
+id: chip-reset-reason-flags
+origin: scenario
+basis: 以 Nordic nRF9151 的 RESETREAS 为首硅寄存器检查实例。假设只有引脚和看门狗标志置位，检查期间无新复位，也没有其他软件清标志。
+question: nRF9151 的 RESETREAS 复位值为 0，启动读到 0x03 就算错吗？如何只清看门狗标志？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先确认复位来源和首次读取位置。nRF9151 的 RESETREAS 会累计尚未清除的原因位，不能要求任意复位后都读到寄存器表中的零值。
+    - 在启动代码清理前保存快照。0x03 中位 0 为引脚复位 RESETPIN，位 1 为看门狗复位 DOG。两个标志同时存在不能说明触发顺序。
+    - 这些字段写 1 清除。只清 DOG 应直接写 0x02，再读应为 0x01。若把原值与 0x02 按位或后写回，写入的是 0x03，会连引脚复位证据一起清掉。
+    - 分开验证冷上电基线、单一复位原因和多次复位累积。上电复位和欠压复位都可能没有原因位置位，仅凭零值无法区分二者。
+    - 参考资料：[Nordic nRF9151 产品规格书 POWER 的 RESETREAS 寄存器](https://docs.nordicsemi.com/r/bundle/ps_nrf9151/page/power.html?section=register.RESETREAS)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

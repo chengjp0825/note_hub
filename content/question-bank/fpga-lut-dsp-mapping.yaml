@@ -1,0 +1,20 @@
+id: fpga-lut-dsp-mapping
+origin: interview
+question: 同一个算术运算在 FPGA 上可以用 LUT 和触发器实现，也可以映射到 DSP。怎样选择？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 先看位宽、吞吐量和剩余资源。窄加法常用 LUT 和进位链，按需加寄存器。连续乘加可优先试 DSP，若其他模块已占满 DSP，再评估用逻辑实现的代价。
+    - 以 UltraScale 的 DSP48E2 为例，单个乘法器接收 `27 × 18` 位补码操作数。更宽的乘法可能要拆成多个部分积，还得计算合并部分积的开销。
+    - 若允许增加延迟，就在 DSP 输入、乘积和输出处安排流水线，让控制信号随数据逐级传递。每拍能接收一组输入与几拍后出结果要分别核算。
+    - 在 Vivado 中可用 `USE_DSP` 的 `yes` 或 `no` 比较方案。综合后查网表和资源报告确认实际映射，再按相同约束比较布线后的关键路径与时序裕量。
+    - 参考资料：[UG901 算术结构的 USE_DSP 属性](https://docs.amd.com/r/en-US/ug901-vivado-synthesis/USE_DSP)、[UG579 DSP48E2 补码乘法器与乘积寄存器](https://docs.amd.com/api/khub/documents/pTysoma4TYgNH95BrY1Sbw/content#page=38)、[UG949 专用资源路径与流水线优化](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Optimizing-Paths-with-Dedicated-Blocks-and-Macro-Primitives)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw, selection]
+interview_role: tradeoff
+depth: L2
+cluster: null

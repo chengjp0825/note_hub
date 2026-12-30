@@ -1,0 +1,19 @@
+id: hardware-voltage-follower
+origin: interview
+question: 用运放怎样搭建电压跟随器？什么条件下输出才能跟随输入？
+roles: [hardware]
+companies: [华为]
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把输入接运放同相端，输出直接接回反相端，形成单位增益负反馈。环路稳定且开环增益足够大时，两输入端电压接近，输出就近似等于输入。
+    - 跟随器的输入共模电压约等于输入信号。给定电源和负载后，检查信号峰谷是否同时落在输入共模范围和线性输出摆幅内，负载过重也会削顶。
+    - 选单位增益稳定的运放，核对允许的容性负载和小信号带宽。大幅正弦波还要求压摆率高于 `2πfVp`，其中 `Vp` 为峰值，斜率不足会使波形失真。
+    - 参考资料：[TI LM7332 跟随器设计步骤](https://www.ti.com/lit/an/sboa269a/sboa269a.pdf)、[TI 运放规格第 5.16 节稳定性](https://www.ti.com/lit/an/sloa011b/sloa011b.pdf)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic]
+interview_role: principle
+depth: L1
+cluster: null

@@ -1,0 +1,20 @@
+id: hardware-tvs-clamping
+origin: interview
+question: 用 TVS 做输入浪涌保护，怎样判断浪涌到来时后级实际承受的钳位电压？
+roles: [hardware]
+companies: [华为海思]
+topic: 电源与硬件设计
+tagSlugs: [board-design, circuit-protection, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 判断后级承受的电压，要看受保护引脚与后级地之间的瞬态峰值。先按实际浪涌电流查 TVS 的钳位特性，反向工作电压和小电流击穿电压都不能直接当作该峰值。
+    - 给定波形与极性，若浪涌源等效为开路电压 `Vs` 串联电阻 `Rs` 且负载分流可忽略，可联立 `I = (Vs − Vcl) / Rs` 与 TVS 脉冲伏安曲线估算峰值。
+    - 以 TVS3300 为例，27 ℃、浪涌前输入为 0 V、从 IO 到地的 8/20 µs 脉冲峰值为 35 A 时，器件钳位电压最大为 40 V。波形或温度变化时须重新核对。
+    - 保护支路和回流走线的寄生电感会产生 `L × di/dt` 压降。把这些压降和地电位变化计入引脚波形，再按脉宽核对后级耐压余量及 TVS 自身的脉冲承受能力。
+    - 参考资料：[ST AN316 第 4.1 节浪涌与钳位计算](https://www.st.com/resource/en/application_note/an316-tvs-clamping-protection-mode-stmicroelectronics.pdf)、[TI TVS3300 手册第 7.6 节](https://www.ti.com/lit/ds/symlink/tvs3300.pdf)、[TI 保护布局指南图 2-1 寄生电感](https://www.ti.com/lit/an/slva680a/slva680a.pdf)。
+hardware_modules: [power-conversion]
+design_stages: [selection, schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,0 +1,20 @@
+id: linux-spi-nor-mtd
+origin: interview
+question: 同一 SPI 总线上有多颗 NOR Flash 时，Linux 如何区分芯片并把它们交给 MTD 管理？
+roles: [embedded-linux]
+companies: [景嘉微]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, device-tree]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 普通独立片选的 SPI NOR 由控制器和片选号共同区分。即便两颗芯片型号相同，Linux 也为它们建立不同的 `spi_device`，由同一驱动分别管理。
+    - 在设备树的同一 SPI 控制器节点下，为两颗芯片各写一个子节点。例如分别用 `reg = <0>` 和 `reg = <1>` 指定片选 0 和 1，实际编号须与接线相符。
+    - `spi_nor_probe()` 为各芯片分配 `spi_nor`，调用 `spi_nor_scan()` 初始化，成功后用 `mtd_device_register()` 注册。
+    - MTD 可在每颗芯片上分别解析分区，没有分区时可注册整片。一个芯片上划出的两个分区仍共用同一片选，不能从 MTD 设备条目数反推芯片数。
+    - 参考资料：[Linux v6.12 SPI 设备树片选解析与子设备注册](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/spi/spi.c)、[Linux v6.12 SPI NOR 探测、参数初始化与 MTD 注册](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/mtd/spi-nor/core.c)、[Linux v6.12 MTD 分区解析与整片注册](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/mtd/mtdcore.c)。
+hardware_modules: [board-bus, storage]
+design_stages: [rtl-fw, bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

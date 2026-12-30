@@ -1,0 +1,21 @@
+id: chip-ate-iddq-settling
+origin: scenario
+basis: 依据 Straka 等对 IDDQ 建立过程的研究。假定静态向量能保持，等待从最后一次状态切换算起，示例的读数和稳定容差仅供选时。
+question: 静态电流 IDDQ 在向量结束后仍缓慢下降，怎样确定量产程序的等待时间，避免把瞬态当成漏电？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先确认向量确实进入预定静态状态，排除周期性唤醒或时钟活动，同时检查供电是否恢复。芯片停止切换后，去耦网络和测量回路仍可能有暂态电流。
+    - 保持量程、积分时间和向量历史相同，改变开始积分的时刻。用更长等待下反复测得的平台值作参照，先确认重复波动小于允许偏差。
+    - 若平台为 100 µA，要求偏差不超过 2 µA，等待 10、20、40 µs 后分别读到 109、103、101 µA，则只有 40 µs 满足该轮要求。这个点只是候选值。
+    - 再覆盖不同向量跳变、温度和工位，复核更晚的窗口仍在容差内，给最慢情况留余量。稳定后再用产品限值判断合格性，不能把第一次低于限值的时刻当作稳定时刻。
+    - 参考资料：[Straka 等，DATE 2008，IDDQ Settling 第 2.2 节测量前提](https://past.date-conference.com/proceedings-archive/2008/DATE08/PDFFILES/10.5_3.PDF#page=2)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L3
+cluster: null

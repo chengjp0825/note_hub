@@ -1,0 +1,21 @@
+id: sipi-input-filter-negative-impedance
+origin: scenario
+basis: 依据 TI SNVA801 的闭环输入阻抗及阻尼分析编写。假设 Buck 保持稳压，负载功率和效率在小扰动下近似不变，滤波器谐振频率远低于稳压环带宽。
+question: Buck 前加了输入 LC 滤波器，轻载正常，重载时输入电压持续振铃。若从滤波器输出端移除 Buck 及其负载，改接在相同电压下消耗同等输入功率的电阻，为什么可能看不到振铃？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在同一输入电压下，功率相同只保证静态电流相同。电阻两端电压下降时电流随之减小，闭环 Buck 为维持功率反而吸取更多电流，使 LC 回路的阻尼减小。
+    - 由 `Iin ≈ Pin / Vin` 得到小信号输入电阻 `dVin / dIin ≈ −Vin² / Pin`。输入为 12 V、36 W 时约为 −4 Ω，同功率电阻却是 +4 Ω。输入功率升到 72 W 后，Buck 的增量电阻约为 −2 Ω，负电导的绝对值增大。
+    - 在同一接口比较滤波器输出阻抗与变换器闭环输入阻抗的幅相，重点看谐振峰附近。若谐振接近或超过环路带宽，不能沿用恒功率近似，也不能只凭负电阻判定失稳。
+    - 可在滤波电容两端加一条由电阻和电容串联的阻尼支路。保持输入、负载阶跃和控制模式一致，比较改动前后的振铃衰减，再验证原定的高频衰减和阻尼电阻功耗。
+    - 参考资料：[TI SNVA801 第 3.1、3.2 节及图 14](https://www.ti.com/lit/an/snva801/snva801.pdf#page=8)、[第 4.1、4.2 节稳定性分析与阻尼验证](https://www.ti.com/lit/an/snva801/snva801.pdf#page=9)。
+hardware_modules: [power-conversion]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

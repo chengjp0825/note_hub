@@ -1,0 +1,15 @@
+# 南京叶子科技公司-嵌入式Linux驱动-社招面经
+company: 南京叶子科技公司
+role: 嵌入式Linux驱动
+year: 2025
+round: 初试
+platform: 牛客
+url: https://www.nowcoder.com/discuss/785447227987591168
+author: 嘎嘎嘎嘎呜喵
+source_type: 个人面经
+transcription: 原文节选（初试第 2 题，编辑于 2025-08-15）
+questions:
+  - raw_question: "你了解内核中的通信吗， 就是内核线程与线程之类的那些"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-kthread-messaging

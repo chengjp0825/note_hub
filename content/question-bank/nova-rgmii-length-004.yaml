@@ -10,22 +10,25 @@ topic: 高速接口与 FPGA
 answers:
   hardware: |-
     ## 作答要点
-    - RGMII 的关键不是把所有线机械地做成同长，而是让 TX/RX 数据相对各自时钟满足接收端 setup/hold。
-    - Linux PHY 文档给出的典型需要约 1.5–2ns 时钟与数据延迟；
-    - 延迟可由 PHY、MAC 或 PCB 提供，但只能由一处负责，避免重复加延迟。
-    - PCB 上按器件约束控制同组 skew、参考平面和阻抗，12 英寸不是通用硬上限，实际长度由 PHY/MAC 时序、介质传播延迟和接口器件数据手册决定。
-    - 最后用 TDR/示波器/误码和 10/100/1000 全速率测试验证。
-    - 参考：[Linux PHY RGMII 文档](https://docs.kernel.org/networking/phy.html)
+    - 按 MAC 视角分两条路径。TX 由 MAC 发送、PHY 采样，RX 由 PHY 发送、MAC 采样。千兆模式下时钟为 125 MHz，双沿采样，每个数据间隔约 4 ns。
+    - 每个方向都计算接收端时钟相对数据的总偏移，包括发送端偏斜、PCB 飞行时间差和内部延迟。常见目标约 1.5–2 ns，实际以两端时序规格为准。
+    - 若某方向已由芯片内部提供完整延迟，走线就不要再补一份。用最小和最大延迟、组内偏斜、抖动及占空比误差分别检查两沿的建立和保持裕量。
+    - 在接收端附近比较时钟与数据波形，结合温度边界、双向压力和 CRC 增量验证。单一走线长度上限无法替代时序预算。
+    - 参考：[TI RGMII 时序预算](https://www.ti.com/lit/an/snla243/snla243.pdf)。
   embedded-linux: |-
     ## 作答要点
-    - 软件侧核对设备树 `phy-mode`（`rgmii`、`rgmii-txid`、`rgmii-rxid`、`rgmii-id`）与板级实际延迟的对应关系，
-    - 并通过 PHY 寄存器读回确认。
-    - 延迟不匹配常见表现是千兆丢包/CRC 错误而 10/100 正常。
+    - 按当前上游以太网设备树绑定，先确认 PCB 已经提供哪些延迟。TX 指 MAC 到 PHY，RX 指 PHY 到 MAC。
+    - `rgmii` 表示板上已补两向，`rgmii-id` 表示两向均需内部补偿。`rgmii-txid` 仅 TX 需要内部延迟，`rgmii-rxid` 仅 RX 需要内部延迟。
+    - 跟踪 MAC 驱动交给 PHY 的接口模式。如果 MAC 已经补偿某个方向，传给 PHY 的请求应扣除该方向。核对目标内核绑定、实际设备树和两端寄存器，不能只读 PHY。
+    - 分别压测收发，比较两端 CRC、丢包和重连计数。百兆正常而千兆出错只能作为线索，还要结合板级时序测量。
+    - 参考：[以太网控制器设备树绑定](https://www.kernel.org/doc/Documentation/devicetree/bindings/net/ethernet-controller.yaml) 和 [Linux PHY 接口约定](https://docs.kernel.org/networking/phy.html)。
   fpga: |-
     ## 作答要点
-    - FPGA 侧把 I/O delay、时钟相位、约束和板级走线统一进时序预算，
-    - 用静态时序和板级波形验证，
-    - 不要同时在 FPGA、PHY 和 PCB 重复补偿。
+    - 以 FPGA 实现 MAC 为例，先画出 PHY、PCB 和 FPGA 各自引入的延迟。核对 IP 是否已对 TXC 移相，RX 采样是否使用了输入延迟或移相时钟。
+    - 接收方向以 RXC 为输入参考，把 PHY 数据输出相对时钟的最早、最晚时间加上板级数据与时钟的飞行时间差，形成输入延迟的最小值和最大值。
+    - 发送方向为转发的 TXC 建立正确时钟关系，由 PHY 建立、保持要求和 PCB 时差推导输出延迟。按参考边沿确定符号，内部移相不重复计入外部约束。
+    - 两方向都要覆盖上升沿及下降沿的最小、最大延迟。检查实现后的建立与保持裕量、约束覆盖和 I/O 延迟可调范围，再以收发压力测试验证。
+    - 参考：[AMD RGMII 输入输出时序](https://docs.amd.com/api/khub/documents/fEsfqJT7_MyQMrEZhzjcVA/content#page=41)。
 tagSlugs:
   - high-speed-interface
   - timing

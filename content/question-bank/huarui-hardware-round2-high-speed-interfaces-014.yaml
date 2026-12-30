@@ -9,18 +9,18 @@ topic: 高速接口与 FPGA
 answers:
   hardware: |-
     ## 作答要点
-    - 先区分并行源同步接口与 SerDes：接口名称或时钟频率本身不足以判断是否需要 GT 收发器。
-    - 核对线速率、编码/协议开销、lane 数、通道损耗、连接器、均衡和链路训练要求。
-    - 再检查 FPGA 的 GT 数量、支持速率、参考时钟、硬核/软核 IP、封装引脚和时钟资源。
-    - PCIe、SATA、USB 3.x 与高速以太网通常依赖串行收发器；具体能力必须以目标器件和协议 IP 版本为准。
-    - 对照对应器件收发器文档、协议要求和通道预算，不用泛化的“高速/低速”标签代替设计约束。
+    - 先沿原理图找到 FPGA 引脚处的实际接口。例如外置以太网 PHY 若接入 RGMII，FPGA 看到的是并行数据和转发时钟，若接入 SGMII，则要评估串行收发能力。
+    - 源同步描述时钟如何传递，SerDes 描述串并转换。带转发时钟的 LVDS 也可用普通 I/O 内的串并转换资源，不能仅凭“串行”二字选 GT。
+    - 从峰值有效带宽反推每条 lane 的线路速率，计入编码、协议开销和通道数，再按协议支持的速率档位核对器件与对端。
+    - 检查是否需要时钟数据恢复、终端、均衡和链路训练。把封装、过孔、走线及连接器的损耗纳入通道预算，并核实参考时钟和电源要求。
+    - 参考：[AMD 源同步 LVDS 解串示例 XAPP1017](https://docs.amd.com/api/khub/documents/QcBgQYDpfbSHlNLy0kPe7A/content#page=5)。
   fpga: |-
     ## 作答要点
-    - 先将并行源同步接口与 SerDes 接口分开，依据线速率、编码、lane 数和协议要求判断 GT 需求。
-    - 核对目标 FPGA 的 GT 类型、lane 资源、参考时钟范围、通道损耗预算、均衡和复位/训练流程。
-    - 确认协议 IP、硬核资源、封装引脚以及时钟/复位约束与实际器件型号匹配。
-    - 用器件文档、IP 配置报告及链路误码/训练状态验证可实现性，不把所有高速接口都等同于同一种 GT 用法。
-    - 参考：[AMD 7 Series GTX/GTH 收发器指南](https://docs.amd.com/r/en-US/ug476_7Series_Transceivers)；[AMD Serial Transceiver Wizard](https://docs.amd.com/r/en-US/pg168-gtwizard)。
+    - 先核对采样方式。带独立采样时钟的 LVDS 可评估 I/O Bank 的 ISERDES 或 OSERDES。若要从串行数据恢复时钟，还需核对 GT 的 CDR、均衡和速率范围。
+    - 按每 lane 实际线速率筛选 GT 类型与速度等级，检查协议 IP 支持的代际、位宽和用户时钟。对 8b/10b 链路，扣除编码后每 10 个线路位最多承载 8 个数据位。
+    - 在具体器件和封装上检查引出的通道、Quad 分组、共享 PLL、可达的参考时钟和协议硬核位置。即使通道总数足够，组合也可能无法放置。
+    - 先用目标 IP 示例设计完成实现和时序检查，再分层验证 PLL 锁定、复位完成、物理层误码、协议训练和业务吞吐。
+    - 参考：[AMD PCIe IP 通道位置约束示例](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/GT-Locations)。
 tagSlugs:
   - fpga-platform
   - high-speed-interface

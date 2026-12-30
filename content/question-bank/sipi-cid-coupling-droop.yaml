@@ -1,0 +1,21 @@
+id: sipi-cid-coupling-droop
+origin: scenario
+basis: 依据 ADI ADN2915 数据手册的单支路 RC 模型，自设两档线速和最长同码长度。下垂按连码起点相对稳态偏置的幅度归一化。
+question: ADN2915 每路串 10 nF，最长连码 100 位。从 2.5 降至 1.25 Gb/s，下垂会超过起始幅度的 5% 吗？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, high-speed-interface]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 每支路电容看到两端各 50 Ω，故 `τ = (50 Ω + 50 Ω) × 10 nF = 1 μs`。连码期间没有跳变，接收端电平逐渐回到偏置点，可能引起码型相关抖动。
+    - 连码时长为位数除以线速，分别为 40 ns 和 80 ns。按起始幅度计算，下垂比例 `1 − exp(−t/τ)` 分别约为 3.92% 和 7.69%，低速档超限。
+    - 由 `exp(−80 ns/τ) ≥ 0.95` 得每支路有效电容至少约 15.6 nF。若最小有效值为 18 nF，下垂约 4.35%，满足题设。
+    - 这里的 5% 以起始幅度为基准，不能直接套用手册按峰峰值归一化的示例系数。选型后还要用最长连码检查跳变时刻和抖动。
+    - 参考资料：[ADI ADN2915 Rev. A 第 31 页 Choosing AC Coupling Capacitors](https://www.analog.com/media/en/technical-documentation/data-sheets/adn2915.pdf#page=31)。
+hardware_modules: [high-speed-serial]
+design_stages: [schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

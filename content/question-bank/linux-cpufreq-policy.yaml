@@ -1,0 +1,20 @@
+id: linux-cpufreq-policy
+origin: interview
+question: Linux 的 CPUFreq 子系统怎样决定和执行 CPU 频率调整？
+roles: [embedded-linux]
+companies: [OPPO]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - CPUFreq 按 `policy` 管理共享调频接口的一组 CPU。通常由 `governor` 在策略上下限内选择目标，`driver` 再通过平台接口请求硬件调整性能状态。
+    - 例如 `schedutil` 根据调度器提供的利用率估算需求。驱动若支持在调度器上下文中调频，就可直接执行，否则需要异步发起调整。
+    - 有些驱动可以绕过通用调速器。例如 `intel_pstate` 在主动模式下启用 HWP 时，驱动提供性能偏好等提示，由处理器自行选择具体的 P 状态。
+    - 排查频率异常时，先查同一策略的 `scaling_min_freq` 和 `scaling_max_freq`。`scaling_cur_freq` 常反映最近请求值，未必等于硬件瞬时频率。
+    - 参考资料：[Linux 6.12 CPUFreq 策略、调速器和频率属性](https://docs.kernel.org/6.12/admin-guide/pm/cpufreq.html)、[Linux 6.12 intel_pstate 主动模式与 HWP](https://docs.kernel.org/6.12/admin-guide/pm/intel_pstate.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

@@ -1,0 +1,20 @@
+id: linux-device-tree-nodes
+origin: interview
+question: 设备树里的每个节点都一定代表一个真实的硬件设备吗？
+roles: [embedded-linux]
+companies: [字节跳动]
+topic: 嵌入式 Linux
+tagSlugs: [device-tree, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 不一定。设备树节点可以描述硬件，也可以只提供配置信息。例如 `/chosen` 里的 `bootargs` 传递内核启动参数，并不对应一块外设。
+    - 即使节点描述了硬件，也要看 Linux 是否沿相应总线枚举到它。常规平台设备创建路径会检查节点是否可用，标为 `disabled` 的节点会被跳过。
+    - 例如片上 I²C 控制器可注册为 `platform_device`，它下面的传感器则由 I²C 核心按子节点的 `reg` 地址创建 `i2c_client`。
+    - 设备对象只说明内核已经登记了该实例。即使板上漏焊了传感器，设备树仍能声明它，是否真的能通信还要看读芯片 ID 等探测结果。
+    - 参考资料：[Linux 设备树的启动配置与设备创建](https://docs.kernel.org/devicetree/usage-model.html)、[Linux v6.12 设备树平台设备创建流程](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/of/platform.c)、[Linux v6.12 I²C 设备树子节点枚举](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/i2c-core-of.c)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

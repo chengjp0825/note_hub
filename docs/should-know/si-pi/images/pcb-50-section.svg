@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="760" viewBox="0 0 720 380" role="img" aria-labelledby="title desc">
+  <title id="title">单端表层微带线的横截面</title>
+  <desc id="desc">走线宽 W 为 10 mil，铜厚 T 为 1.4 mil，走线底面与参考平面顶面相距 H 为 6 mil，介质相对介电常数为 4。虚线只示意介质内的部分电场。</desc>
+  <defs>
+    <linearGradient id="laminate" x2="0" y2="1">
+      <stop stop-color="#dcf3ef"/>
+      <stop offset="1" stop-color="#b1ded6"/>
+    </linearGradient>
+    <pattern id="weave" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 5h10M5 0v10" stroke="#1c6c6b" stroke-opacity=".08"/>
+    </pattern>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#ffd096"/>
+      <stop offset="1" stop-color="#efa165"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="380" rx="16" fill="#f5f8fb"/>
+  <!-- 横纵均按 24 个绘图单位每 mil，H 量到两层铜的相对表面。 -->
+  <rect x="16" y="134" width="688" height="144" fill="url(#laminate)"/>
+  <rect x="16" y="134" width="688" height="144" fill="url(#weave)"/>
+  <path d="M16 134H704" stroke="#5caaa3" stroke-width="1.5"/>
+  <g fill="url(#metal)" stroke="#a24b19" stroke-width="1.5">
+    <rect x="240" y="100.4" width="240" height="33.6"/>
+    <rect x="16" y="278" width="688" height="33.6"/>
+  </g>
+  <g fill="none" stroke="#007975" stroke-width="2.75" stroke-dasharray="7 5">
+    <path d="M246 135C246 159 191 211 191 277M275 135C275 182 254 220 254 277"/>
+    <path d="M319 135V277M360 135V277M401 135V277"/>
+    <path d="M445 135C445 182 466 220 466 277M474 135C474 159 529 211 529 277"/>
+  </g>
+  <g fill="none" stroke="#19394e" stroke-width="1.8">
+    <path d="M240 92V44M480 92V44M240 60H480"/>
+    <path d="M141 134V278M489 100.4H548M489 134H548M532 65V171"/>
+  </g>
+  <path fill="#19394e" d="M240 60l14-5v10zM480 60l-14-5v10zM141 134l5 14h-10zM141 278l5-14h-10zM532 100.4l-5-14h10zM532 134l-5 14h10z"/>
+  <g font-family="Arial, 'Noto Sans CJK SC', sans-serif" font-size="24" text-anchor="middle" fill="#17364d">
+    <g font-weight="600">
+      <text x="360" y="42">W = 10 mil</text>
+      <text x="620" y="123">T = 1.4 mil</text>
+      <text x="78" y="198">H</text>
+      <text x="78" y="229">6 mil</text>
+    </g>
+    <text x="78" y="111">空气</text>
+    <text x="360" y="125" font-size="22">信号铜箔</text>
+    <text x="616" y="215">介质</text>
+    <text x="616" y="247">ε<tspan font-size="17" dy="5">r</tspan><tspan dy="-5"> = 4</tspan></text>
+    <text x="360" y="303" font-size="22">连续参考平面</text>
+    <path d="M154 347h48" stroke="#007975" stroke-width="3" stroke-dasharray="7 5"/>
+    <text x="390" y="355" font-size="22" fill="#33556b">部分电场线示意，未画阻焊层</text>
+  </g>
+</svg>

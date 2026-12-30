@@ -1,0 +1,20 @@
+id: chip-ate-drive-formats
+origin: interview
+question: ATE 数字通道的归零码和归一码有什么区别？运行数字测试前要设置哪些电平？
+roles: [hardware]
+companies: [纳芯微]
+topic: 芯片测试与验证
+tagSlugs: [ate-test, timing, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 两种码型都在数据边沿驱动当前位，在返回边沿回到约定电平。归零码回到低电平，归一码回到高电平。数据位与返回值相同时，返回时刻没有电平跳变。
+    - 假设连续驱动 `1 1 0`，每周期 100 ns，在周期起点后 20 ns 送数据、70 ns 返回，初始电平等于返回值。归零码在前两周期各产生一个 50 ns 高脉冲，归一码仅在第三周期产生一个 50 ns 低脉冲。
+    - 按被测器件（DUT）的供电域和引脚方向配电平。以 NI-Digital 为例，DUT 输入时，测试机用 `vil`、`vih` 分别驱动 0、1，具体电压按该测试项的输入条件选取。
+    - DUT 输出时，测试机释放驱动，按规定负载和采样时刻比较。低于 `vol` 才判低，高于 `voh` 才判高。落在两门限之间时，两种期望都不能判通过。
+    - 参考资料：[NI ConfigureTimeSetDriveEdges 的 format 和边沿参数](https://www.ni.com/docs/en-US/bundle/ni-digital-pattern-c-api-ref/page/group____root__ni_digital__functions__levels__and__timing_1ga5125a07e2f6d7470ee11f8afe378c683.html)、[NI-Digital 20.6 Configure Voltage Levels 的输入输出参数](https://www.ni.com/docs/en-US/bundle/ni-digital-api-reference/page/configure-voltage-levels.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

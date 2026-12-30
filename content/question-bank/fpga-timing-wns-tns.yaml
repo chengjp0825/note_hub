@@ -1,0 +1,21 @@
+id: fpga-timing-wns-tns
+origin: foundation
+basis: 依据 Vivado 时序汇总对最大延迟检查的统计规则编写，假设两次实现的约束和受检范围一致，用同一端点的多条失败路径考察去重。
+question: 两个实现的最差建立裕量相同，为什么总负裕量和失败端点数量可能不同？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [timing]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 在同一时序汇总范围内，WNS 只反映已分析的最大延迟检查中的最差裕量。两次实现即使最差值相同，其他端点仍可能有不同程度的违例，因而总负裕量 TNS 和失败端点数都可能不同。
+    - 对每个端点只取到达它的最差裕量。把这些值中小于零的相加得到 TNS，计数得到失败端点数。同一端点有多条违例路径也只计一次，正裕量不能抵消负裕量。
+    - 假设甲仅一个端点失败，两条路径裕量为 −0.30 和 −0.10 ns。乙有三个失败端点，最差裕量依次为 −0.30、−0.20 和 −0.10 ns。
+    - 两者 WNS 都是 −0.30 ns。甲的 TNS 为 −0.30 ns，乙为 −0.60 ns。比较前还要核对约束和受检端点范围，避免因漏检路径而误判时序改善。
+    - 参考资料：[AMD UG906 2025.1 时序汇总中的建立时间与最大延迟统计](https://docs.amd.com/r/2025.1-English/ug906-vivado-design-analysis/Setup-Area-Max-Delay-Analysis)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

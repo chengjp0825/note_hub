@@ -1,0 +1,19 @@
+# 海康威视嵌入式软件（应用）一面二面面经
+company: 海康威视
+role: 嵌入式软件（应用）
+year: null
+round: 视频面
+platform: 牛客
+url: https://ac.nowcoder.com/discuss/520516
+author: 飞起飞起
+source_type: 个人面经
+transcription: 原文节选（网络编程与内存分配段，编辑于 2020-09-22）
+questions:
+  - raw_question: "accept是阻塞的吗，为什么"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-accept-blocking
+  - raw_question: "malloc的底层实现（brk，mmap）"
+    classification: GENERAL
+    question_bank_ids:
+      - linux-malloc-backend

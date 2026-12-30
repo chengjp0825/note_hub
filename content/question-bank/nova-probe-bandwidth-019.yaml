@@ -8,12 +8,11 @@ topic: 测试与系统工程
 answers:
   hardware: |-
     ## 作答要点
-    - 探头带宽应按边沿而不是只按重复频率选择。
-    - 数字信号可先用 `f_edge≈0.5/t_r` 估算有效边沿频率，再让示波器和探头带宽至少为其 3–5 倍，并校核探头输入电容、接地和负载。
-    - RGMII 的数据/时钟重复频率为 125MHz，但边沿可能对应数百 MHz 甚至更高的频谱，因此不能简单选 125MHz 探头；
-    - 工程上常从 1GHz 以上带宽开始，再根据 SoC 输出边沿和测量目标确认。
-    - 用短接地弹簧、差分探头和带宽限制对照测量，避免探头本身改变波形。
-    - 参考：[Keysight 数字信号探头带宽说明](https://www.keysight.com/us/en/assets/7018-01247/application-notes/5989-5733.pdf)
+    - 先确定要测逻辑状态、时序还是过冲。千兆 RGMII 时钟是 125 MHz，数据在双沿传输，选带宽还得看最快的上升和下降沿。
+    - 按同一上升时间定义评估示波器与探头的组合。近似高斯响应时，10%–90% 上升时间满足 `tr × BW ≈ 0.35`，实测上升时间近似为信号和测量系统上升时间的平方和开根号。
+    - 例如信号上升时间为 1 ns，若系统上升时间为 0.33 ns，测得约 1.05 ns，误差约 5%。按上述近似，组合带宽约需 1.06 GHz。实际系数与频响有关，优先查组合规格。
+    - 检查输入电容、阻抗、量程和共模范围。单端测量缩短接地回路，差分测量检查两路时延和共模抑制。换低电容探头复测，判断探测是否改变被测边沿。
+    - 参考：[Tektronix 探头与测量系统](https://www.tek.com/en/documents/whitepaper/abcs-probes-primer) 和 [带宽与上升时间的关系](https://www.tek.com/en/support/faqs/how-bandwidth-related-rise-time-oscilloscopes)。
 tagSlugs:
   - test-measurement
 hardware_modules: []

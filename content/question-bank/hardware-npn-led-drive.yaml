@@ -1,0 +1,19 @@
+id: hardware-npn-led-drive
+origin: interview
+question: 用 NPN 三极管做低端开关驱动 LED，LED 接在哪里？调哪个电阻可以改变亮度？
+roles: [hardware]
+companies: [华为]
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - NPN 发射极接地，电源正端经限流电阻接 LED 阳极，阴极接集电极。开关饱和导通时，改变这只串联电阻就能调亮度，增大阻值会使灯变暗。
+    - 饱和时可估算 `I_LED ≈ (VCC − VF − VCE(sat)) / R`。假设电源为 5 V、两项压降分别为 2 V 和 0.2 V，选 560 Ω 得到约 5 mA。
+    - 基极电阻限制驱动电流，选值要让三极管在目标集电极电流下饱和，同时不超过驱动引脚允许的拉电流。减小 LED 串联电阻前还要核对 LED 允许的正向电流。
+    - 参考资料：[ROHM NPN 低端开关与饱和条件](https://techweb.rohm.com/product/transistors-diodes/transistors/27354/)、[普渡大学 ME588 三极管讲义第 19 页](https://engineering.purdue.edu/ME588/LectureNotes/Unit2c--ActiveElectronics%28Transistors%29.pdf)、[Adafruit LED 亮度调节实验](https://learn.adafruit.com/all-about-leds/adjusting-brightness)。
+hardware_modules: [control-actuator]
+design_stages: [schematic]
+interview_role: principle
+depth: L1
+cluster: null

@@ -1,0 +1,21 @@
+id: fpga-mean-fifo-handshake
+origin: interview
+question: 对输入样本分组累加求平均，怎样设计累加器与结果 FIFO 之间的读写接口？
+roles: [fpga]
+companies: [理工雷科]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 每组只向结果 FIFO 写一个平均值。仅在 `valid && ready` 时累加和计数，接收第 `N` 个样本时用 `sum + sample` 求平均，避免漏掉末样本。
+    - 例如四个无符号 8 位样本最多合计 1020，累加器至少 10 位。若规定向下取整，末拍总和右移两位，把结果存入暂存寄存器，再清零组计数和累加和。
+    - 暂存结果有效且 FIFO 未满时才拉高 `wr_en`。满时保留结果和有效位，最简单的做法是暂停接收新样本，直到写入成功，避免重复写或覆盖。
+    - 读写异步时可用 `XPM_FIFO_ASYNC`。复位和复位忙期间禁止读写，正常时写端看本域 `full`，读端仅在非空且下游已预留接收空间时发出 `rd_en`。
+    - 标准读模式下启用 `USE_ADV_FEATURES[12]`，按 `data_valid` 接收返回值。若读延迟为两拍，发起读时预留的空间要保持到数据返回。
+    - 参考资料：[AMD UG974 2025.1 异步 FIFO 的端口、标志延迟与参数](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_FIFO_ASYNC)、[AMD PG109 数据流传输握手条件](https://docs.amd.com/r/en-US/pg109-xfft/Basic-Handshake)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

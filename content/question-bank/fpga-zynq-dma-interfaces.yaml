@@ -1,0 +1,20 @@
+id: fpga-zynq-dma-interfaces
+origin: interview
+question: 在 Zynq 上通过 AXI DMA 交换 PS 和 PL 的数据，怎样判断各接口的主从关系？
+roles: [fpga]
+companies: [禾赛科技]
+topic: 高速接口与 FPGA
+tagSlugs: [high-speed-interface, fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 逐个接口看发起方。AXI 存储映射由发起地址事务的一端做主，AXI4-Stream 由送出数据的一端做主。同一个 AXI DMA 在不同接口上可以分别做主和从。
+    - 以 Zynq-7000 为例，PS 的 `M_AXI_GP0` 经互连读写 DMA 的 `S_AXI_LITE` 控制寄存器，PS 是主端，DMA 是从端。
+    - DMA 用 `M_AXI_MM2S` 发起 DDR 读，用 `M_AXI_S2MM` 发起 DDR 写。两者都是主端，经互连接到 PS 的从端 `S_AXI_HP0`。
+    - `M_AXIS_MM2S` 向 PL 送数，`S_AXIS_S2MM` 从 PL 收数。发送端驱动 `TVALID`，接收端驱动 `TREADY`，两者同拍有效才传输。
+    - 参考资料：[AMD UG585 Zynq-7000 的 PS 与 PL 接口主从表](https://docs.amd.com/r/en-US/ug585-zynq-7000-SoC-TRM/PS-PL-AXI-Interfaces)、[AMD PG021 AXI DMA 控制、内存与流端口表](https://docs.amd.com/r/en-US/pg021_axi_dma/Port-Descriptions)、[AMD PG109 AXI4-Stream 基本握手](https://docs.amd.com/r/en-US/pg109-xfft/Basic-Handshake)。
+hardware_modules: [fpga-platform]
+design_stages: [system-arch]
+interview_role: flow
+depth: L2
+cluster: null

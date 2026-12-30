@@ -1,0 +1,20 @@
+id: fpga-axis-stalled-last
+origin: foundation
+basis: 按 AXI4-Stream 协议检查器 PG145，假定接口带 TKEEP、TLAST，复位未激活，末拍已经有效。
+question: AXI4-Stream 末拍遇到反压时，数据和包尾、字节有效信号必须保持到什么时候？
+roles: [fpga]
+companies: []
+topic: 高速接口与 FPGA
+tagSlugs: [high-speed-interface]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 只在时钟上升沿同时采到 `TVALID=1` 和 `TREADY=1` 时完成一拍传输。末拍出现 `TLAST=1` 本身并不表示接收端已取走数据。
+    - 若 `TVALID=1` 而 `TREADY=0`，发送端必须继续拉高 `TVALID`，保持该拍的 `TDATA`、`TKEEP` 和 `TLAST`，一直到完成握手的采样沿。
+    - 只在握手时推进读指针和拍计数，按 `TVALID && TREADY && TLAST` 计包。用末拍连续停顿数个周期的激励检查信号稳定，并验证恢复后只收一次包尾。
+    - 参考资料：[AXI4-Stream Protocol Checker 2.0 协议断言](https://docs.amd.com/api/khub/documents/B18GeWPD8fFG6f4ogHK96g/content#page=10)、[PG141 AXI4-Stream 握手](https://docs.amd.com/r/en-US/pg141-dds-compiler/Basic-Handshake?contentId=m2gHCi6GupMFz8hN2RK6~A)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

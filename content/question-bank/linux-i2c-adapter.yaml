@@ -1,0 +1,20 @@
+id: linux-i2c-adapter
+origin: interview
+question: Linux I²C 适配器处于驱动体系的哪一层，承担什么职责？
+roles: [embedded-linux]
+companies: [诺瓦星云]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - `i2c_adapter` 位于总线控制器一侧，代表一段可发起传输的 I²C 总线。控制器驱动向 I²C 核心注册适配器，一段总线上可以挂多个外设。
+    - 每个外设用 `i2c_client` 表示，其中记录所在适配器和设备地址。与它绑定的 `i2c_driver` 负责解释芯片寄存器、配置功能和处理数据。
+    - 例如传感器要求先写寄存器号再读数据，设备驱动可用一次 `i2c_transfer()` 提交两条消息。核心通过适配器调用底层传输方法，中间用重复起始条件衔接。
+    - 适配器还报告支持的传输能力。若设备要求原生 I²C 组合传输，驱动应先检查相应能力，不能因为适配器能发 SMBus 命令就假定它支持。
+    - 参考资料：[Linux I²C 子系统的适配器、客户端与总线算法](https://docs.kernel.org/driver-api/i2c.html)、[Linux I²C 设备驱动的组合传输](https://docs.kernel.org/i2c/writing-clients.html)、[Linux v6.12 I²C 核心的消息传递路径](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/i2c/i2c-core-base.c)。
+hardware_modules: [board-bus]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

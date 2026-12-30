@@ -1,0 +1,20 @@
+id: chip-converter-selection
+origin: interview
+question: 为高速信号链选择 ADC 和 DAC 时，哪些参数决定它们是否满足速度和信号质量要求？
+roles: [hardware]
+companies: [重庆声光电]
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, data-acquisition, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把“高速”拆成信号所在频段、占用带宽和需要的动态范围。对基带直采，采样率要高于信号最高频率的两倍，还要给模拟抗混叠滤波器留出过渡带。
+    - 选 ADC 要同时查采样率和模拟输入带宽。按目标输入频率和幅度读 SINAD、SFDR 曲线，频率越高，同样的采样时钟抖动对信噪比的限制越明显。
+    - 选 DAC 要分清接口输入数据率与插值后的更新率。按目标输出频率、负载和输出幅度核对杂散及幅度下垂，确认重建滤波器能否压低最近的镜像。
+    - 例如基带延伸至 40 MHz，100 MS/s 采样时奈奎斯特频率只有 50 MHz。应结合带外干扰和滤波器能达到的抑制度判断是否提高采样率。
+    - 参考资料：[ADI 高速 ADC 的交流特性](https://www.analog.com/en/resources/technical-articles/understanding-ac-behaviors-of-high-speed-adcs.html)、[ADI MT-013 高速 DAC 性能评估](https://www.analog.com/media/en/training-seminars/tutorials/mt-013.pdf#page=14)、[ADI MT-017 插值 DAC 与镜像](https://www.analog.com/media/en/training-seminars/tutorials/mt-017.pdf#page=1)。
+hardware_modules: [analog-acquisition]
+design_stages: [selection]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: hardware-adc-alias-rejection
+origin: scenario
+basis: 依据 ADI MT-002 图 5 的实信号采样频谱设题。假设 ADC 对干扰仍有响应，前端线性，幅值均为峰值，忽略采样孔径衰减。
+question: 实数 ADC 以 100 kS/s 采集直流至 20 kHz 信号，输入另有 100 mV 的 87 kHz 干扰。若带内残留最多 100 μV，前置滤波需要多少衰减？数字低通能代替吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 87 kHz 落在第二奈奎斯特区，折回后为 `100 kHz − 87 kHz = 13 kHz`，恰好在有效通带内。采样后无法仅凭频率将它与真实的 13 kHz 信号分离。
+    - 在 87 kHz 处，模拟通路的幅度传输比须不超过 `100 μV / 100 mV = 0.001`，即至少衰减 60 dB。还需单独校核直流至 20 kHz 的幅度误差。
+    - 可单独注入 87 kHz 正弦并测量输出频谱。若把采样率改为 105 kS/s 而输入不动，折叠峰应移至 18 kHz，真实的 13 kHz 分量位置不变。
+    - 上述限值只针对这一干扰。对宽带输入还要检查各采样率整数倍附近能折入通带的频段，按总残留预算分配衰减。
+    - 参考资料：[ADI MT-002 第 5～6 页图 5 及采样前滤波分析](https://www.analog.com/media/en/training-seminars/tutorials/mt-002.pdf#page=5)。
+hardware_modules: [analog-acquisition]
+design_stages: [schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

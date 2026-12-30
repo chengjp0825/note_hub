@@ -1,5 +1,24 @@
+import { defineConfig } from 'vitepress'
+import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax'
 import { MermaidMarkdown } from 'vitepress-plugin-mermaid'
 import { readQuestionBankStats } from './lib/question-bank-config-data.mjs'
+import { checkQuestionPractice } from '../../scripts/question-links.mjs'
+
+// Markdown 渲染是同步的，先加载 MathJax 4 的扩展和字体数据。
+const math = await createMathjaxInstance({
+  svg: {
+    // 每个 SVG 自带字形，页面切换时不依赖其他公式的 ID。
+    fontCache: 'none',
+    // Vue 会移除 mjx-break 内的空格，行内公式保持为一个完整的 SVG。
+    linebreaks: { inline: false }
+  },
+  transformer(html, display) {
+    // 保留块公式的键盘焦点，便于在窄屏滚动长公式。
+    return display ? html.replace(/^<mjx-container /, '<mjx-container tabindex="0" ') : html
+  }
+})
+if (!math) throw new Error('MathJax 初始化失败')
+const mathStyle = await math.outputStyle()
 
 const questionBankStats = readQuestionBankStats()
 const questionBankSidebar = [
@@ -43,21 +62,36 @@ const questionBankSidebar = [
   }
 ]
 
-export default {
+export default defineConfig({
   lang: 'zh-CN',
   title: 'NoteHub',
   description: '笔记与技术分享',
   head: [
+    ['style', { id: 'mathjax-svg' }, mathStyle],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'alternate icon', href: '/favicon.svg' }]
   ],
 
-  // 1. 配置 Markdown
-  markdown: {
-    math: true,
-    config(md) {
-      MermaidMarkdown(md)
+  // 自行注册公式插件时，需让 Vue 在服务端保留 MathJax 的自定义标签。
+  vue: {
+    template: {
+      compilerOptions: { isCustomElement: tag => tag.startsWith('mjx-') }
     }
+  },
+  markdown: {
+    config(md) {
+      md.use(mathjax, math)
+      MermaidMarkdown(md, {})
+    }
+  },
+  transformHtml(html, _file, { page, pageData, content, siteData }) {
+    checkQuestionPractice(page, pageData.frontmatter, content, siteData.base)
+    // VitePress 1.6 也会预加载动态导入，shouldPreload 返回 false 仍会发出预取请求。
+    // 只移除已知可选脚本的加载提示，保留入口及其静态依赖。
+    return html.replace(
+      /<link rel="(?:modulepreload|prefetch)" href="[^"]*\/chunks\/(VPLocalSearchBox|Mermaid|medium-zoom\.esm|QuestionAnswer)\.[\w-]+\.js">/g,
+      (hint, name) => name === 'QuestionAnswer' && page !== 'question-bank/index.md' ? hint : ''
+    )
   },
 
   // 大型功能必须保留为按需加载，构建警告用于防止首次加载体积回升。
@@ -179,9 +213,13 @@ export default {
           text: 'SI/PI 信号与电源完整性',
           collapsed: false,
           items: [
+            { text: 'PCB 走线的 50 Ω', link: '/should-know/si-pi/pcb-trace-impedance' },
+            { text: '示波器上的方波', link: '/should-know/si-pi/oscilloscope-square-wave' },
             { text: 'AC 耦合', link: '/should-know/si-pi/ac-coupling' },
             { text: '差分信号', link: '/should-know/si-pi/differential-signaling-lvds' },
             { text: '预加重与去加重', link: '/should-know/si-pi/pre-emphasis-de-emphasis' },
+            { text: 'PCB 上的电源与地', link: '/should-know/si-pi/pcb-power-ground' },
+            { text: '芯片的供电网络', link: '/should-know/si-pi/chip-power-delivery' },
             { text: '滤波器设计', link: '/under-construction' },
           ],
         },
@@ -257,4 +295,4 @@ export default {
       ],
     },
   },
-}
+})

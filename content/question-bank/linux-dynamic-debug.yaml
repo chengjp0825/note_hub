@@ -1,0 +1,21 @@
+id: linux-dynamic-debug
+origin: foundation
+basis: 依据内核动态调试文档，假定已有管理员权限且目标驱动包含已登记的 pr_debug 或 dev_dbg 调用点。
+question: 内核已启用动态调试，怎样只打开某个驱动文件中指定函数的调试输出？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先在 `/proc/dynamic_debug/control` 查目标文件、函数、行号和当前标志。也可使用已挂载 debugfs 下的 `dynamic_debug/control`。确认模块已加载且调用点确实存在。
+    - 假设清单中有 `drivers/foo/bar.c` 的 `bar_probe`，向控制文件写入 `file drivers/foo/bar.c func bar_probe +p`。文件和函数条件要同时匹配，示例名称应换成清单中的实际值。
+    - 回读清单，确认只给目标调用点加上打印标志，再复现问题并观察内核日志。调用点未执行时，开关已开启也不会有新消息。
+    - 结束时对本次新开启的调用点用相同条件和 `-p` 关闭。若原来就有部分行在打印，按事先记录的行号恢复，避免影响其他调试会话。
+    - 参考资料：[动态调试](https://docs.kernel.org/admin-guide/dynamic-debug-howto.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L1
+cluster: null

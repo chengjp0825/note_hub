@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1104" viewBox="0 0 720 552" role="img" aria-labelledby="title desc">
+  <title id="title">源端匹配、远端开路时的阶跃响应</title>
+  <desc id="desc">开路电压为 1 V 的阶跃源经 50 Ω 电阻驱动 50 Ω 无损线。近端 A 在零时刻升至 0.5 V，远端 B 在一个单程延时后升至 1 V，近端 A 在两个单程延时后升至 1 V。</desc>
+  <rect width="720" height="552" rx="16" fill="#f5f8fb"/>
+  <g font-family="Arial, 'Noto Sans CJK SC', sans-serif" font-size="24" fill="#18374b">
+    <g stroke="#20394e" stroke-width="3" fill="none" stroke-linejoin="round">
+      <path d="M66 80V56h68m88 0h390M66 136v22h546"/>
+      <circle cx="66" cy="108" r="28" fill="white"/>
+      <path d="M49 118h15V97h17"/>
+      <rect x="134" y="45" width="88" height="22" fill="white"/>
+      <circle cx="611" cy="158" r="6" fill="white"/>
+    </g>
+    <text x="65" y="35" text-anchor="middle">1 V</text>
+    <text x="178" y="33" text-anchor="middle">50 Ω</text>
+    <circle cx="290" cy="56" r="8" fill="#007975"/>
+    <circle cx="611" cy="56" r="7" stroke="#b14f15" stroke-width="4" fill="white"/>
+    <text x="290" y="35" text-anchor="middle" fill="#006862" font-weight="bold">A</text>
+    <text x="611" y="35" text-anchor="middle" fill="#aa490e" font-weight="bold">B</text>
+    <text x="451" y="95" text-anchor="middle">50 Ω 传输线</text>
+    <path d="M318 125H582m-12-7 12 7-12 7" fill="none" stroke="#536c7e" stroke-width="2"/>
+    <rect x="425" y="104" width="52" height="36" fill="#f5f8fb"/>
+    <text x="451" y="133" text-anchor="middle" font-style="italic">τ</text>
+    <text x="651" y="114" text-anchor="middle">开路</text>
+    <path d="M26 193H694" stroke="#cad6df" stroke-width="2"/>
+
+    <!-- 两行共用时间轴及电压刻度。 -->
+    <path d="M126 235H664M126 337H664M126 391H664M126 493H664" stroke="#c5d2dd" stroke-width="1.5"/>
+    <path d="M126 286H664M126 442H664M177 211V503M348 211V503M519 211V503" stroke="#97adbf" stroke-width="1.5" stroke-dasharray="6 6" fill="none"/>
+    <path d="M177 337V286H519V235H664V337Z" fill="#008d83" opacity=".08"/>
+    <path d="M348 493V391H664V493Z" fill="#cd6720" opacity=".08"/>
+    <g stroke-width="5" fill="none" stroke-linejoin="round">
+      <path d="M126 337H177V286H519V235H664" stroke="#007975"/>
+      <path d="M126 493H348V391H664" stroke="#b14f15"/>
+    </g>
+    <g text-anchor="end" fill="#415b70" font-size="22">
+      <text x="111" y="243">1 V</text>
+      <text x="111" y="294">0.5 V</text>
+      <text x="111" y="345">0 V</text>
+      <text x="111" y="399">1 V</text>
+      <text x="111" y="450">0.5 V</text>
+      <text x="111" y="501">0 V</text>
+    </g>
+    <g font-size="28" font-weight="bold">
+      <text x="20" y="296" fill="#006862">A</text>
+      <text x="20" y="452" fill="#aa490e">B</text>
+    </g>
+    <text x="365" y="262" fill="#006862">回波到达</text>
+    <text x="200" y="419" fill="#aa490e">首次到达</text>
+    <path d="M469 253h35l-9-5m9 5-9 5" stroke="#007975" stroke-width="2" fill="none"/>
+    <path d="M304 410h30l-9-5m9 5-9 5" stroke="#b14f15" stroke-width="2" fill="none"/>
+    <g text-anchor="middle">
+      <text x="177" y="530">0</text>
+      <text x="348" y="530" font-style="italic">τ</text>
+      <text x="519" y="530" font-style="italic">2τ</text>
+      <text x="643" y="530">时间</text>
+    </g>
+  </g>
+</svg>

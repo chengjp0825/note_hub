@@ -1,0 +1,19 @@
+# 华为FPGA工程师面经
+company: 华为
+role: FPGA工程师
+year: null
+round: 未注明轮次
+platform: 牛客
+url: https://www.nowcoder.com/discuss/431982298230222848?sourceSSR=dynamic
+author: hoboe
+source_type: 个人面经
+transcription: 原文节选（第二个项目后的 SDRAM 突发读刷新与 IOB 追问，编辑于 2022-12-13）
+questions:
+  - raw_question: "如果等待一次突发完成以后可能导致刷新请求不能得到及时的响应，这时该怎么办"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-sdram-refresh-arbitration
+  - raw_question: "IOB的主要组成部分？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-io-block-paths

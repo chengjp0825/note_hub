@@ -1,0 +1,20 @@
+id: fpga-high-fanout-timing
+origin: interview
+question: 高扇出信号为什么可能引起时序违例？
+roles: [fpga]
+companies: [禾赛科技]
+topic: FPGA 逻辑设计
+tagSlugs: [timing]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 一个驱动端带很多分散的负载时，去往远端的布线可能很长。若数据到达时间晚于建立时间要求，路径裕量就会变成负值，即使中间只有很少几级逻辑也会违例。
+    - 把负载集中到驱动端附近也可能造成局部拥塞。高扇出网络占用大量布线资源，邻近网络被迫绕行，最终违例的路径可能经过另一条网。
+    - 先用 `report_high_fanout_nets` 找出可疑网络，查看驱动类型、负载和布局后的跨区分布，再在布线后用 `report_timing` 核对具体端点的裕量与布线延迟。
+    - 若确定是远距离分发使能信号拖慢路径，可按负载位置复制驱动寄存器，保持各副本同拍更新。重新布线后比较最差路径，不能只凭扇出数判定效果。
+    - 参考资料：[UG949 拥塞区域的高扇出网络与驱动复制](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Limit-High-Fanout-Nets-in-Congested-Areas?contentId=jREik_U61T15p_SGOsSyAA)、[UG906 高扇出网络报告](https://docs.amd.com/r/en-US/ug906-vivado-design-analysis/Report-High-Fanout-Nets)、[UG906 时序路径摘要与裕量计算](https://docs.amd.com/r/en-US/ug906-vivado-design-analysis/Timing-Path-Summary)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L2
+cluster: null

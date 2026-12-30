@@ -1,0 +1,21 @@
+id: linux-reset-controller
+origin: interview
+question: 驱动控制外设时，什么时候适合连续复位并解除复位，什么时候应把这两步分开？
+roles: [embedded-linux]
+companies: [景嘉微]
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 若外设只要求一次复位脉冲，控制器能保证规定的脉宽并自动解除复位，就可调用 `reset_control_reset()`。紧挨着写两次寄存器未必满足最小脉宽。
+    - 若外设要求复位期间先稳住时钟或设置引脚，就用支持电平控制的独占复位线。确认 `reset_control_assert()` 成功后完成这些步骤，满足保持时间再解除复位。
+    - 检查 `reset_control_deassert()` 的返回值，再按手册等待恢复时间或轮询就绪位并设置超时。解除复位成功时，芯片可能还不能接受总线访问。
+    - 例如 Linux v6.12 的 Goodix 触屏驱动先拉低复位引脚并调用 `msleep(20)`，再用中断引脚选择 I²C 地址，调用 `usleep_range(100, 2000)` 后才释放复位引脚。
+    - 共享电平复位线按引用计数管理。只要其他使用者仍要求解除复位，本驱动配对调用 `assert` 也未必改变引脚电平，不能依靠它单独重启外设。
+    - 参考资料：[Linux 复位控制器的脉冲、独占与共享语义](https://docs.kernel.org/driver-api/reset.html)、[Linux v6.12 Goodix 触屏的复位与地址选择](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/input/touchscreen/goodix.c)。
+hardware_modules: []
+design_stages: [rtl-fw, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

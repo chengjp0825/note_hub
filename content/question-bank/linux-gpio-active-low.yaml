@@ -1,0 +1,21 @@
+id: linux-gpio-active-low
+origin: foundation
+basis: 依据 Linux GPIO 描述符接口，以已配置为输入且极性为低有效的 GPIO 为例，比较逻辑值和原始电平。
+question: 同一个 GPIO 在设备树中标为低电平有效，驱动读到的逻辑值和引脚电平是什么关系？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, device-tree]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 设备树将这根线声明为 `GPIO_ACTIVE_LOW`。驱动通过相应描述符读取时，`gpiod_get_value()` 返回信号是否有效。引脚低电平对应 1，高电平对应 0。
+    - `gpiod_get_raw_value()` 忽略极性。同一低电平读到 0，同一高电平读到 1。判断信号是否有效时用逻辑接口，避免再取反一次。
+    - 先判断读取是否返回负错误码，再使用 0 或 1。对可能睡眠的 GPIO 控制器，例如 I²C 扩展器，在允许睡眠的上下文用 `gpiod_get_value_cansleep()` 或对应的原始值接口。
+    - 低有效描述信号极性。输入方向、上下拉和开漏等电气配置仍要按原理图和控制器能力分别检查。
+    - 参考资料：[Linux GPIO 描述符、睡眠限制与低有效语义](https://docs.kernel.org/driver-api/gpio/consumer.html)、[Linux v6.12 gpiod_get_value 的错误检查和极性转换](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/gpio/gpiolib.c)。
+hardware_modules: [board-bus]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

@@ -1,0 +1,22 @@
+id: sipi-ferrite-bead-peaking
+origin: scenario
+basis: 依据 ADI 磁珠偏置曲线和滤波器谐振案例编写。假设稳压器从磁珠前取反馈，磁珠后有低 ESR 去耦电容，可用同封装零欧电阻作对照，噪声来源尚未确认。
+question: 电源支路串入磁珠后，轻载时负载端的开关频率纹波反而变大，重载时不明显。怎样验证是否由磁珠和去耦电容谐振引起？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, test-measurement, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先查磁珠在噪声频段的电阻和电抗。若磁珠主要呈感性，与后端低 ESR 电容组成的滤波器可能阻尼不足。轻载若呈高阻，负载提供的阻尼更小，靠近谐振点的纹波反而会被放大。
+    - 在轻载、重载下分别比较磁珠和零欧电阻，保持输入电压、去耦和探测带宽一致。同步记录支路入口与负载端的频谱，跟踪开关频率和工作模式。若入口纹波也增大，而两端幅值比基本不变，先查上游噪声。
+    - 在各工作点从支路入口注入小幅扫频信号，用同步检测和关闭注入时的背景对照，分离原有开关纹波，再求注入响应的幅值比 `|V负载 / V入口|`。若轻载装磁珠时开关频率附近出现大于 1 的传递峰，换零欧后峰消失，就支持滤波器放大输入纹波的判断。
+    - 加载会同时改变负载交流阻抗和磁珠直流偏置。查对应电流下的磁珠阻抗曲线，仿真时分别固定负载阻抗或磁珠模型，比较峰位与峰高。偏置增大可能使电感下降，重载时峰变小未必全靠负载阻尼。
+    - 可在负载端另并一条电阻与电容串联的阻尼支路，保留原去耦。若传递峰降低而入口纹波相近，检查负载端纹波是否随之下降，再复测全负载范围的直流压降、瞬态和高频衰减。
+    - 参考资料：[ADI Ferrite Beads Demystified 图 3、4 的偏置与谐振特性及图 7、9 的阻尼试验](https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [selection, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

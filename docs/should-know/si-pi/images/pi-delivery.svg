@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="892" viewBox="0 0 720 446" role="img" aria-labelledby="title desc">
+  <title id="title">从稳压器到片内负载的供电回路</title>
+  <desc id="desc">板上的稳压器与储能、去耦电容经电源平面和地平面供电，芯片借助焊球和封装连接，封装与片内电容可在更短的回路内提供电流。</desc>
+<rect x="0" y="0" width="720" height="446" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<rect x="23" y="254" width="674" height="132" rx="8" fill="#e4eaf1" stroke="#9bafbf" stroke-width="2"/>
+<rect x="324" y="132" width="360" height="98" rx="9" fill="#d6eae5" stroke="#6aaba2" stroke-width="2"/>
+<rect x="458" y="29" width="196" height="102" rx="9" fill="#dce7f7" stroke="#295a99" stroke-width="2"/>
+<circle cx="350" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<circle cx="408" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<circle cx="466" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<circle cx="524" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<circle cx="582" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<circle cx="640" cy="242" r="10" fill="#8090a4" stroke="none" stroke-width="2"/>
+<text x="32" y="237" font-size="23" text-anchor="start" font-weight="600" fill="#435e72">PCB</text>
+<text x="335" y="111" font-size="23" text-anchor="start" font-weight="600" fill="#007b72">封装</text>
+<path d="M360 120v15" stroke="#007b72" fill="none" stroke-width="2"/>
+<text x="438" y="65" font-size="23" text-anchor="end" font-weight="600" fill="#295a99">裸片</text>
+<path d="M442 58 459 58" stroke="#295a99" fill="none" stroke-width="2"/>
+<path d="M350 286V157H480V57H608" stroke="#b14f15" fill="none" stroke-width="5"/>
+<path d="M408 356V205H510V103H608" stroke="#007b72" fill="none" stroke-width="5"/>
+<path d="M64 286 350 286" stroke="#b14f15" fill="none" stroke-width="5"/>
+<path d="M64 356 408 356" stroke="#007b72" fill="none" stroke-width="5"/>
+<rect x="580" y="63" width="55" height="35" rx="3" fill="#fff" stroke="#295a99" stroke-width="2"/>
+<text x="607" y="87" font-size="18" text-anchor="middle" font-weight="600" fill="#295a99">负载</text>
+<path d="M608 57 608 63" stroke="#b14f15" fill="none" stroke-width="3"/>
+<path d="M608 98 608 103" stroke="#007b72" fill="none" stroke-width="3"/>
+<path d="M510 57 510 75" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M510 85 510 103" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M496 75 524 75" stroke="#183749" fill="none" stroke-width="4"/>
+<path d="M496 85 524 85" stroke="#183749" fill="none" stroke-width="4"/>
+<circle cx="510" cy="57" r="4" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="510" cy="103" r="4" fill="#007b72" stroke="none" stroke-width="2"/>
+<path d="M453 157 453 176" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M453 186 453 205" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M439 176 467 176" stroke="#183749" fill="none" stroke-width="4"/>
+<path d="M439 186 467 186" stroke="#183749" fill="none" stroke-width="4"/>
+<circle cx="453" cy="157" r="4" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="453" cy="205" r="4" fill="#007b72" stroke="none" stroke-width="2"/>
+<path d="M173 286 173 316" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M173 326 173 356" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M159 316 187 316" stroke="#183749" fill="none" stroke-width="4"/>
+<path d="M159 326 187 326" stroke="#183749" fill="none" stroke-width="4"/>
+<circle cx="173" cy="286" r="4" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="173" cy="356" r="4" fill="#007b72" stroke="none" stroke-width="2"/>
+<path d="M280 286 280 316" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M280 326 280 356" stroke="#183749" fill="none" stroke-width="3"/>
+<path d="M266 316 294 316" stroke="#183749" fill="none" stroke-width="4"/>
+<path d="M266 326 294 326" stroke="#183749" fill="none" stroke-width="4"/>
+<circle cx="280" cy="286" r="4" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="280" cy="356" r="4" fill="#007b72" stroke="none" stroke-width="2"/>
+<rect x="51" y="300" width="66" height="42" rx="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<path d="M80 286 80 300" stroke="#b14f15" fill="none" stroke-width="3"/>
+<path d="M80 342 80 356" stroke="#007b72" fill="none" stroke-width="3"/>
+<text x="84" y="328" font-size="20" text-anchor="middle" font-weight="600" fill="#183749">稳压</text>
+<text x="172" y="160" font-size="21" text-anchor="middle" font-weight="600" fill="#183749">储能电容</text>
+<path d="M173 170V270" stroke="#435e72" fill="none" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="271" y="209" font-size="21" text-anchor="middle" font-weight="600" fill="#183749">去耦电容</text>
+<path d="M280 217V270" stroke="#435e72" fill="none" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="605" y="188" font-size="22" text-anchor="middle" font-weight="600" fill="#183749">封装电容</text>
+<path d="M475 180 548 180" stroke="#435e72" fill="none" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="571" y="296" font-size="22" text-anchor="middle" font-weight="600" fill="#b14f15">电源平面</text>
+<text x="571" y="364" font-size="22" text-anchor="middle" font-weight="600" fill="#007b72">地平面</text>
+<path d="M360 286 512 286M418 356 524 356" stroke="#435e72" fill="none" stroke-width="1.5" stroke-dasharray="7 6"/>
+<circle cx="350" cy="286" r="4" fill="#b14f15"/>
+<circle cx="408" cy="356" r="4" fill="#007b72"/>
+<text x="360" y="424" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">供电与回流路径示意，省略分布寄生参数</text>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+id: linux-kthread-messaging
+origin: interview
+question: 两个 Linux 内核线程之间怎样传递消息，如何区分传数据和发完成通知？
+roles: [embedded-linux]
+companies: [南京叶子科技公司]
+topic: 嵌入式 Linux
+tagSlugs: [linux-kernel]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 连续传多条消息可用 `kfifo` 保存数据，用等待队列通知接收线程有消息可取。只需知道某项工作何时结束时，用 `completion`，结果数据另存。
+    - 单写单读时，让 `kfifo` 每个元素保存一条定长消息。用 `kfifo_in` 写入一条，返回 1 才调用 `wake_up` 唤醒接收方，返回 0 则向上层报告队满。
+    - 接收线程用 `wait_event_interruptible` 等待队列非空或收到停止请求。先处理信号中断和停止请求，再用 `kfifo_out` 取消息并核对条数。
+    - 一次性任务可先初始化完成量，工作线程结束时调用 `complete()`。即使它先于 `wait_for_completion()` 执行，随后等待的线程也能消费这次通知。
+    - 带超时的等待提前返回时，工作线程可能还会调用 `complete()`。要等相关访问都结束后再释放包含完成量的对象，避免迟到的通知访问已释放内存。
+    - 参考资料：[Linux 6.12 kfifo 入队、出队与并发条件](https://docs.kernel.org/6.12/core-api/kernel-api.html)、[Linux 6.12 等待队列与内核线程停止条件](https://docs.kernel.org/6.12/driver-api/basics.html)、[Linux 6.12 completion 等待、通知与对象寿命](https://docs.kernel.org/6.12/scheduler/completion.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,146 +1,91 @@
 <script setup lang="ts">
-import { useVirtualizer } from '@tanstack/vue-virtual'
-import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { QUESTION_BANK_KEY } from '../composables/useQuestionBank'
-import { QUESTION_ROLE_LABELS, RATING_LABELS } from '../lib/question-bank-client'
+import { RATING_LABELS, type QuestionRole } from '../lib/question-bank-client'
+import { ORIGIN_LABELS } from '../lib/question-bank-origin.mjs'
 
 const bank = inject(QUESTION_BANK_KEY)
 if (!bank) throw new Error('QuestionBankList must be used inside QuestionBank')
 
 const { loading, items, message, pagedItems, page, pageCount, normalizedPageSize, ratings, active, open } = bank
-
+const { roles, company, topic, activeTagLabel } = bank
+const { ratingLoadError, failedRatingIds, searching, recoveryOptions, scrollToQuestionList } = bank
 const ratingLabels = RATING_LABELS
-const shortRoleLabels: Record<string, string> = {
+const shortRoleLabels: Record<QuestionRole, string> = {
   hardware: '硬件',
-  'embedded-linux': '嵌入式 Linux',
-  'embedded-mcu': '嵌入式 MCU',
+  'embedded-linux': 'Linux',
+  'embedded-mcu': 'MCU',
   fpga: 'FPGA'
 }
 
-const scroll = ref<HTMLElement | null>(null)
-const virtualizer = useVirtualizer({
-  count: () => pagedItems.value.length,
-  getScrollElement: () => scroll.value,
-  estimateSize: () => 98,
-  overscan: 4
-})
-const virtualItems = computed(() => virtualizer.value.getVirtualItems())
-const safeVirtualItems = computed(() => virtualItems.value.filter((row) => row && pagedItems.value[row.index]))
-const totalSize = computed(() => virtualizer.value.getTotalSize())
+// 单选岗位时列表已有统一范围。多选是并集，保留每道题实际命中的岗位。
+const pagedCards = computed(() => pagedItems.value.map(item => {
+  const matched = roles.value.length ? item.roles.filter(role => roles.value.includes(role)) : item.roles
+  const others = item.companies.filter(name => name !== company.value)
+  return {
+    item,
+    roleText: roles.value.length === 1 ? '' : matched.map(role => shortRoleLabels[role]).join(' / '),
+    sourceText: item.origin && item.origin !== 'interview'
+      ? ORIGIN_LABELS[item.origin]
+      : (company.value && others.length ? '另有 ' : '') + others.join('、'),
+    tags: item.tags.filter(label => label !== activeTagLabel.value).slice(0, 2)
+  }
+}))
 
-function roleSummary(roles: string[]) {
-  return roles
-    .map((role) => shortRoleLabels[role] || QUESTION_ROLE_LABELS[role as keyof typeof QUESTION_ROLE_LABELS] || role)
-    .join(' / ')
+function changePage(step: number, event: MouseEvent) {
+  const next = page.value + step
+  if (searching.value || next < 1 || next > pageCount.value) return
+  page.value = next
+  scrollToQuestionList(event.detail === 0)
 }
-
-function depthClass(depth: string) {
-  return `depth-${depth.toLowerCase()}`
-}
-
-function measureCards() {
-  if (typeof document === 'undefined') return
-  const cards = [...document.querySelectorAll<HTMLElement>('.bank .list .card')]
-  const rows = safeVirtualItems.value
-  cards.forEach((card, index) => {
-    const row = rows[index]
-    if (!row) return
-    card.dataset.index = String(row.index)
-    virtualizer.value.measureElement(card)
-  })
-}
-
-function prevPage() {
-  if (page.value > 1) page.value -= 1
-}
-
-function nextPage() {
-  if (page.value < pageCount.value) page.value += 1
-}
-
-watch(pagedItems, () => {
-  virtualizer.value.setOptions({ ...virtualizer.value.options, count: pagedItems.value.length })
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-watch(page, () => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-watch(ratings, () => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
-
-onMounted(() => {
-  nextTick(() => {
-    virtualizer.value.measure()
-    measureCards()
-  })
-})
 </script>
 
 <template>
+  <p v-if="ratingLoadError" role="alert">{{ ratingLoadError }}</p>
   <div v-if="loading" class="empty">正在加载题库…</div>
-  <div v-else-if="items.length" ref="scroll" class="list">
-    <div :style="{ height: `${totalSize}px`, position: 'relative' }">
-      <button
-        v-for="row in safeVirtualItems"
-        :key="pagedItems[row.index].id"
-        type="button"
-        class="card"
-        :class="{ active: active?.id === pagedItems[row.index].id }"
-        :aria-current="active?.id === pagedItems[row.index].id ? 'true' : undefined"
-        :style="{ transform: `translateY(${row.start}px)` }"
-        @click="open(pagedItems[row.index], $event)"
-      >
-        <i class="index">{{ String((page - 1) * normalizedPageSize + row.index + 1).padStart(2, '0') }}</i>
-        <span class="card-main">
-          <strong>{{ pagedItems[row.index].question }}</strong>
-          <span class="card-meta">
-            <span
-              v-if="ratings[pagedItems[row.index].id]"
-              class="rating-dot"
-              :class="`rating-${ratings[pagedItems[row.index].id]}`"
-              role="img"
-              :title="ratingLabels[ratings[pagedItems[row.index].id]]"
-              :aria-label="ratingLabels[ratings[pagedItems[row.index].id]]"
-            />
-            <span
-              class="depth"
-              :class="depthClass(pagedItems[row.index].depth)"
-              :title="`难度 ${pagedItems[row.index].depth}`"
-            >{{ pagedItems[row.index].depth }}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ roleSummary(pagedItems[row.index].roles) }}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ pagedItems[row.index].companies.join('、') }}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="meta-text">{{ pagedItems[row.index].topic }}</span>
-            <template v-if="pagedItems[row.index].tags.length">
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span class="meta-tag">#{{ pagedItems[row.index].tags[0] }}</span>
-              <span v-if="pagedItems[row.index].tags[1]" class="meta-tag">#{{ pagedItems[row.index].tags[1] }}</span>
-            </template>
-          </span>
+  <div v-else-if="items.length" class="list" :aria-busy="searching">
+    <button
+      v-for="({ item, roleText, sourceText, tags }, index) in pagedCards"
+      :key="item.id"
+      :id="`qb-card-${item.id}`"
+      type="button"
+      class="card"
+      :disabled="searching"
+      :class="{ active: active?.id === item.id }"
+      :aria-current="active?.id === item.id ? 'true' : undefined"
+      @click="open(item, $event)"
+    >
+      <i class="index">{{ String((page - 1) * normalizedPageSize + index + 1).padStart(2, '0') }}</i>
+      <span class="card-main">
+        <strong>{{ item.question }}</strong>
+        <span class="card-meta">
+          <span class="depth" :class="`depth-${item.depth}`" :title="`难度 ${item.depth}`">{{ item.depth }}</span>
+          <span v-if="failedRatingIds.has(item.id)" class="save-error">评分未保存</span>
+          <span v-else-if="!ratingLoadError && Object.hasOwn(ratings, item.id)" class="rating-dot" :class="`rating-${ratings[item.id]}`">{{ ratingLabels[ratings[item.id]] }}</span>
+          <span v-if="roleText" class="meta-text">{{ roleText }}</span>
+          <span v-if="sourceText" class="meta-text">{{ sourceText }}</span>
+          <span v-if="item.topic !== topic" class="meta-text" :class="{ 'meta-topic': roleText || sourceText }">{{ item.topic }}</span>
+          <span v-for="label in tags" :key="label" class="meta-tag">#{{ label }}</span>
         </span>
-        <span class="arrow" aria-hidden="true">→</span>
+      </span>
+      <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 3 5 5-5 5" />
+      </svg>
+    </button>
+  </div>
+  <div v-else-if="message || searching" class="empty" role="status">{{ message || '正在筛选…' }}</div>
+  <div v-else class="empty" role="status">
+    没有找到匹配题目，请调整关键词或筛选条件。
+    <div v-if="recoveryOptions.length" class="recovery">
+      <button v-for="option in recoveryOptions" :key="option.label" type="button" @click="option.clear">
+        清除{{ option.label }} · 查看 {{ option.count }} 题
       </button>
     </div>
   </div>
-  <div v-else class="empty">{{ message || '没有找到匹配题目，请调整关键词或筛选条件。' }}</div>
   <nav v-if="pageCount > 1" class="pagination" aria-label="题目分页">
-    <button type="button" :disabled="page === 1" @click="prevPage">上一页</button>
+    <button type="button" :disabled="searching || page === 1" @click="changePage(-1, $event)">上一页</button>
     <span>第 {{ page }} / {{ pageCount }} 页</span>
-    <button type="button" :disabled="page === pageCount" @click="nextPage">下一页</button>
+    <button type="button" :disabled="searching || page === pageCount" @click="changePage(1, $event)">下一页</button>
   </nav>
 </template>
 
@@ -149,54 +94,26 @@ onMounted(() => {
   border-top: 1px solid var(--qb-border);
   border-bottom: 1px solid var(--qb-border);
   background: transparent;
-  overflow: clip;
-  scrollbar-gutter: stable;
 }
 
 .card {
-  position: absolute;
-  left: 0;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  grid-template-columns: 26px minmax(0, 1fr) 16px;
   align-items: start;
-  gap: 10px;
-  box-sizing: border-box;
+  gap: 12px;
   width: 100%;
-  min-height: 96px;
-  margin: 0;
-  padding: 16px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+  padding: 16px 10px;
   color: var(--vp-c-text-1);
   text-align: left;
-  font: inherit;
-  cursor: pointer;
   transition: background-color 0.16s ease;
 }
 
-.card::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 14px;
-  height: 1px;
-  background: var(--qb-border);
-  transition: opacity 0.16s ease;
-}
-
-.card:last-child::after {
-  display: none;
+.card + .card {
+  border-top: 1px solid var(--qb-border);
 }
 
 .card:hover {
-  background: color-mix(in srgb, var(--vp-c-text-1) 5%, transparent);
-}
-
-.card:hover::after,
-.card.active::after {
-  opacity: 0;
+  background: var(--qb-accent-tint);
 }
 
 .card:focus-visible {
@@ -210,15 +127,14 @@ onMounted(() => {
 }
 
 .card .index {
-  padding-top: 2px;
   color: var(--vp-c-text-2);
-  font: 600 0.78rem/1.5 var(--vp-font-family-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font: 500 0.8125rem/24px var(--vp-font-family-mono);
 }
 
 .card:hover .index,
-.card.active .index {
+.card:hover .arrow,
+.card.active .index,
+.card.active .arrow {
   color: var(--qb-accent-strong);
 }
 
@@ -226,109 +142,85 @@ onMounted(() => {
   display: grid;
   gap: 8px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card strong {
-  display: block;
-  min-width: 0;
   color: var(--vp-c-text-1);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 650;
   line-height: 1.5;
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
 .card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 4px 12px;
   min-width: 0;
   color: var(--vp-c-text-2);
-  font-size: 0.78rem;
-  line-height: 1.5;
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 .depth {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-}
-
-.depth-1 {
-  background: var(--vp-c-green-soft);
-  color: var(--vp-c-green-1);
-}
-
-.depth-2 {
-  background: var(--vp-c-yellow-soft);
-  color: var(--vp-c-yellow-1);
-}
-
-.depth-3 {
-  background: var(--vp-c-red-soft);
-  color: var(--vp-c-red-1);
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .rating-dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rating-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
+  background: currentColor;
 }
 
-.rating-dot.rating-mastered {
-  background: var(--vp-c-green-1);
+.rating-mastered {
+  color: var(--vp-c-green-1);
 }
 
-.rating-dot.rating-uncertain {
-  background: var(--vp-c-yellow-1);
+.rating-uncertain {
+  color: var(--vp-c-yellow-1);
 }
 
-.rating-dot.rating-review {
-  background: var(--vp-c-red-1);
+.rating-review,
+.save-error {
+  color: var(--vp-c-red-1);
 }
 
-.meta-sep {
-  color: var(--vp-c-text-2);
-  opacity: 0.55;
+.save-error {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .meta-text {
-  color: var(--vp-c-text-2);
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .meta-tag {
-  color: var(--vp-c-text-2);
-  opacity: 0.72;
-  white-space: nowrap;
+  font-size: 0.75rem;
 }
 
 .arrow {
+  width: 16px;
+  height: 16px;
+  align-self: center;
   color: var(--vp-c-text-3);
-  opacity: 0.55;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  text-align: right;
-  transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.16s ease, color 0.16s ease;
 }
 
 .card:hover .arrow {
-  color: var(--vp-c-text-1);
-  opacity: 1;
   transform: translateX(2px);
-}
-
-.card.active .arrow {
-  color: var(--qb-accent-strong);
-  opacity: 1;
 }
 
 .empty {
@@ -336,6 +228,27 @@ onMounted(() => {
   color: var(--vp-c-text-2);
   font-size: 0.86rem;
   text-align: center;
+}
+
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.recovery button {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--qb-accent-soft);
+  color: var(--qb-accent-strong);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.card:disabled {
+  cursor: progress;
 }
 
 .pagination {
@@ -385,15 +298,18 @@ onMounted(() => {
 
 @media (max-width: 640px) {
   .card {
-    grid-template-columns: 24px minmax(0, 1fr) 14px;
+    grid-template-columns: 20px minmax(0, 1fr) 14px;
     gap: 6px;
-    min-height: 0;
-    padding: 14px 10px;
+    padding: 14px 0;
   }
 
-  .card::after {
-    right: 10px;
-    left: 10px;
+  .arrow {
+    width: 14px;
+    height: 14px;
+  }
+
+  .card:hover .arrow {
+    transform: none;
   }
 
   .card strong {
@@ -401,7 +317,13 @@ onMounted(() => {
   }
 
   .card-meta {
-    font-size: 0.74rem;
+    gap: 3px 8px;
+    font-size: 0.76rem;
+  }
+
+  .meta-tag,
+  .meta-topic {
+    display: none;
   }
 
   .pagination {
@@ -410,7 +332,7 @@ onMounted(() => {
 
   .pagination button {
     min-width: 74px;
-    height: 34px;
+    height: 40px;
   }
 }
 </style>

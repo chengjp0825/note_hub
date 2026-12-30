@@ -1,0 +1,20 @@
+id: fpga-latch-master-slave
+origin: interview
+question: 怎样用两个透明锁存器构成上升沿触发的 D 触发器？
+roles: [fpga]
+companies: [芯动科技]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 把两个 D 锁存器串联，主锁存器低电平透明，从锁存器高电平透明。若两者的使能都是高有效，主级用反相时钟使能，从级用原时钟使能。
+    - 时钟低时主级跟随 D，从级关闭，Q 保持旧值。上升沿到来时主级锁住输入，从级打开，经过传播延迟后 Q 才反映本次采样值。
+    - 高电平期间主级隔离 D 的后续变化。下降沿从级关闭，主级重新跟随 D，因此 Q 保持到下一次上升沿。
+    - 两级若因时钟偏斜而同时透明，D 可能直接传到 Q。实际电路须控制相位重叠并满足建立、保持时间，在 FPGA 中通常直接写上升沿触发的寄存器。
+    - 参考资料：[加州大学河滨分校时序逻辑讲义第 3 页的主从 D 触发器](https://cs.ucr.edu/~ehwang/courses/cs120b/flipflop.pdf#page=3)、[AMD UG901 锁存器推断与告警](https://docs.amd.com/r/2024.2-English/ug901-vivado-synthesis/Latches)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

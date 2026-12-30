@@ -1,0 +1,21 @@
+id: hardware-crystal-load-capacitance
+origin: foundation
+basis: 采用 ST AN2867 第 3.3 节的 Pierce 振荡器负载模型。两端对地电容相同，所有引脚与布线寄生已折算为跨晶体的等效电容。
+question: 晶体标称负载电容为 12 pF，跨晶体等效寄生为 3 pF。两侧各焊 12 pF 合适吗？若换板后寄生增至 5 pF，外接电容应怎样改？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, analog-circuits, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 从晶体两端看，两只对地电容经公共地串联，再与等效寄生并联。负载为 `CL = C1 × C2 / (C1 + C2) + Cs`。
+    - 两侧相等时外接电容只贡献单只的一半。各焊 12 pF 得到 `6 + 3 = 9 pF`，原板应从每侧 `2 × (12 − 3) = 18 pF` 起试。
+    - 换板后若保留 18 pF，负载变为 14 pF。改为每侧 14 pF，等效负载才回到 `7 + 5 = 12 pF`。
+    - 这是频率匹配的初值。计入电容容差与寄生估计误差后，复测频偏和起振裕量。直接探测晶体脚时，探头输入电容也会改变负载。
+    - 参考资料：[ST AN2867 Rev 25 第 3.3 节 Load capacitance](https://www.st.com/resource/en/application_note/an2867-oscillator-design-guide-for-stm8afals-stm32-mcus-and-mpus-stmicroelectronics.pdf#page=12)。
+hardware_modules: [clock]
+design_stages: [schematic, pcb-si-pi]
+interview_role: principle
+depth: L2
+cluster: null

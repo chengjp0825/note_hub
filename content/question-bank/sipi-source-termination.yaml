@@ -1,0 +1,20 @@
+id: sipi-source-termination
+origin: interview
+question: 驱动器内阻为 18 Ω，题目只说负载为 50 Ω，源端串联匹配电阻应选多大？
+roles: [hardware]
+companies: [华为]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 仅知道驱动器内阻 18 Ω 和负载 50 Ω，无法唯一确定源端串联电阻。源端匹配要求驱动器内阻与串阻之和接近走线特性阻抗 `Z0`。
+    - 若原题的 50 Ω 是对地纯电阻，且走线也为 50 Ω，远端本已匹配。若再串 32 Ω，忽略线损时负载仅得开路电压的一半，须核对接收电平和驱动电流。
+    - 另设点对点走线为 50 Ω、远端输入近似开路，按 18 Ω 等效内阻估算，靠近驱动端的串阻可先选 `50 − 18 = 32 Ω`。
+    - 在高阻负载、低损耗的算例中，发出的阶跃约为开路幅度的一半，到达远端后同相反射使电压接近全幅，回波到达匹配源端后被吸收。
+    - 参考资料：[TI SNLA188 第 2.2.3.3 节串联端接](https://www.ti.com/lit/ug/snla188/snla188.pdf)、[ADI MT-097 图 4 源端与远端端接](https://www.analog.com/media/en/training-seminars/tutorials/MT-097.pdf)、[TI SCAA082A 第 1.3.2 节反射系数](https://www.ti.com/lit/an/scaa082a/scaa082a.pdf)。
+hardware_modules: [pcb-si-pi]
+design_stages: [schematic, pcb-si-pi]
+interview_role: tradeoff
+depth: L2
+cluster: null

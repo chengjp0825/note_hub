@@ -1,0 +1,27 @@
+# 禾赛科技FPGA开发工程师二面面经
+company: 禾赛科技
+role: FPGA开发工程师
+year: null
+round: 二面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/432687081773629440
+author: 捧猫少女
+source_type: 个人面经
+transcription: 原文节选（第 4、6、8、9 题，含多周期约束及动态延时追问，发帖于 2022-12-14）
+questions:
+  - raw_question: "为什么扇出高会引起时序违例？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-high-fanout-timing
+  - raw_question: "说一下AXI写数据过程"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-axi-write-channels
+  - raw_question: "multicycle怎么看两个沿？"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-multicycle-edges
+  - raw_question: "如果延迟500突然变200怎么做？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-programmable-delay-step

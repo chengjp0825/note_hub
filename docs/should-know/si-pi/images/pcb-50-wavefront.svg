@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="812" viewBox="0 0 720 406" role="img" aria-labelledby="title desc">
+  <title id="title">阶跃沿一根 10 cm 走线传播的两个瞬间</title>
+  <desc id="desc">每格 1 cm。240 ps 时前 4 cm 的电压为 0.5 V，300 ps 时前 5 cm 为 0.5 V。波前右边仍是 0 V。正负号分别示意信号线和参考面上的电荷。</desc>
+  <defs>
+    <!-- 每格表示连续走线上的 1 cm，刻度线仅用于读图。 -->
+    <pattern id="marks" x="80" width="56" height="100" patternUnits="userSpaceOnUse">
+      <path d="M0 0V100" stroke="#8298a8" stroke-width="2" stroke-opacity=".48"/>
+    </pattern>
+    <g id="line">
+      <path d="M80 0H640M80 76H640" fill="none" stroke="#eeb07a" stroke-width="22"/>
+      <rect x="80" y="-11" width="560" height="98" fill="url(#marks)"/>
+      <path d="M80-11H640V87H80ZM80 11H640M80 65H640" fill="none" stroke="#85502d" stroke-width="1.5"/>
+      <text x="47" y="8" font-weight="bold">A</text>
+      <text x="673" y="8" font-weight="bold">B</text>
+      <text x="536" y="47">0 V</text>
+      <text x="192" y="47" font-weight="bold">0.5 V</text>
+    </g>
+    <path id="charge" d="M-8 0H8M0-8V8M-8 76H8" stroke="#512605" stroke-width="3"/>
+    <g id="initial">
+      <rect x="80" y="11" width="224" height="54" fill="#bce4de"/>
+      <use href="#line"/>
+      <use href="#charge" x="108"/>
+      <use href="#charge" x="164"/>
+      <use href="#charge" x="220"/>
+      <use href="#charge" x="276"/>
+    </g>
+  </defs>
+  <rect width="720" height="406" rx="16" fill="#f5f8fb"/>
+  <g font-family="Arial, 'Noto Sans CJK SC', sans-serif" font-size="24" fill="#17364d" text-anchor="middle">
+    <text x="80" y="43" text-anchor="start" font-weight="bold">240 ps</text>
+    <text x="322" y="43" text-anchor="start" fill="#006862">波前到达 4 cm</text>
+    <use href="#initial" y="78"/>
+    <path d="M304 29V175" stroke="#007975" stroke-width="3" stroke-dasharray="6 4"/>
+    <path d="M297 51h14l-7 10Z" fill="#007975"/>
+    <text x="80" y="224" text-anchor="start" font-weight="bold">300 ps</text>
+    <text x="378" y="224" text-anchor="start" fill="#006862">波前到达 5 cm</text>
+    <rect x="304" y="270" width="56" height="54" fill="#ffdb9c"/>
+    <use href="#initial" y="259"/>
+    <use href="#charge" x="332" y="259"/>
+    <path d="M360 210V346" stroke="#007975" stroke-width="3" stroke-dasharray="6 4"/>
+    <path d="M353 232h14l-7 10Z" fill="#007975"/>
+    <path d="M304 351v12h56v-12M332 363v13h38" fill="none" stroke="#a24b19" stroke-width="2.5"/>
+    <text x="380" y="384" text-anchor="start" fill="#9b450f">刚充电的 1 cm</text>
+  </g>
+</svg>

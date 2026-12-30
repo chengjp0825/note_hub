@@ -1,0 +1,21 @@
+id: hardware-uart-baud-budget
+origin: scenario
+basis: 按 ADI 的 UART 帧内同步模型编题。假设只在起始沿同步，以发送位宽计，采样允许偏离中心四分之一位，起始同步不确定度至多一个接收时钟周期。
+question: UART 使用 8N1 和 16 倍过采样，起始同步最多偏一拍，只有每位中间 50% 可靠。两端实际波特率相对标称各可偏 ±1.1%，能保证停位采样吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 从起始下降沿到停位中心跨 `1 + 8 + 0.5 = 9.5` 位。每帧重新同步，帧内越靠后，收发位宽差积累的偏移越大。
+    - 取发送最快、接收最慢。接收位宽与发送位宽之比 `r = 1.011 / 0.989 ≈ 1.022245`。按发送位宽计，停位中心累计晚了 `9.5 × (r − 1) ≈ 0.211` 位。
+    - 再加最迟同步的 `r / 16 ≈ 0.064` 位，总计约 0.275 位，超过 0.25 位。这个允许出现的组合就足以否定保证，并非每帧都会出错。
+    - 复查两端时钟温漂及波特率分频取整。若接收器会在帧内重新同步或采用不同的停位判决点，应按实际采样位置重算。
+    - 参考资料：[ADI Determining Clock Accuracy Requirements for UART Communications，Timing Accuracy 与图 4、5](https://www.analog.com/en/resources/technical-articles/determining-clock-accuracy-requirements-for-uart-communications.html)。
+hardware_modules: [board-bus, clock]
+design_stages: [schematic, bringup-debug]
+interview_role: tradeoff
+depth: L2
+cluster: null

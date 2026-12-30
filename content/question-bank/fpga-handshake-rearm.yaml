@@ -1,0 +1,21 @@
+id: fpga-handshake-rearm
+origin: scenario
+basis: 依据 UG974 的 XPM_CDC_HANDSHAKE 外部应答时序，假设目标端允许延后应答，两笔配置都必须送达。
+question: 一组配置字通过握手跨域，连续两笔更新只收到第一笔。怎样检查请求、应答和数据保持？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [cdc, rtl-verification]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 同时记录两个时钟域的波形。源端只有在 `src_rcv` 为低且上一轮握手已结束时，才能放好 `src_in` 并拉高 `src_send`，保持请求和数据直到收到确认。
+    - 启用外部应答时，接收端见到 `dest_req` 后先锁存 `dest_out`，再拉高 `dest_ack`。核对目标时钟是否运行、下游是否真的接收了第一笔。
+    - 源端见 `src_rcv` 拉高才撤销 `src_send`。目标端见 `dest_req` 变低再撤销 `dest_ack`。等 `src_rcv` 回低后才能发第二笔，持续拉高请求不会产生新事务。
+    - 如果第二次更新在握手结束前就来了，用忙信号反压上游或暂存待发送的配置。仿真拉长应答延迟，用两笔不同的值核对接收次数和顺序。
+    - 参考资料：[UG974 XPM_CDC_HANDSHAKE](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_CDC_HANDSHAKE)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L3
+cluster: null

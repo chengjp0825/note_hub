@@ -1,0 +1,21 @@
+id: chip-corrective-action-validation
+origin: scenario
+basis: 依据 ASQ 8D 的 D5～D7 设计封装开路纠正措施复验。假设失效机理已确认，能追溯筛选前结果，示例批次和接收条件仅用于本题。
+question: 封装开路问题同时增加了出货筛选和工艺纠正措施，之后客户没有再退货。怎样验证工艺纠正确实有效？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 出货筛选会截住不良品，退货还受出货量和使用时间影响。把原开路机理的发生率与筛选后的逃逸情况分开统计，保留筛选前的原始分母。
+    - 先用试产件验证纠正措施。按相同应力条件和电性判据比较变更前后样品，用已确认的失效件验证检测能力，并核对新发现的开路是否属于原机理。
+    - 假设预先要求连续 3 批每批抽查 100 颗，筛选前均无同机理开路。若三批分别检出 0、1、0 颗，即使那一颗被筛掉且出货零退回，也未达到复验要求。
+    - 量产后按工艺版本和批次跟踪复发及新增失效，检查措施是否持续执行。达到抽样要求只表明该轮复验通过，仍应保留异常处置条件并更新过程控制文件。
+    - 参考资料：[onsemi HBD851 第 9 节 D3～D7，缺陷发生与筛选逃逸](https://www.onsemi.com/download/reference-manuals/pdf/hbd851-d.pdf#page=17)、[ASQ 8D 问题解决流程 D5～D7](https://asq.org/quality-resources/eight-disciplines-8d)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L3
+cluster: null

@@ -1,0 +1,20 @@
+id: sipi-edge-crosstalk
+origin: interview
+question: 相邻走线的串扰主要出现在电平稳定时还是跳变沿？如何减轻？
+roles: [hardware]
+companies: [华为]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, pcb-si-pi]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 串扰主要由干扰线上的跳变沿激发，受扰线即使保持静态也可能出现毛刺。干扰线的电压和电流都稳定后，这两种瞬态耦合就减弱了。
+    - 干扰线电压变化时，线间电容向邻线注入电流。干扰线电流变化时，互感会在邻线感应出电压。同样的摆幅下，边沿越快，耦合通常越强。
+    - 增大线间距、缩短紧邻平行段，让信号靠近连续的参考平面。跨越地平面开槽会迫使回流绕行，可能使相邻回路之间的耦合加重。
+    - 若接口时序允许，可在仿真中降低驱动器的边沿速率。比较修改前后受扰端毛刺与输入噪声裕量，同时复核干扰线接收端的边沿和时序。
+    - 参考资料：[TI 精密实验室第 2 页 PCB 串扰因素](https://www.ti.com/content/dam/videos/external-videos/en-us/9/3816841626001/6307563213112.mp4/subassets/crosstalk-on-pcb-layouts-presentation-quiz.pdf)、[TI SCAA082A 第 1.4 节串扰](https://www.ti.com/lit/an/scaa082a/scaa082a.pdf)、[ADI MT-097 第 2 至 3 页边沿控制](https://www.analog.com/media/en/training-seminars/tutorials/MT-097.pdf)。
+hardware_modules: [pcb-si-pi]
+design_stages: [pcb-si-pi]
+interview_role: principle
+depth: L1
+cluster: null

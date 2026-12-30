@@ -1,0 +1,20 @@
+id: fpga-camera-init-controller
+origin: interview
+question: 用 FPGA 初始化摄像头时，怎样在 RTL 状态机和软核处理器之间取舍？
+roles: [fpga]
+companies: [大疆]
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 同一型号、上电只写一套固定寄存器时，可用 RTL 状态机和配置表。若要识别多种摄像头、切换模式或频繁改调试流程，尤其已有 MicroBlaze 时，可用软件管理初始化。
+    - 两种方案都要按传感器手册安排电源、参考时钟、复位和等待时间。用 RTL 时，可把寄存器地址、值和写后等待时间存入 ROM，状态机等总线事务完成后再推进表项。
+    - 用 MicroBlaze 时，可让固件通过 AXI 控制 I²C 外设，按芯片 ID 选择配置表。要算上处理器逻辑、程序和数据存储、互连的开销，并验证固件启动与外设访问。
+    - 测试时模拟无应答和超时，检查两种方案能否记录失败的表项、只对允许重写的操作有限重试，并在失败时阻止启动采集。RTL 要覆盖异常状态转移，软件还要测驱动的错误返回。
+    - 参考资料：[UG984 MicroBlaze 指令、数据与 AXI 接口](https://docs.amd.com/r/en-US/ug984-vivado-microblaze-ref/Overview?tocId=YtiQvU5Mg_qrVGFKdbbySw)、[MicroBlaze 快速入门的预设配置与资源估计](https://docs.amd.com/api/khub/documents/W~UsKlMfZXMchBgllFM5tA/content#page=1)、[Linux v6.12 OV5640 上电复位与寄存器表驱动](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/media/i2c/ov5640.c)。
+hardware_modules: [fpga-platform]
+design_stages: [system-arch, rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

@@ -1,4 +1,5 @@
 import { withBase } from 'vitepress'
+import { fetchQuestionDetail, requireContentVersion } from './question-bank-version.mjs'
 import {
   createQuestionBankClient,
   type InterviewProbes,
@@ -9,6 +10,7 @@ import {
 export const questionBankClient = createQuestionBankClient({
   async loadIndex() {
     const module = await import('../generated/question-bank/index.json?question-bank-schema=2')
+    requireContentVersion(module.default)
     return module.default as QuestionBankIndex
   },
   async loadProbes() {
@@ -17,10 +19,7 @@ export const questionBankClient = createQuestionBankClient({
   },
   async loadDetails(shard) {
     const part = String(shard).padStart(2, '0')
-    const response = await fetch(withBase(`/generated/question-bank/details-${part}.json`))
-    if (!response.ok) {
-      throw new Error(`Failed to load question detail shard ${part}: HTTP ${response.status}`)
-    }
-    return await response.json() as QuestionDetailShard
+    const url = withBase(`/generated/question-bank/details-${part}.json`)
+    return await fetchQuestionDetail(url, await questionBankClient.loadIndex()) as QuestionDetailShard
   }
 })

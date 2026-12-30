@@ -9,16 +9,18 @@ topic: 高速接口与 FPGA
 answers:
   hardware: |-
     ## 作答要点
-    - SATA Revision 3.0 的线速率为 6Gb/s（前代为 3Gb/s、1.5Gb/s）；
-    - 由于 8b/10b 编码和协议开销，6Gb/s 的理论有效链路吞吐约 4.8Gb/s，约 600MB/s，实际文件传输还会受 SSD/HDD、队列、控制器、文件系统和散热影响。
-    - 验证时分别看链路协商代际、协议层带宽和 fio/实际文件吞吐，不能把标称 6Gb/s 直接当作 6GB/s。
-    - 参考：[SATA-IO 规范资料](https://sata-io.org/developers/sata-specifications)
+    - SATA 常见的三档线速率为 1.5、3 和 6 Gb/s。扣除 8b/10b 编码开销，再按每字节 8 位换算，单向上限分别是 150、300 和 600 MB/s。
+    - 以 6 Gb/s 为例，6 × 8/10 ÷ 8 = 0.6 GB/s。帧、控制信息和传输间隙还会占用带宽，600 MB/s 不能直接当作文件读取速度。
+    - 例如 Samsung 870 EVO 标称连续读取最高 560 MB/s。小块随机访问还受延迟和队列深度影响，机械盘则常受介质速度限制。
+    - 若设备只协商到 3 Gb/s，先核对主机和硬盘的能力与限速配置，再换线、换端口，结合链路错误和复位记录检查信号与供电。
+    - 参考：[Samsung 870 EVO 数据手册第 3 页](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf#page=3)。
   embedded-linux: |-
     ## 作答要点
-    - Linux 侧用 `dmesg`、SATA 控制器信息、`smartctl` 和 `fio` 查看链路、错误计数和实际读写；
-    - 固定块大小、队列深度和缓存后再比较。
-    - 若协商降到 3Gb/s，先查线缆/信号/电源；
-    - 若链路正常但吞吐低，再查设备和 I/O 栈。
+    - 先从内核日志确认目标端口协商到 1.5、3 还是 6 Gb/s。扣除 8b/10b 编码后，上限依次为 150、300、600 MB/s，协议开销另计。
+    - 若 libata 提供相关属性，在对应的 `/sys/class/ata_link/linkX/` 下比较 `hw_sata_spd_limit`、`sata_spd_limit` 和 `sata_spd`，分别核对硬件限速、当前限速和协商结果。
+    - 两端支持 6 Gb/s 却只跑到 3 Gb/s 时，先查限速配置和日志中的链路复位、错误及降速记录，再换线或换端口复测。
+    - 用 `fio --readonly` 对已有测试文件做只读测试，固定读模式、块大小、队列深度和缓存策略。以 870 EVO 为例，标称顺序读最高 560 MB/s，随机读应另看 IOPS 和延迟。
+    - 参考：[Linux ATA 链路属性](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-ata) 和 [870 EVO 测试条件](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf#page=3)。
 tagSlugs:
   - high-speed-interface
 hardware_modules:

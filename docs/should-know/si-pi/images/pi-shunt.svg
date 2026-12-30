@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="692" viewBox="0 0 720 346" role="img" aria-labelledby="title desc">
+  <title id="title">两端口并联直通测量</title>
+  <desc id="desc">矢量网络分析仪两端口的信号线接入同一被测电源点，外导体分别接测点附近的地。待测电源网络并在中间，两根电缆的外导体还可经仪器机壳构成额外回路。</desc>
+<defs>
+<marker id="a-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b14f15"/></marker>
+</defs>
+<rect x="0" y="0" width="720" height="346" rx="16" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<rect x="26" y="72" width="134" height="145" rx="8" fill="#e0eaf6" stroke="#295a99" stroke-width="2"/>
+<rect x="560" y="72" width="134" height="145" rx="8" fill="#e0eaf6" stroke="#295a99" stroke-width="2"/>
+<text x="93" y="126" font-size="23" text-anchor="middle" font-weight="650" fill="#295a99">端口 1</text>
+<text x="93" y="172" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">激励</text>
+<text x="627" y="126" font-size="23" text-anchor="middle" font-weight="650" fill="#295a99">端口 2</text>
+<text x="627" y="172" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">接收</text>
+<path d="M160 99H560" stroke="#b14f15" fill="none" stroke-width="4"/>
+<path d="M160 198H560" stroke="#007b72" fill="none" stroke-width="4"/>
+<circle cx="360" cy="99" r="6" fill="#b14f15" stroke="none" stroke-width="2"/>
+<circle cx="360" cy="198" r="6" fill="#007b72" stroke="none" stroke-width="2"/>
+<path d="M360 99V126M360 171V198" stroke="#183749" fill="none" stroke-width="3"/>
+<rect x="287" y="126" width="146" height="45" rx="5" fill="#fff" stroke="#183749" stroke-width="2"/>
+<text x="360" y="156" font-size="23" text-anchor="middle" font-weight="650" fill="#183749">被测 PDN</text>
+<path d="M197 78 278 78" stroke="#b14f15" fill="none" stroke-width="3" marker-end="url(#a-o)"/>
+<path d="M453 78 531 78" stroke="#b14f15" fill="none" stroke-width="3" marker-end="url(#a-o)"/>
+<text x="360" y="46" font-size="23" text-anchor="middle" font-weight="600" fill="#b14f15">同一测点</text>
+<text x="360" y="231" font-size="22" text-anchor="middle" font-weight="600" fill="#007b72">测点附近的地</text>
+<path d="M93 218V271H627V218" stroke="#435e72" fill="none" stroke-width="2.5" stroke-dasharray="7 6"/>
+<text x="360" y="315" font-size="22" text-anchor="middle" font-weight="500" fill="#435e72">屏蔽层与仪器公共地可能形成额外回路</text>
+</g>
+</svg>

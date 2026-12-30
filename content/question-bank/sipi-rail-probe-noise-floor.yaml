@@ -1,0 +1,21 @@
+id: sipi-rail-probe-noise-floor
+origin: scenario
+basis: 根据 Tektronix 的电源轨探测与本底测量方法编写。固定带宽，每种探头的本底与实测采用相同量程，改变量程后重测本底。五倍幅度比是本题设定的测量要求。
+question: 要测 300 µV RMS 的电源轨噪声，要求它至少是测量系统本底的 5 倍。示波器输入端自身本底为 50 µV RMS，配 10 倍衰减探头够用吗？换探头后怎样验收？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 不够。信号经 10 倍衰减后，到示波器输入端只剩 `300 µV / 10 = 30 µV RMS`，已经低于通道本底。即便探头自身无噪声，把通道本底折回探头尖端也有 500 µV RMS。
+    - 按题设，整套系统折到测点的本底不得超过 `300 µV / 5 = 60 µV RMS`。可选低衰减、具备足够直流偏置范围的电源轨探头，使前端在不削顶的前提下使用更灵敏的量程。
+    - 从被测板移开探头，按探头说明将探头输入短接到自身回流端。保持正式测量的带宽、量程、采集模式与记录长度，测交流 RMS。若示波器已按探头倍率显示测点电压，不再乘倍率。
+    - 例如测点折算本底为 55 µV RMS，则幅度比约为 5.45，满足要求。只看裸通道指标或缩窄规定带宽，无法验证整套系统在目标频带内的分辨能力。
+    - 参考资料：[Tektronix Getting Started with Power Rail Measurements 第 5 至 7 页，图 5 至 7](https://download.tek.com/document/51W-61562-0_Getting_Started_with_Power_Rail_Measurements_App_Note_053119.pdf#page=5)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null

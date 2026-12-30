@@ -1,0 +1,20 @@
+id: fpga-io-block-paths
+origin: interview
+question: FPGA 的 I/O 块在接收、发送和高阻控制路径上各有哪些资源？
+roles: [fpga]
+companies: [华为]
+topic: 高速接口与 FPGA
+tagSlugs: [fpga-platform]
+answers:
+  fpga: |-
+    ## 作答要点
+    - AMD 7 系列的 IOB 靠近焊盘，包含输入接收器、输出驱动器和三态控制电路。输入采样、输出寄存和可编程延迟由同一 I/O 单元内相邻的专用模块承担。
+    - 接收时，输入缓冲把引脚电平转为内部信号，可经 `IDELAYE2` 调整采样位置，再由 `ILOGIC` 中的寄存器或 `IDDR` 采样，也可用 `ISERDESE2` 解串。
+    - 发送时可由 `OLOGIC` 的寄存器或 `ODDR` 输出，也可用 `OSERDESE2` 串化，再送输出驱动器。HP 与 HR 均有输入延迟，只有 HP 提供 `ODELAYE2`。
+    - 三态控制在 `OLOGIC` 中有独立于数据的路径，两路共用时钟，分别用 `TCE` 和 `OCE` 使能。普通 `IOBUF` 的 `T=1` 使输出高阻，`T=0` 时驱动引脚。
+    - 参考资料：[AMD UG471 第 2 章图 2-1、2-2 的 HP 与 HR 结构](https://docs.amd.com/api/khub/documents/IbGcnPFe6eF19RHma_Y~IA/content#page=105)、[AMD UG471 输出逻辑的数据与三态控制通路](https://docs.amd.com/api/khub/documents/IbGcnPFe6eF19RHma_Y~IA/content#page=126)、[AMD UG953 7 系列 IOBUF 真值表](https://docs.amd.com/r/2025.1-English/ug953-vivado-7series-libraries/IOBUF)。
+hardware_modules: [fpga-platform]
+design_stages: [schematic, rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

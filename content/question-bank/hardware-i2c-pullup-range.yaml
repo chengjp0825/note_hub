@@ -1,0 +1,21 @@
+id: hardware-i2c-pullup-range
+origin: foundation
+basis: 按 TI SLVA689A 的开漏总线 RC 模型编题。假设同一条线上只有电阻上拉，无上升沿加速器，忽略漏电流和电源偏差，分别考查低电平和上升时间限制。
+question: I²C 快速模式下，一条线以 3.3 V 上拉，总电容为 200 pF，最弱的下拉端在灌入 3 mA 时保证低电平不超过 0.4 V。上拉电阻怎么选？电容增至 400 pF 后还有解吗？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, component-selection]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 电阻过小，下拉端可能无法保证低电平。在 0.4 V 处，上拉提供的电流不能超过 3 mA，故 `Rmin = (3.3 V − 0.4 V) / 3 mA ≈ 967 Ω`。
+    - 电阻过大，释放总线后上升太慢。RC 充电从上拉电压的 30% 升到 70% 需 `tr = R × C × ln(0.7 / 0.3) ≈ 0.8473RC`。快速模式要求不超过 300 ns，200 pF 时 `Rmax ≈ 1.77 kΩ`。
+    - 例如选 1.5 kΩ，上升时间约 254 ns，线电压为 0.4 V 时上拉电流约 1.93 mA。SDA 和 SCL 要分别核算，把多处上拉并联后的等效阻值和电阻公差算进去。
+    - 400 pF 时上限约为 885 Ω，低于 967 Ω，单靠换电阻无法同时保证两项指标。可缩短连线或减少挂载来降容。若各端都支持标准模式，切换后按 1000 ns 重算，上限约为 2.95 kΩ。
+    - 参考资料：[TI SLVA689A 第 2 节式 1、6 与表 2-1](https://www.ti.com/lit/an/slva689a/slva689a.pdf#page=3)。
+hardware_modules: [board-bus]
+design_stages: [selection, schematic]
+interview_role: tradeoff
+depth: L2
+cluster: null

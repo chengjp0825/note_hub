@@ -1,0 +1,19 @@
+# 21届CVTE秋招总面经（硬件工程师）
+company: CVTE
+role: 硬件工程师
+year: null
+round: 一面（技术面，电话面）
+platform: 牛客
+url: https://www.nowcoder.com/discuss/353157148202967040
+author: 长河落日圆丶
+source_type: 个人面经
+transcription: 原文节选（一面第 4 题的电容损耗追问和第 8 题的过孔追问，正文只写 10 月 12 日，编辑于 2020-10-17）
+questions:
+  - raw_question: "电容损耗来自于哪里？如何降低这些损耗，从而提高电源效率？"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - sipi-capacitor-ripple-loss
+  - raw_question: "过孔的寄生参数？为何会产生？"
+    classification: GENERAL
+    question_bank_ids:
+      - sipi-via-parasitics

@@ -8,11 +8,11 @@ topic: 电源与硬件设计
 answers:
   hardware: |-
     ## 作答要点
-    - LDO 的近似效率为 `η≈Vout/Vin`，损耗为 `(Vin−Vout)×Iout`，所以首选是降低压差、把大压差转换交给 Buck，并选择满足 dropout 的 LDO。
-    - 还要按负载电流、静态电流、PSRR、噪声、稳定电容和热阻选型；
-    - 不要为了“效率”牺牲瞬态、噪声或可靠性。
-    - 若输入输出接近且电流较大，应优先评估 DCDC+LDO 两级方案，并在最坏 Vin、Iout、环境温度下核算结温。
-    - 参考：[TI LDO Basics](https://www.ti.com/product-category/power-management/ldo-basics-ebook.html)
+    - 对单电源输入的 LDO，若流入地端的电流为 Ig，效率为 `η = Vout × Iout / [Vin × (Iout + Ig)]`。只有 Ig 相对负载很小时，才近似等于 `Vout / Vin`。
+    - 降低输入电压可减小压差损耗，但在最低输入、最大负载和最坏温度下，扣除纹波、走线压降后仍须留足稳压压差，并检查瞬态和噪声抑制。
+    - 轻载或待机时优先比较地端电流与关断电流。压差大且负载重时评估改用 Buck，若还需后级 LDO 降噪，则比较两级总效率和压差余量。
+    - 用 `Ploss = (Vin − Vout) × Iout + Vin × Ig` 估算损耗，结合实际 PCB 散热校核结温，并在输入、负载和温度边界复测。
+    - 参考：[TI LDO 参数说明第 4 节](https://www.ti.com/lit/an/slva079/slva079.pdf)。
 tagSlugs:
   - power-design
   - analog-circuits

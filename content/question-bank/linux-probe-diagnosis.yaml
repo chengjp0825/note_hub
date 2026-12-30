@@ -1,0 +1,21 @@
+id: linux-probe-diagnosis
+origin: interview
+question: 驱动的 probe 一直没执行，应该从哪些环节查起？
+roles: [embedded-linux]
+companies: [CVTE]
+topic: 嵌入式 Linux
+tagSlugs: [debug-reliability, linux-driver, device-tree]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 先在 `probe()` 第一行加可确认的日志或跟踪点，同时记录返回值。只看初始化成功的日志，分不清回调从未进入和中途出错。
+    - 以平台驱动为例，在 `/sys/bus/platform/` 下分别查 `devices` 和 `drivers`。缺设备就查实际加载的设备树、节点状态和父总线，缺驱动就查内核配置、模块入口和注册返回值。
+    - 两边都在时，查 `driver` 链接是否指向别的驱动。核对设备树的 `compatible` 和驱动的 `of_match_table`，检查 `driver_override`。
+    - 有入口记录且返回 `-EPROBE_DEFER` 时，沿失败的资源申请查时钟、电源等提供者。依赖就绪后，驱动核心可重新尝试探测。
+    - 没有入口记录也可能是依赖未就绪。驱动核心会在回调前检查供应设备，若已挂载 `debugfs`，可查 `devices_deferred` 以及已记录的原因。
+    - 参考资料：[Linux 驱动绑定与 sysfs 关联](https://docs.kernel.org/driver-api/driver-model/binding.html)、[Linux 驱动探测的返回值与延迟重试](https://docs.kernel.org/driver-api/driver-model/driver.html)、[Linux v6.12 驱动核心的探测前检查与延迟队列](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/base/dd.c)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

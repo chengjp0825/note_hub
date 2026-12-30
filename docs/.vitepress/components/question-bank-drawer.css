@@ -1,17 +1,41 @@
 /* docs/.vitepress/components/question-bank-drawer.css
    题库抽屉与题库页专属布局。颜色全部来自 VitePress 与题库语义变量，自动适配明暗主题。 */
 
-.VPDoc:has(.bank) .VPDocFooter {
-  width: calc(100% - 262px);
+/* 只调整题库的顶部和两侧，页脚下方留白由 VitePress 在各断点分别处理。 */
+body .VPDoc:has(.bank) {
+  --qb-rail: 224px;
+  --qb-gap: clamp(24px, 2.2vw, 36px);
+  max-width: 1336px;
+  margin: 0 auto;
+  padding-top: 28px;
+  padding-inline: var(--qb-gap);
 }
 
-.VPDoc:has(.bank) .prev-next {
-  display: grid !important;
+.VPDoc:has(.bank) > .container > .content {
+  padding-inline: 0;
+}
+
+.VPDoc:has(.bank) .VPDocFooter {
+  width: calc(100% - var(--qb-rail) - var(--qb-gap));
+}
+
+@media (min-width: 1101px) and (max-width: 1300px) {
+  body .VPDoc:has(.bank) {
+    --qb-rail: 204px;
+    --qb-gap: 24px;
+  }
 }
 
 @media (max-width: 1100px) {
   .VPDoc:has(.bank) .VPDocFooter {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  body .VPDoc:has(.bank) {
+    padding-top: 18px;
+    padding-inline: 16px;
   }
 }
 
@@ -83,8 +107,9 @@
   margin: 0;
   overflow: hidden;
   color: var(--qb-accent-strong);
-  font: 700 0.68rem var(--vp-font-family-mono);
-  letter-spacing: 0.12em;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -101,8 +126,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--qb-border);
   border-radius: 8px;
@@ -120,7 +145,12 @@
   font-size: 1.25rem;
 }
 
-.nav-btn:hover,
+.nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nav-btn:not(:disabled):hover,
 .x:hover {
   border-color: var(--vp-c-brand-1);
   background: var(--qb-accent-tint);
@@ -136,80 +166,95 @@
 .drawer-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 16px clamp(16px, 4vw, 32px) 36px;
+  /* 下方留白放在末项，避免吸底评分栏下方又露出一行被遮住的答案。 */
+  padding: 24px clamp(16px, 4vw, 32px) 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 
 .drawer-body > h2 {
-  max-width: 26em;
+  text-wrap: balance;
   margin: 0;
   color: var(--vp-c-text-1);
-  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
-  line-height: 1.36;
+  font-size: clamp(1.25rem, 1.7vw, 1.48rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  line-height: 1.48;
   letter-spacing: -0.015em;
+}
+
+.drawer-body > h2:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 /* =========================================
    题目元信息
    ========================================= */
 .question-context {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 14px 0 16px;
-}
-
-.question-context > div {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--qb-border);
-  border-radius: 10px;
-  background: var(--qb-surface-2);
-}
-
-.question-context b,
-.source-card > b {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 14px 0 22px;
   color: var(--vp-c-text-2);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.question-context span {
-  color: var(--vp-c-text-1);
-  font-size: 0.84rem;
-  font-weight: 550;
-  line-height: 1.5;
+  font-size: 0.8125rem;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
-/* =========================================
-   主动回忆 / 参考回答
-   ========================================= */
-.recall-section {
-  min-height: 148px;
-  padding: 16px 18px;
-  border: 1px solid var(--qb-border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--vp-c-brand-1) 4%, var(--qb-surface));
+:is(.bank, .question-context) .depth {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--qb-surface-2);
+  color: var(--vp-c-text-2);
+  font: 600 0.72rem/1.5 var(--vp-font-family-mono);
 }
 
-.recall-section > p {
-  margin: 0 0 10px;
+:is(.bank, .question-context) .depth-L1 {
+  background: var(--vp-c-green-soft);
+  color: var(--vp-c-green-1);
+}
+
+:is(.bank, .question-context) .depth-L2 {
+  background: var(--qb-accent-soft);
   color: var(--qb-accent-strong);
-  font: 700 0.68rem var(--vp-font-family-mono);
-  letter-spacing: 0.12em;
+}
+
+:is(.bank, .question-context) .depth-L3 {
+  background: var(--vp-c-purple-soft);
+  color: var(--vp-c-purple-1);
+}
+
+.source-card > b {
+  color: var(--vp-c-text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.recall-section:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+
+.recall-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--qb-accent-tint);
+  color: var(--vp-c-text-2);
+  font-size: 0.9rem;
 }
 
 .recall-section > span {
   display: block;
-  color: var(--vp-c-text-2);
-  font-size: 0.88rem;
-  line-height: 1.7;
 }
 
 .answer-error {
@@ -261,35 +306,28 @@
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0 14px;
-  padding-bottom: 10px;
+  gap: 0 18px;
+  margin-bottom: 20px;
   border-bottom: 1px solid var(--qb-border);
 }
 
 .tabs button {
-  padding: 3px 10px;
-  border: 1px solid var(--qb-border);
-  border-radius: 99px;
-  background: transparent;
+  padding: 9px 0;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   color: var(--vp-c-text-2);
-  font: inherit;
-  font-size: 0.78rem;
-  line-height: 1.5;
+  font-size: 0.92rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .tabs button:hover {
-  border-color: var(--vp-c-brand-1);
   color: var(--qb-accent-strong);
 }
 
 .tabs button.on {
-  border-color: var(--vp-c-brand-1);
-  background: var(--qb-accent-soft);
+  border-bottom-color: var(--vp-c-brand-1);
   color: var(--qb-accent-strong);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .tabs button:focus-visible {
@@ -297,16 +335,19 @@
   outline-offset: 2px;
 }
 
+.answer-error + .primary {
+  margin-top: 12px;
+}
+
 .primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  margin-top: 14px;
+  min-height: 40px;
   padding: 7px 16px;
   border: 0;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--vp-c-brand-1) 76%, #000);
+  background: var(--qb-primary);
   color: #fff;
   font: inherit;
   font-size: 0.85rem;
@@ -316,7 +357,7 @@
 }
 
 .primary:hover {
-  background: color-mix(in srgb, var(--vp-c-brand-1) 66%, #000);
+  background: var(--qb-primary-hover);
 }
 
 .primary:focus-visible {
@@ -331,8 +372,13 @@
   line-height: 1.78;
 }
 
-.recall-section article.vp-doc > :first-child {
-  margin-top: 0;
+.recall-section article.vp-doc > h2:first-child {
+  margin: 0 0 10px;
+  border: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: 0;
 }
 
 .recall-section article.vp-doc > :last-child {
@@ -342,8 +388,9 @@
 .recall-section article.vp-doc p,
 .recall-section article.vp-doc li {
   color: var(--vp-c-text-1);
-  font-size: 0.92rem;
-  line-height: 1.8;
+  font-size: 0.96rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
 }
 
 .recall-section article.vp-doc ul,
@@ -353,7 +400,11 @@
 }
 
 .recall-section article.vp-doc li + li {
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.recall-section article.vp-doc li::marker {
+  color: var(--vp-c-text-2);
 }
 
 .recall-section article.vp-doc code {
@@ -377,16 +428,45 @@
    ========================================= */
 .practice-actions {
   display: grid;
-  gap: 9px;
-  margin-top: 16px;
-  padding-top: 13px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  margin-top: 24px;
+  padding: 12px 0;
   border-top: 1px solid var(--qb-border);
+  background: var(--qb-surface);
+}
+
+/* 失败提示复用评分标题的位置，按钮继续可见。短屏和附加说明回到文档流。 */
+@media (min-height: 560px) and (min-width: 360px) {
+  .practice-actions:not(:has(small, [aria-disabled="true"])) {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .drawer-body:has(.practice-actions) {
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
+
+.practice-actions button:focus-visible,
+.practice-actions a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.practice-actions > b,
+.practice-actions > small {
+  grid-column: 1 / -1;
 }
 
 .practice-actions > b {
-  color: var(--vp-c-text-1);
+  color: var(--vp-c-text-2);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .practice-actions > div {
@@ -396,7 +476,8 @@
 }
 
 .practice-actions button:not(.primary) {
-  padding: 5px 10px;
+  min-height: 38px;
+  padding: 6px 14px;
   border: 1px solid var(--qb-border);
   border-radius: 99px;
   background: transparent;
@@ -434,19 +515,43 @@
   font-weight: 650;
 }
 
-.practice-actions .primary {
-  margin-top: 0;
+.practice-actions .next {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 100px;
+  text-decoration: none;
 }
 
-.practice-actions .next {
-  justify-self: start;
+.practice-actions .next[aria-disabled="true"],
+.qb-related-reading a[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 /* =========================================
    面试来源
    ========================================= */
+.qb-related-reading {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.qb-related-reading a {
+  color: var(--qb-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qb-related-reading a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.qb-related-reading,
 .source-section {
-  margin-top: 14px;
+  margin: 14px 0 36px;
   padding: 13px 16px;
   border: 1px solid var(--qb-border);
   border-radius: 12px;
@@ -598,7 +703,7 @@
   }
 
   .drawer-body {
-    padding: 14px 14px 28px;
+    padding: 14px 14px 0;
   }
 
   .drawer-body > h2 {
@@ -606,13 +711,55 @@
   }
 
   .question-context {
-    grid-template-columns: 1fr;
-    margin: 12px 0 14px;
+    gap: 5px 10px;
+    margin: 10px 0 16px;
   }
 
-  .recall-section,
+  .recall-prompt {
+    padding: 16px;
+  }
+
+  .recall-prompt .primary {
+    width: 100%;
+  }
+
+  .tabs {
+    gap: 0 12px;
+    margin-bottom: 16px;
+  }
+
+  .tabs button {
+    font-size: 0.83rem;
+  }
+
+  .practice-actions {
+    column-gap: 8px;
+  }
+
+  .practice-actions .next {
+    min-width: 72px;
+    padding-inline: 10px;
+  }
+
+  .practice-actions > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 4px;
+  }
+
+  .practice-actions button:not(.primary) {
+    min-height: 40px;
+    padding-inline: 3px;
+    border-radius: 8px;
+  }
+
+  .qb-related-reading,
   .source-section {
     padding: 13px 14px;
+  }
+
+  .source-section {
+    margin-bottom: 28px;
   }
 
   .source-card header,
@@ -622,6 +769,16 @@
 
   .source-card header > span {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 359px) {
+  .practice-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .practice-actions .next {
+    grid-area: auto;
   }
 }
 

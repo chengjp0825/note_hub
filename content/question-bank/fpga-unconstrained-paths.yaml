@@ -1,0 +1,21 @@
+id: fpga-unconstrained-paths
+origin: scenario
+basis: 依据 Vivado UG906 的时序覆盖检查，假设实现已完成且 WNS 为正，但报告仍列出没有时钟的寄存器。
+question: 实现报告的最差裕量为正，却有一组寄存器没有时钟。签核前该查哪些漏约束？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [timing, rtl-verification]
+answers:
+  fpga: |-
+    ## 作答要点
+    - Vivado 的 WNS 是已分析的最大延迟检查中最差的裕量，涵盖建立时间、恢复时间和数据检查。没有时钟的寄存器可能根本没参加比较，还要单独看保持时间和约束覆盖情况。
+    - 运行 `check_timing -verbose`，从 `no_clock` 和 `unconstrained_internal_endpoints` 的对象清单追到具体时钟引脚。区分确实接常量的引脚和预期应该翻转的时钟。
+    - 对照时钟报告和网表，从寄存器向上核查输入时钟、PLL 或分频器、时钟选择器和约束对象是否命中。确认工具是否已自动生成派生时钟，再按实际电路补齐定义。
+    - 重新检查跨域关系和例外覆盖，查看 `report_timing_summary -report_unconstrained`。每个遗留端点都要能解释其用途，再按时钟域复核建立与保持裕量。
+    - 参考资料：[UG906 WNS 与最大延迟分析](https://docs.amd.com/r/2025.1-English/ug906-vivado-design-analysis/Setup-Area-Max-Delay-Analysis)、[UG906 约束覆盖检查](https://docs.amd.com/r/2025.1-English/ug906-vivado-design-analysis/Check-Timing-Section?contentId=JTbOabkxQY8z1sZ8DllvVQ)、[UG835 check_timing](https://docs.amd.com/r/2025.1-English/ug835-vivado-tcl-commands/check_timing)、[UG835 report_timing_summary](https://docs.amd.com/r/2025.1-English/ug835-vivado-tcl-commands/report_timing_summary)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L3
+cluster: null

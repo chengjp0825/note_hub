@@ -1,0 +1,21 @@
+id: sipi-mlcc-bias-capacitance
+origin: foundation
+basis: 根据 ADI ADP151 Rev. J 表 2 和式 1 编题。假设两款电容的偏压曲线尚未计入温度与初始容差，按手册的乘法模型估算，仅筛查输出电容量。
+question: ADP151 的两款候选输出电容都标称 1 µF、X5R。在工作直流偏压下，甲剩 0.85 µF，乙剩 0.95 µF。若温度最多使容量下降 15%，初始容差为 ±10%，哪款满足手册的有效容量要求？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 按表 2 脚注，输入、输出电容在整个工作范围内的有效容量都应大于 0.7 µF。X5R 描述温度特性，不能据此推断两款 MLCC 在直流偏压下还剩多少容量。
+    - 从偏压下的容量起算。甲的下限估计为 `0.85 µF × 0.85 × 0.90 ≈ 0.650 µF`，不满足要求。乙为 `0.95 µF × 0.85 × 0.90 ≈ 0.727 µF`，按题设只有乙通过。
+    - 若厂商曲线只给典型值，乙仍需核实具体料号的最差偏压特性。若工具已给出含温度和容差的下限，就直接与门限比较，避免重复扣减。
+    - 容量通过后还要分别核对 ESR、输入旁路和负载瞬态。换封装或换料时，即使标称容量、额定电压和介质都没变，也要重查曲线。
+    - 参考资料：[ADI ADP151 Rev. J 第 4 页表 2 及脚注](https://www.analog.com/media/en/technical-documentation/data-sheets/ADP151.pdf#page=4)、[第 12 页图 29 和式 1](https://www.analog.com/media/en/technical-documentation/data-sheets/ADP151.pdf#page=12)。
+hardware_modules: [power-conversion]
+design_stages: [selection, schematic]
+interview_role: principle
+depth: L2
+cluster: null

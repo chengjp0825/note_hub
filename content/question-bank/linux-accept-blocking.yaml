@@ -1,0 +1,20 @@
+id: linux-accept-blocking
+origin: interview
+question: Linux 中对监听套接字调用 accept 时，什么情况下会阻塞？
+roles: [embedded-linux]
+companies: [海康威视]
+topic: 嵌入式 Linux
+tagSlugs: [linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 监听套接字处于阻塞模式，且调用 `accept()` 时队列里没有可接收的连接，调用线程就会等待。有连接可取时，它会取出一个并返回新的连接描述符。
+    - 如果监听套接字设置了 `O_NONBLOCK`，队列为空时 `accept()` 立即返回 `-1`，`errno` 为 `EAGAIN` 或 `EWOULDBLOCK`。
+    - 即使 `epoll` 刚报告可读，另一个线程也可能先取走连接，或者连接因网络错误被移除。事件循环若不能等待，应把监听套接字本身设为非阻塞。
+    - Linux 的 `accept4()` 传入 `SOCK_NONBLOCK` 只设置新连接的非阻塞标志。监听套接字仍为阻塞模式时，这次调用仍可能等待。
+    - 参考资料：[Linux accept 的阻塞条件、错误与就绪竞争](https://man7.org/linux/man-pages/man2/accept.2.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

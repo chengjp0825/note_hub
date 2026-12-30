@@ -9,17 +9,17 @@ topic: 测试与系统工程
 answers:
   hardware: |-
     ## 作答要点
-    - 常见信号包括时钟 CLK、命令 CMD、数据 DAT0 到 DAT7，以及供电、地和按器件要求配置的复位信号。
-    - CLK 由主控提供，CMD 用于命令和响应，DAT 用于双向数据；总线宽度和速率由主控、颗粒和工作模式共同决定。
-    - 走线需要按 eMMC 和主控数据手册处理阻抗、长度匹配、参考平面、上拉、供电去耦和复位时序。
-    - 设计评审应核对启动电压、IO 电压、封装焊盘、引脚复用和量产测试点，避免把不同代际或不同电压规格直接套用。
-    - 参考：[JEDEC Flash 标准资料](https://www.jedec.org/standards-documents/focus/flash)。
+    - 主机提供 CLK，CMD 承载命令和响应，DAT0 至 DAT7 用于双向传输。实际启用的数据线取决于接线、器件和当前模式，DAT0 还可指示忙状态。
+    - 区分 VCC、VCCQ 和地，核对核心与 I/O 电压、上电顺序、上拉要求以及 RST_n 是否接入并启用。
+    - 启动阶段按芯片启动协议和 BootROM 能力确认数据来源及位宽，不能从运行阶段的 8 位配置推断启动时也使用全部数据线。
+    - HS400 读数据时，器件输出数据选通信号 DS 供主机采样。核对 DS、DAT 与 CLK 的时序和回流路径，分别检查低速识别与高速模式切换。
   embedded-linux: |-
     ## 作答要点
-    - Linux 启动链路需要确认 BootROM、引导程序、分区表和内核 mmc 节点使用的是同一颗 eMMC 及正确总线宽度。
-    - 通过 dmesg、mmc extcsd read 和分区工具核对容量、速度模式、寿命信息与错误状态。
-    - 出现启动失败或文件系统错误时，应同时检查电源、时钟、信号质量、设备树 bus-width 和 eMMC 本体，避免只修改软件参数。
-    - 参考：[Linux MMC 子系统文档](https://docs.kernel.org/driver-api/mmc/mmc-dev-attrs.html)。
+    - CLK 由主控提供，CMD 传命令和响应，DAT 传数据。HS400 模式读数据还依赖器件返回的 DS，低速枚举成功不能证明高速路径可用。
+    - 先按启动阶段定位。检查 BootROM 选择的启动介质、eMMC 启动分区或用户区，再核对引导程序和内核探测到的控制器与设备。设备编号可能随探测顺序变化。
+    - 设备树的 `bus-width` 表示连接能力。若内核提供 debugfs，可从对应的 `mmcN/ios` 核对当前时钟、位宽、时序模式和信号电压，用 `mmc extcsd read /dev/mmcblkX` 读取卡侧配置。
+    - 若切换到高速模式后才出现 CRC 或超时，先对照调谐日志和工作模式，再检查 VCCQ、引脚配置及 CLK、CMD、DAT 的信号质量。HS400 模式还要检查 DS。
+    - 参考：[Linux MMC 设备分区](https://docs.kernel.org/driver-api/mmc/mmc-dev-parts.html) 和 [MMC 主机调试信息](https://github.com/torvalds/linux/blob/master/drivers/mmc/core/debugfs.c)。
 tagSlugs:
   - system-architecture
 hardware_modules:

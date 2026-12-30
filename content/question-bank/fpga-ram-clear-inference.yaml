@@ -1,0 +1,22 @@
+id: fpga-ram-clear-inference
+origin: scenario
+basis: 依据复位方式影响 RAM 推断的典型现象编写，假设单口同步缓存按整字更新，比较时只改变清零逻辑，分别考虑旧数据失效和存储内容清零。
+question: 给整块缓存加清零逻辑后，BRAM 用量下降而触发器激增，怎样定位变化？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [fpga-platform, rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 先查复位分支是否在一个时钟沿把整个数组清零。普通 BRAM 写端口一次只能选一个地址，若要求同时改写所有地址，综合器可能改用大量带复位的触发器。
+    - 固定器件、综合选项和容量，比较两版综合日志和 `report_ram_utilization -include_lutram`，核对数组深度、位宽和原语，排查是否改用分布式 RAM。
+    - 再查该层级的触发器增量和网表中的复位连接。若原数组的 BRAM 映射消失，新增触发器又由清零信号控制，可在对照实验中只撤去数组清零逻辑再综合。
+    - 若只需让旧内容失效，可复位每项的有效位，读到无效项时禁止使用旧数据，整字重写后再置有效。只复位 `dout` 也不会擦除存储内容。
+    - 若要求逐字清零，可用计数器遍历写地址。每拍写一个字时，1024 个字需 1024 个写周期，完成前阻止正常访问，并确认系统允许这段等待。
+    - 参考资料：[AMD UG949 2025.1 复位对存储资源推断的影响](https://docs.amd.com/r/2025.1-English/ug949-vivado-design-methodology/Resets)、[AMD UG901 2025.1 单口块 RAM 的可复位数据输出示例](https://docs.amd.com/r/2025.1-English/ug901-vivado-synthesis/Single-Port-Block-RAM-with-Resettable-Data-Output-Verilog)、[AMD UG835 2025.1 RAM 利用率报告与映射表](https://docs.amd.com/r/2025.1-English/ug835-vivado-tcl-commands/report_ram_utilization)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L2
+cluster: null

@@ -1,0 +1,21 @@
+id: chip-dac-settling-window
+origin: scenario
+basis: 根据 ADI MT-013 的两种建立时间定义构造波形。假设 12 位单极性 DAC 的量程跨度为 4.096 V，误差带以实测终值为中心，观测窗足够长，测量噪声可忽略。
+question: 12 位 DAC 量程跨度 4.096 V。更新 40 ns 后输出离开初值误差带，180 ns 首次进入实测终值 ±0.5 LSB 范围，随后振铃出界，260 ns 起才保持在范围内。从更新沿算，建立时间能否满足 240 ns 的上限？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [chip-validation, test-measurement, timing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先将码宽换成电压。此处 `1 LSB = 4.096 V / 4096 = 1 mV`，上下界分别比实测终值高、低 0.5 mV。静态终值偏差还需另行核对。
+    - 按题设从更新沿计时，需等到波形进入误差带且此后持续留在带内。180 ns 后仍出界，所以建立时间为 260 ns，超过限值 20 ns，本次测试不合格。
+    - 另一种口径从输出离开初值误差带时开始计时，结果是 `260 − 40 = 220 ns`。这个数字排除了前端延迟，不能拿它和题设的 240 ns 直接比较。
+    - 复测时固定码跳变、方向和负载，核实探头电容、带宽及噪声底。过大的负载电容可能加剧过冲，带宽过低又可能掩盖短暂出界，报告应附触发基准和误差带。
+    - 参考资料：[ADI MT-013 第 1～2 页图 1](https://www.analog.com/media/en/training-seminars/tutorials/MT-013.pdf)、[ADI AN-1444 图 1、2 的负载与振铃](https://www.analog.com/en/resources/app-notes/an-1444.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

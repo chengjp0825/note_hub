@@ -1,0 +1,21 @@
+id: hardware-buck-boost-voltage-ratios
+origin: interview
+question: 怎样画出 Buck 和 Boost 两种基本电路？如何由开关的通断过程推导输入、输出电压关系？
+roles: [hardware]
+companies: [华为海思]
+topic: 电源与硬件设计
+tagSlugs: [board-design, power-design]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 以二极管整流的理想电路为例，输出电容与负载并联到地。假设连续导通、输入恒定且输出纹波可忽略。稳态时电感电流每周期回到原值，因此电感两端电压的伏秒积之和为零。
+    - Buck 从输入经主开关、开关节点、电感接到输出。续流二极管阳极接地，阴极接开关节点。按电流流入端为正，开通时电感电压为 `Vin − Vout`，关断时为 `−Vout`。
+    - 设主开关占空比为 `D`。Buck 满足 `D(Vin − Vout) + (1 − D)(−Vout) = 0`，得 `Vout = D × Vin`。
+    - Boost 从输入经电感接到开关节点，主开关从该点接地，二极管阳极接该点、阴极接输出。开通时电感电压为 `Vin`，关断时为 `Vin − Vout`。由 `D × Vin + (1 − D)(Vin − Vout) = 0` 得 `Vout = Vin / (1 − D)`。
+    - 假设输入 12 V、占空比 0.4，Buck 输出 4.8 V，Boost 输出 20 V。轻载若进入断续导通，电感电流会有一段时间保持为零，二极管导通时间不再占整个关断段，需按三段重新计算。
+    - 参考资料：[TI SLVAFJ5 图 1-1、1-8](https://www.ti.com/document-viewer/lit/html/SLVAFJ5)、[TI SLVA057 第 2.1、2.2 节 Buck 稳态分析](https://www.ti.com/lit/an/slva057/slva057.pdf#page=7)、[TI SLVA061 第 2.1、2.2 节 Boost 稳态分析](https://www.ti.com/lit/an/slva061/slva061.pdf#page=7)。
+hardware_modules: [power-conversion]
+design_stages: [schematic]
+interview_role: principle
+depth: L1
+cluster: null

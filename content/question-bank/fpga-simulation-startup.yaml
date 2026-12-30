@@ -1,0 +1,20 @@
+id: fpga-simulation-startup
+origin: scenario
+basis: 依据 Vivado UG900 的仿真激励建议，假设同一测试平台在 RTL 仿真和实现后时序仿真中得到不同的首帧结果。
+question: RTL 仿真通过，时序仿真却丢了第一帧，怎样排查测试激励与全局复位的先后顺序？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-verification]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 把 GSR、时钟、用户复位、首帧有效和接收使能放到同一波形里。先找接收逻辑真正可以采样的第一个边沿，比较两次仿真在该沿之前是否已经发出了首帧。
+    - Vivado 默认全局置位复位脉冲通常持续 100 ns。让时钟在 GSR 释放前运行，核对实际加载的全局仿真模型，等待 GSR 结束、用户复位同步释放和相关时钟就绪后再送数据。
+    - 让激励避开采样沿的竞争，并在发送和接收两端记录首次握手。若仍然丢帧，检查延迟反标、时序违例和未知值传播，不能仅靠增加固定等待时间判定通过。
+    - 参考资料：[UG900 仿真激励与全局复位](https://docs.amd.com/r/2022.2-English/ug900-vivado-logic-simulation/Using-Test-Benches-and-Stimulus-Files)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: debug
+depth: L2
+cluster: null

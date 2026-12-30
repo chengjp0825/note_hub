@@ -1,0 +1,19 @@
+# 大疆FPGA工程师面经
+company: 大疆
+role: FPGA工程师
+year: null
+round: 未注明轮次
+platform: 牛客
+url: https://www.nowcoder.com/discuss/432696582413299712
+author: 果冻布丁℃
+source_type: 历史面经（原帖待复核）
+transcription: 原文节选（首个第 4 项及第 6 项，发帖于 2022-12-15）
+questions:
+  - raw_question: "为什么不用软核去写初始化的程序。"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - fpga-camera-init-controller
+  - raw_question: "口述除法器怎么写。"
+    classification: GENERAL
+    question_bank_ids:
+      - fpga-iterative-divider

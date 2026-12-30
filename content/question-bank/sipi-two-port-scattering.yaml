@@ -1,0 +1,20 @@
+id: sipi-two-port-scattering
+origin: interview
+question: 双端口网络的 S 参数分别表示什么？如何从中读出回波损耗和插入损耗？
+roles: [hardware]
+companies: [华为]
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在给定频率和参考阻抗下，`Sij` 是从端口 `j` 激励时端口 `i` 的出射波与激励入射波之比，其他端口匹配。这个复数同时包含幅度和相位。
+    - 端口 1 激励时，`S11` 表示输入反射，`S21` 表示正向传输。改从端口 2 激励时，`S22` 表示输出反射，`S12` 表示反向传输。
+    - 无源通道两端均匹配同一实数参考阻抗时，按损耗取正值的约定，输入回波损耗为 `−20 log10|S11|`，正向插入损耗为 `−20 log10|S21|`，单位均为 dB。
+    - 若同一频点的幅度曲线分别为 `S11 = −20 dB`、`S21 = −3 dB`，则回损为 20 dB、插损为 3 dB。回损越大反射越小，插损越大传输越弱。
+    - 参考资料：[罗德与施瓦茨 ZNA 手册第 4.3.1 节双端口参数](https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1178_6462_01/ZNA_UserManual_en_37.pdf#page=154)、[力科 S 参数辨析第 4、5 节回损与插损](https://blog.teledynelecroy.com/2020/04/six-ways-not-to-be-confused-by-s.html)。
+hardware_modules: [high-speed-serial]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: principle
+depth: L2
+cluster: null

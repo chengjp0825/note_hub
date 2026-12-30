@@ -1,0 +1,22 @@
+id: sipi-simultaneous-switching
+origin: scenario
+basis: 根据同时开关噪声改变输入裕量的机理编题，假设单端 CMOS 输入与翻转输出共用供电组，具备可同步比较的波形和封装、板级供电模型。
+question: 多个 I/O 同时翻转时，静态输入偶尔误触发。怎样区分封装地弹与板上电源跌落？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 把误触发时刻与同组输出翻转、静态输入和芯片附近的供电波形放在同一时间轴上。分别看局部地相对板地的变化和电源脚相对邻近地脚的压差，两者可能同时异常。
+    - 多个输出同时由高变低时，放电电流经过封装共用地电感，产生约 `L × di/dt` 的电压。即使输入相对板地不变，相对芯片内部地的电平仍可能越过门限。
+    - 若板端供电压差稳定，同组静态低输出却随下降沿出现尖峰，可怀疑地弹。静态输出还会拾取走线与封装串扰，应结合含封装寄生的仿真判断内部地电位。
+    - 若芯片旁电源脚与地脚间的电压同步下降，比较稳压器端和负载端的记录。源端稳定而负载端跌落时，重点检查板级供电与回流阻抗、去耦位置及容量。
+    - 在仿真中分别改变同步翻转数量、边沿速率和板级去耦，每次只改一项。比较地电位、供电压差和输入裕量的变化，并按器件的输入门限与脉宽要求复核误触发条件。
+    - 参考资料：[TI SZZA038B 图 2、图 3 与第 3.1 节误翻转](https://www.ti.com/lit/an/szza038b/szza038b.pdf)、[AMD UG483 第 38 页供电噪声与静态 I/O](https://docs.amd.com/api/khub/documents/6L8DUUei7ZCE78qwQafC3A/content)、[ADI MT-101 第 2 页局部瞬态供电](https://www.analog.com/media/en/training-seminars/tutorials/mt-101.pdf)。
+hardware_modules: [pcb-si-pi, board-bus]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

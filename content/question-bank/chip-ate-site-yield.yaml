@@ -1,0 +1,21 @@
+id: chip-ate-site-yield
+origin: scenario
+basis: 根据并测工位差异和测试插座接触问题设计，假设四个工位使用相同程序，可追溯样片并按设备规范交换测试资源。
+question: 四工位并测时只有一个工位的良率下降，怎样判断问题跟着芯片、接触件还是测试通道走？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, debug-reliability, manufacturing]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先按工位拆开首测数据，核对样本量、批次、温度和测试版本。找到拉低良率的首个失败项，对比原始分布，区分整体偏移、离散增大和间歇性开路。
+    - 把一组已知良品和异常样片按相同条件轮换到各工位。异常跟着样片走，优先复核器件和批次。不同样片都在同一工位偏移，优先检查测试路径。
+    - 在允许互换的条件下，每次只改变一个因素。若异常跟着插座走，检查弹针磨损和接触电阻。若随仪器通道映射迁移，检查通道校准、量程和时序。
+    - 若单工位正常、并测异常，再查共享供电压降、通道串扰和资源调度。修正后用原样片复测各工位，保留首测与复测结果，按原限值验证分布是否恢复。
+    - 参考资料：[Teradyne 并行测试工位间差异](https://www.teradyne.com/2022/01/24/site-to-site-variation-in-parallel-test/)、[NI 测试插座的接触与磨损](https://www.ni.com/en/support/documentation/supplemental/21/best-practice-for-using-ni-smus-to-test-ic-in-sockets.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

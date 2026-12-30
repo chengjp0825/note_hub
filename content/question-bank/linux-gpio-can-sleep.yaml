@@ -1,0 +1,22 @@
+id: linux-gpio-can-sleep
+origin: scenario
+basis: 依据 Linux GPIO 描述符接口和线程化中断的上下文限制，假设扩展器读取需要经过可睡眠的 I²C 传输。
+question: 按键从片上 GPIO 迁到 I²C 扩展器后，硬中断里读取电平触发睡眠警告，怎样改造处理路径？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [interrupts, linux-driver]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 片上 GPIO 往往可以直接访问寄存器。换到 I²C 扩展器后，读取电平可能等待总线传输完成。用 `gpiod_cansleep()` 核实这个 GPIO 控制器的访问要求。
+    - 对独立中断线可用 `request_threaded_irq()`，传入 `handler=NULL`、读取电平的 `thread_fn` 和 `IRQF_ONESHOT`。硬中断只唤醒线程，共享中断还须可靠判断来源。
+    - Linux v6.12 中，若中断控制器未声明 `IRQCHIP_ONESHOT_SAFE`，使用默认主处理函数却漏传 `IRQF_ONESHOT`，即使是边沿触发也可能在注册时得到 `-EINVAL`。
+    - 在线程里用 `gpiod_get_value_cansleep()`，先识别负错误码再解释逻辑电平。仅把函数名换成可睡眠版本而继续在硬中断中调用，仍然违反上下文要求。
+    - 如果电平变化比线程调度更快，读取时看到的可能已经是下一状态。核查扩展器是否锁存中断状态，再用连续按下、松开和总线繁忙场景验证事件是否丢失。
+    - 参考资料：[GPIO 描述符](https://docs.kernel.org/driver-api/gpio/consumer.html)、[通用中断与线程化 IRQ](https://docs.kernel.org/core-api/genericirq.html)、[Linux v6.12 中断注册检查](https://raw.githubusercontent.com/torvalds/linux/v6.12/kernel/irq/manage.c)。
+hardware_modules: [board-bus]
+design_stages: [rtl-fw, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

@@ -1,0 +1,22 @@
+id: hardware-buck-conducted-emissions
+origin: scenario
+basis: 依据双 Buck 传导发射案例设计排查题，假设低压直流双线输入、两路匹配的 LISN 端口可用且工况可重复，分模结果仅用于定位。
+question: 一块带 Buck 的板卡在传导发射测试中超标，怎样区分共模和差模噪声并定位主要耦合路径？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, emc, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 在超标频点比较两根输入线相对参考平面的噪声。同相分量反映共模，反相分量反映差模。先固定输入、负载、线束位置和接收机设置，保留原始超标频谱作对照。
+    - 对线路阻抗稳定网络（LISN）的两路匹配输出，保留幅相信息，按每线分量取 `Vcm = (V1 + V2)/2`、`Vdm = (V1 − V2)/2`。
+    - 可用频段合适的 0° 和 180° 合路器分别取矢量和与差，校正插入损耗后再扣约 6 dB 完成除二。两条独立的 dBµV 幅度曲线已失去相位，不能直接相减。
+    - 差模占优时，查 Buck 脉动输入电流经输入电容和供电回路形成的纹波。共模占优时，查开关节点的高 `dv/dt` 经寄生电容耦合到参考平面、再经线束返回的路径。
+    - 用仅改变输入差模滤波或仅缩小开关节点铜面积的样板作对照。若相应分量和原超标峰同步下降，就支持该路径判断，最终仍按原标准布置复测总发射。
+    - 参考资料：[ADI Buck 共差模分离图 1 至 7](https://www.analog.com/en/resources/analog-dialogue/articles/separating-common-mode-and-differential-mode-emissions-in-conducted-emissions-testing.html)、[ADI 输入差模滤波器图 1 至 3](https://www.analog.com/en/resources/analog-dialogue/articles/speed-up-the-design-of-emi-filters-for-switch-mode-power-supplies.html)。
+hardware_modules: [power-conversion, pcb-si-pi]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

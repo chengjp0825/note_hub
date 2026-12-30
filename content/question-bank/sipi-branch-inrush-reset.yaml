@@ -1,0 +1,21 @@
+id: sipi-branch-inrush-reset
+origin: scenario
+basis: 依据 TI SLVA670A 的负载开关接入试验设计。假设分支电容初始无电，充电期间分支负载关闭，给出的电流余量已扣除原有负载。
+question: 共用的 3.3 V 电源接通一条带 100 µF 电容的分支时，主控偶尔复位。若可用充电电流为 0.5 A，分支从零线性升压至少要多久？怎样验证复位原因？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [power-integrity, power-design, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 分支充电电流为 `I = C × dV/dt`。按有效电容 100 µF 算，斜率应不超过 `0.5 A / 100 µF = 5 V/ms`。从零线性升到 3.3 V 至少要 0.66 ms。
+    - 这是用尽电流余量的理论下限。选受控斜率的负载开关时，按最大电容和最快上升沿留裕量。非线性斜坡要查最陡段，手册的 10% 到 90% 时间也不能直接当全程时间。
+    - 以分支使能为触发，同步看分支电流、主控电源脚与地脚间的电压和复位信号。核对跌落深度与持续时间是否满足欠压复位条件，单看浪涌峰值无法确认复位原因。
+    - 保持原负载不变，只放慢分支上升沿。若浪涌和电源跌落随之减小，且复位不再出现，再核对分支本身的上电时间要求。
+    - 参考资料：[TI SLVA670A 第 1、2 节的式 1 和图 4](https://www.ti.com/lit/an/slva670a/slva670a.pdf#page=2)、[第 4.1 节负载开关对照试验](https://www.ti.com/lit/an/slva670a/slva670a.pdf#page=10)。
+hardware_modules: [power-conversion]
+design_stages: [schematic, bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

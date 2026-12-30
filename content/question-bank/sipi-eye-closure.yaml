@@ -1,0 +1,22 @@
+id: sipi-eye-closure
+origin: scenario
+basis: 依据高速串行接收机均衡前可能闭眼的现象编题，假设有夹具模型、已知参考通道、差分通道数据及可比较的接收判决和误码记录。
+question: 接收端测得的串行链路眼图闭合，如何排除夹具误差，再区分通道损耗、反射和均衡设置的影响？
+roles: [hardware]
+companies: []
+topic: SI/PI 信号与电源完整性
+tagSlugs: [signal-integrity, test-measurement, debug-reliability]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先确认眼图位于接收引脚还是均衡后的判决点，固定速率、码型、测量带宽和时钟恢复设置。均衡前的眼图可能已闭合，不能据此直接判定接收失败。
+    - 用夹具和线缆的 S 参数去嵌到规定参考面。若夹具两半互为镜像，可用配套的 `2x Thru` 直通件提取模型，再用已知通道复核插损和时延，异常时先查端口对应关系。
+    - 若差分传输 `Sdd21` 的幅度随频率平滑下降、脉冲拖尾跨越多个码元，优先评估频率相关损耗造成的码间干扰，核对相同参考面下的通道预算。
+    - 若传输曲线有明显波纹，且同频段 `Sdd11` 或 `Sdd22` 的反射幅度增大，再用时域反射定位连接器或过孔等突变。仅凭一个插损凹口难以确定原因。
+    - 固定通道和发端设置，在接收模型中逐档调整连续时间线性均衡器 `CTLE` 的增益，再比较判决反馈均衡器 `DFE` 的抽头设置。结合判决点眼图和误码率检查过度均衡的影响。
+    - 参考资料：[是德 5990-8443 自动夹具移除与两倍直通件](https://www.keysight.com/us/en/assets/7018-03037/application-notes/5990-8443.pdf)、[泰克 Gen4 接收测试第 3.1 节均衡与调试](https://www.tek.com/en/documents/application-note/overcoming-receiver-test-challenges-gen4-i-o-applications)、[泰克信号路径去嵌与接收均衡仿真](https://www.tek.com/en/solutions/application/high-speed-serial-communication/signal-de-embedding-embedding-and-equalization)。
+hardware_modules: [high-speed-serial]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: debug
+depth: L3
+cluster: null

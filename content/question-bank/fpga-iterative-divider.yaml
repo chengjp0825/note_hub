@@ -1,0 +1,21 @@
+id: fpga-iterative-divider
+origin: interview
+question: 如果要用 RTL 实现除法器，你会如何组织运算步骤？
+roles: [fpga]
+companies: [大疆]
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 以无符号基 2 长除法为例，每轮确定一位商。接收请求时锁存 `W` 位被除数 `A` 和除数 `D`，商和余数清零。若 `D=0` 就报错，不把结果标成有效。
+    - 从最高位向最低位依次取出 `A[i]`，用 `W+1` 位暂存 `T = 2*R + A[i]`，其中 `R` 是上轮余数。先扩位再移位，避免比较前丢掉最高位。
+    - 若 `T >= D`，就置 `Q[i]=1` 并令 `R=T-D`，否则置 `Q[i]=0` 并令 `R=T`。由于原余数小于除数，`T < 2*D`，每轮至多减一次。
+    - 逐拍复用比较减法电路需要 `W` 轮，最后一轮用更新后的商和余数给出结果。若要求每拍接收一组操作数，可展开各轮并逐级寄存除数、中间结果和有效位。
+    - 验证时把乘加表达式扩宽，检查 `A = Q*D + R` 且 `R < D`。例如 `13/3` 应得商 4 余 1，还要覆盖被除数较小、整除和除零报错。
+    - 参考资料：[Project F 无符号整数长除法 RTL 示例](https://projectf.io/posts/division-in-verilog/)、[PG151 基 2 除法器位宽、延迟与吞吐量](https://docs.amd.com/api/khub/documents/tvTJfGUQMBC4DwiYDsl4hg/content#page=7)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: flow
+depth: L2
+cluster: null

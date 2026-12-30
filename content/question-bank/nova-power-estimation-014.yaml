@@ -9,17 +9,19 @@ topic: 电源与硬件设计
 answers:
   hardware: |-
     ## 作答要点
-    - 功耗估算分为器件静态/动态、外设、存储和电源转换损耗，并按典型、最大活动、启动和环境温度建立电源树。
-    - 对 Zynq-7045 可用 AMD XPE 早期估算：输入器件、频率、资源利用率、I/O 翻转率、GT/DDR 配置、温度和电压等参数，得到各资源和电源轨的功耗/电流；
-    - 实现后再用 Vivado 功耗报告校准。
-    - 余量应覆盖模型误差、器件容差、老化和瞬态，不能简单统一加一个百分比，最终还要实测电流、温升和最坏负载。
-    - 参考：[AMD XPE UG440](https://docs.amd.com/r/2024.2-English/ug440-xilinx-power-estimator/Using-XPE-Wizards)
+    - 按电源树列出 SoC、电源管理器件、外部 DDR 和其他负载。分别统计启动、典型业务和最重并发业务的电流，标明峰值持续时间。
+    - 早期还没有样机电流时，以 Zynq-7000 为例，把各场景的资源用量、时钟、I/O 翻转率与负载、DDR 读写比例、GT 通道数与线速率录入 XPE。取各轨估算电流，另计工具未覆盖的片外负载。
+    - 每轨先算 `Pout = Vout × Iout`，再按该工作点效率折回上一级，`Pin = Pout / η`。只在共同输入端汇总，避免重复计入下游负载和转换损耗。
+    - 逐级校核持续电流、峰值限流、输入源能力和散热。用电流阶跃检查瞬时压降，用热稳态检查降额，分别给出余量依据。
+    - 样机上按相同业务与温度测各轨电压、电流及板端输入功率，定位估算偏差来自活动率、负载假设还是转换效率。
+    - 参考：[AMD UG440 的 XPE 计算结果与分轨供电预算](https://docs.amd.com/r/en-US/ug440-xilinx-power-estimator/XPE-Calculations-and-Results)。
   fpga: |-
     ## 作答要点
-    - FPGA 侧重点是把综合/布局后的资源、时钟、I/O、BRAM/DSP、GT、DDR 和活动率导入 XPE/XPA 或 Vivado Power Report，
-    - 并按电源轨核对 regulator 额定电流、去耦和热设计。
-    - XPE 是早期估算，
-    - 不替代实现后功耗报告和样机实测。
+    - 以 Zynq-7000 为例，早期用 XPE 选择实际器件和工作条件，录入 PS 工况、PL 的 LUT、BRAM、DSP 用量、时钟和翻转率。区分资源占用率与每周期实际活动率。
+    - 按 I/O 标准和负载、GT 通道数与线速率、DDR 位宽和读写占空比分场景估算。检查工具覆盖的功耗边界，板外负载和外部存储器单独核算。
+    - 布局布线后用 Vivado `report_power` 复核。导入代表性业务的 SAIF 活动数据，检查时钟、未匹配信号和缺省翻转率，避免仅用空闲仿真估计峰值。
+    - 将各轨电流与板上稳压器、供电路径和散热能力逐项比较，再用同一业务激励实测峰值、稳态和温升。
+    - 参考：[AMD UG440 的 XPE 估算输入](https://docs.amd.com/api/khub/documents/hsP7LS7vOxpEYv~RszS0nA/content#page=5) 和 [Vivado 基于 SAIF 的功耗分析](https://docs.amd.com/r/2025.1-English/ug907-vivado-power-analysis-optimization/Vector-SAIF-Based-Power-Analysis)。
 tagSlugs:
   - power-design
 hardware_modules:

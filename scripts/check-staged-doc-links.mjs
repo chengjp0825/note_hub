@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
+import { readQuestionBankInput } from './question-bank-input.mjs';
 
 const repoRoot = process.cwd();
 const docsRoot = path.join(repoRoot, 'docs');
@@ -90,14 +92,15 @@ function isExternal(target) {
   return /^(https?:|mailto:|tel:|javascript:)/i.test(target);
 }
 
-function validateFile(relPath) {
+let questionIds;
+
+export function validateFile(relPath, content) {
   const absPath = path.join(repoRoot, relPath);
-  if (!fs.existsSync(absPath)) {
+  if (content === undefined && !fs.existsSync(absPath)) {
     return [];
   }
 
-  const content = fs.readFileSync(absPath, 'utf8');
-  const links = extractLinks(content);
+  const links = extractLinks(content ?? fs.readFileSync(absPath, 'utf8'));
   const errors = [];
 
   for (const target of links) {
@@ -105,7 +108,8 @@ function validateFile(relPath) {
       continue;
     }
 
-    const [linkPath] = target.split('#');
+    const [address] = target.split('#');
+    const [linkPath] = address.split('?');
     if (!linkPath) {
       continue;
     }
@@ -115,7 +119,15 @@ function validateFile(relPath) {
     const candidates = candidatePaths(base);
     const exists = candidates.some((candidate) => fs.existsSync(candidate));
 
-    if (!exists) {
+    // 预提交时索引可能尚未生成，且历史别名只能用于兼容旧链接。
+    const params = new URLSearchParams(address.slice(linkPath.length));
+    let valid = exists;
+    if (exists && params.has('question') && candidates.includes(path.join(docsRoot, 'question-bank/index.md'))) {
+      questionIds ??= new Set(readQuestionBankInput().questions.map(q => q.id));
+      const ids = params.getAll('question');
+      valid = ids.length === 1 && questionIds.has(ids[0]);
+    }
+    if (!valid) {
       errors.push({
         file: relPath,
         target,
@@ -155,4 +167,4 @@ function main() {
   console.log(`[check:staged-doc-links] OK (${stagedFiles.length} file(s) checked).`);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

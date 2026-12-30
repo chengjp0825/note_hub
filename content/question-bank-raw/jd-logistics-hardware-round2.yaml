@@ -1,0 +1,15 @@
+# 2022京东物流嵌入式硬件工程师面经
+company: 京东物流
+role: 嵌入式硬件工程师
+year: 2021
+round: 二面
+platform: 牛客
+url: https://www.nowcoder.com/discuss/353158374080585728
+author: emmm和我无缘？
+source_type: 个人面经
+transcription: 原文节选（二面 LPDDR 走线端接之后，正文注明面试于 2021-09-01，编辑于 2021-09-03）
+questions:
+  - raw_question: "后边详细问了阻抗控制的方法，具体数值，以及阻抗影响因素。"
+    classification: GENERALIZABLE
+    question_bank_ids:
+      - sipi-trace-impedance-factors

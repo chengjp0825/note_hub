@@ -1,0 +1,21 @@
+id: fpga-sequential-assignments
+origin: foundation
+basis: 依据 Verilog 过程赋值的事件调度规则编写，假设两级在同一时钟沿触发的块中顺序赋值，无显式延迟、其他写入者或输入竞争。
+question: 在同一个时钟触发的 always 块里先更新第一级，再让第二级采样第一级，阻塞和非阻塞赋值的仿真结果有何不同？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [rtl-design, rtl-verification]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 同一时钟沿先写第一级再读它，两句都用阻塞赋值 `=` 时，第二级读到第一级的新值。两句都用非阻塞赋值 `<=` 时，第二级读到第一级的旧值。
+    - 依次执行 `q1 = d` 和 `q2 = q1` 时，第一句已改写 `q1`。改用 `<=` 后，两句各自求右值，在同一仿真时刻的非阻塞赋值区才更新左值。
+    - 假设沿前 `q1` 和 `q2` 都是 0，输入 `d` 已稳定为 1。用 `$strobe` 看本时刻结束时的结果，阻塞写法两级都是 1，非阻塞写法依次为 1、0。
+    - 要描述两级流水，两个寄存器都用非阻塞赋值。把阻塞赋值倒序写也能在这个块里保留旧值，但拆成两个同沿触发的块后，执行先后就可能引入竞争。
+    - 参考资料：[Cummings《Verilog 非阻塞赋值》修订版 1.4 第 8 节 流水线建模](https://web.mit.edu/6.111/volume2/www/f2018/handouts/CummingsSNUG2000SJ_NBA.pdf#page=8)、[AMD UG901 2023.2 阻塞与非阻塞赋值](https://docs.amd.com/r/2023.2-English/ug901-vivado-synthesis/Blocking-and-Non-Blocking-Assignments)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L1
+cluster: null

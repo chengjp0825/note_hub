@@ -115,32 +115,17 @@ endmodule
 面试官敲了敲桌子："setup time和hold time你能解释一下吗？违例了会怎么样？"
 
 ::: details 💡 点击查看满分回答
-**建立和保持时间确保触发器正确采样数据。**
+**先在采样端画出数据需要保持稳定的窗口。** 以上升沿触发、建立时间和保持时间均为正的情况为例，数据最晚在采样沿前一个建立时间就应稳定，最早在采样沿后一个保持时间才可改变。
 
-**建立时间（Setup Time）：**
-- **定义**：数据必须在时钟沿前稳定不变的时间
-- **目的**：确保数据在时钟沿时已经稳定
-- **典型值**：几百皮秒到几纳秒
-- **影响因素**：工艺、电压、温度
-
-**保持时间（Hold Time）：**
-- **定义**：数据必须在时钟沿后保持稳定的时间
-- **目的**：确保数据不会因时钟沿抖动而改变
-- **典型值**：通常小于建立时间
-- **影响因素**：触发器内部延迟
-
-**时序图：**
+```text
+                         采样沿
+                           ↓
+CLK  ______________________|‾‾‾‾‾‾‾‾‾‾‾
+D    xxxxxxxxxxx|====== 同一数据 =====|xxxx
+                |<-- 建立 ->|<- 保持 ->|
 ```
-          setup time      hold time
-        <---------->    <---------->
-       ┌─────────────┐ ┌──────────┐
-───────┘             └─────────────
-       ┌──────────────────────────┐
-       │         Data             │
-       └──────────────────────────┘
-                ↑
-            Clock edge
-```
+
+窗口相对时钟沿的位置由具体器件和分析角决定。数据手册中的保持时间也可能为负，不能按固定比例从建立时间推算。板级预算还需计入发送延迟、板上时钟与数据的传播时差和抖动。
 
 **违例后果：**
 - **亚稳态**：触发器输出在不稳定时间窗口内
@@ -159,11 +144,9 @@ endmodule
 - **工艺变异**：制造过程中的参数变化
 - **电压温度**：PVT条件影响延迟
 
-**修复方法：**
-- **添加缓冲器**：隔离长线延迟
-- **时钟树综合**：平衡时钟延迟
-- **逻辑重构**：优化关键路径
-- **多周期路径**：放宽非关键路径时序
+**怎么算、怎么修？** 若最晚到达时间为 4.3 ns，要求在 4.1 ns 前到达，建立裕量为 −0.2 ns，应缩短最长路径或插入流水级。若新数据最早在 0.1 ns 变化，要求保持到 0.3 ns，保持裕量同样为 −0.2 ns，需检查时钟偏斜和最短路径。修复后两项都要复查。
+
+[看 FPGA 时序报告](../fpga/fpga.md#_3-时序约束) · [练习建立与保持裕量](/question-bank/?question=huarui-hardware-round1-setup-hold-001)
 :::
 
 ### 4. 时钟歪斜和抖动
@@ -268,7 +251,7 @@ slack_hold = T_cq + T_logic - T_hold - skew - jitter
 
 **阻抗控制：**
 - **特征阻抗**：控制线宽、线距、介电常数
-- **目标阻抗**：通常50Ω单端，100Ω差分
+- **目标阻抗**按接口、板型与信号组分别查目标和公差。例如 [TI SNLA426 第 10 节](https://www.ti.com/lit/an/snla426/snla426.pdf#page=7)中的 PCIe Gen 5 插卡，数据差分对目标为 85 Ω，100 MHz 参考时钟差分对为 100 Ω。[练习叠层与阻抗](/question-bank/?question=nova-rk3568-stackup-002)
 - **容差控制**：±10%以内
 
 **信号完整性设计：**
@@ -469,8 +452,9 @@ set_input_delay -clock clk 2.0 [get_ports data_in]
 # 输出延迟  
 set_output_delay -clock clk 1.5 [get_ports data_out]
 
-# 多周期路径
-set_multicycle_path 2 -from [get_pins reg1/Q] -to [get_pins reg2/D]
+# 先核对未约束端点，再看最长和最短路径
+check_timing -verbose
+report_timing_summary -delay_type min_max
 ```
 
 **2. 综合优化：**
@@ -538,51 +522,17 @@ slack = (Tcq + Tlogic + Tnet) - Thold - uncertainty
 面试官笑了笑："SoC设计你了解吗？AMBA总线协议你熟悉吗？"
 
 ::: details 💡 点击查看满分回答
-**AMBA是ARM的片上总线标准，AXI是最新版本。**
+**AMBA 包含多种互连协议。** 选接口时，先判断负载主要是偶尔配置寄存器，还是持续搬运成块数据。
 
-**AMBA总线家族：**
+| 协议 | 一次访问如何进行 | 典型用途 |
+|---|---|---|
+| APB | 先建立地址和控制，再进入访问阶段，可插入等待 | 外设控制寄存器 |
+| AHB-Lite | 当前传输的数据阶段可以和下一次的地址阶段重叠 | 单主设备子系统中的存储器和外设 |
+| AXI4 | 读地址、读数据、写地址、写数据、写响应分别握手，可保留多笔未完成事务 | DMA、内存控制器等高吞吐数据通路 |
 
-**AHB (Advanced High-performance Bus)：**
-- **类型**：高性能系统总线
-- **特点**：单时钟沿操作，流水线传输
-- **数据宽度**：32/64/128bit
-- **适用场景**：高性能外设，内存控制器
+AXI4 允许在协议排序规则内利用不同 ID 实现乱序完成，同一 ID 的同方向响应须遵守顺序。互连能否从并发获益，还取决于仲裁、缓冲和从设备能接收多少笔请求。
 
-**APB (Advanced Peripheral Bus)：**
-- **类型**：低功耗外设总线
-- **特点**：简单协议，低门数
-- **数据宽度**：32bit
-- **适用场景**：低速外设，控制寄存器
-
-**AXI (Advanced eXtensible Interface)：**
-- **类型**：高性能接口协议
-- **特点**：5个独立通道，乱序传输
-- **数据宽度**：可配置，最高1024bit
-- **适用场景**：高速IP核，DDR控制器
-
-**AXI vs AHB对比：**
-
-| 特性 | AXI | AHB |
-|------|-----|-----|
-| **通道数** | 5个独立通道 | 3个通道 |
-| **传输模式** | 乱序 | 顺序 |
-| **流水线** | 深度流水线 | 有限流水线 |
-| **数据宽度** | 可变 | 固定 |
-| **QoS支持** | 有 | 无 |
-| **复杂度** | 高 | 中等 |
-
-**AXI通道：**
-- **AW (Write Address)**：写地址通道
-- **W (Write Data)**：写数据通道  
-- **B (Write Response)**：写响应通道
-- **AR (Read Address)**：读地址通道
-- **R (Read Data)**：读数据通道
-
-**AXI传输特性：**
-- **握手协议**：VALID/READY信号
-- **突发传输**：INCR、WRAP、FIXED模式
-- **ID标签**：支持多ID并发传输
-- **QoS信号**：服务质量控制
+[Arm AMBA 协议族](https://www.arm.com/architecture/system-architectures/amba/amba-4) · [五个通道的波形分析](../fpga/fpga.md#_9-axi接口) · [练习 AXI 写事务](/question-bank/?question=fpga-axi-write-channels)
 
 **SoC设计考虑：**
 - **总线矩阵**：多主设备访问
@@ -824,12 +774,9 @@ set_clock_uncertainty 0.5 [get_clocks CLK]
 set_input_delay 2.0 -clock CLK [get_ports data_in]
 set_output_delay 1.5 -clock CLK [get_ports data_out]
 
-# 多周期路径
-set_multicycle_path 2 -setup -from reg1 -to reg2
-set_multicycle_path 1 -hold -from reg1 -to reg2
-
-# 假路径
-set_false_path -from reset -to [all_registers]
+# 检查例外是否意外覆盖同步路径，复位释放还要核查恢复和移除时间
+report_exceptions
+report_timing_summary -delay_type min_max
 ```
 
 **动态时序验证：**
@@ -903,7 +850,7 @@ set_false_path -from reset -to [all_registers]
 **高速设计技巧：**
 
 **信道设计：**
-- **阻抗控制**：50Ω单端，100Ω差分
+- **阻抗控制**按各接口的要求分组，结合板厂叠层和成品公差确定线宽与间距。50 Ω 单端、100 Ω 差分只是一组常见示例。
 - **终端匹配**：源端/负载端匹配
 - **等长布线**：减少时序歪斜
 - **屏蔽隔离**：减少EMI干扰

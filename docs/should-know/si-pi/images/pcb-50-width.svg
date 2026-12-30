@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="908" viewBox="0 0 720 454" role="img" aria-labelledby="title desc">
+  <title id="title">介质厚度不同，接近 50 Ω 的线宽也不同</title>
+  <desc id="desc">按 ADI MT-094 式 3 估算，铜厚 1.4 mil、相对介电常数 4。介质厚 6 mil 时，9 mil 线宽约 53.4 Ω，10 mil 约 50.1 Ω。厚度增至 7 mil 时，约需 12 mil 线宽才能接近 50 Ω。</desc>
+  <rect width="720" height="454" rx="16" fill="#f5f8fb"/>
+  <path d="M72 80H672V380H72Z" fill="#fff"/>
+  <path d="M72 80H672M72 140H672M72 200H672M72 320H672M192 80V380M312 80V380M432 80V380M552 80V380M672 80V380" fill="none" stroke="#d5e0e8" stroke-width="1.5"/>
+  <path d="M72 80V380H672" stroke="#627c8d" stroke-width="2" fill="none"/>
+  <path d="M72 260H672" stroke="#496279" stroke-width="2.25" stroke-dasharray="4 5"/>
+  <!-- 按 MT-094 式 3 每 0.25 mil 取样。横轴每 mil 120 单位，纵轴每 Ω 12 单位。 -->
+  <g stroke-width="4.5" fill="none" stroke-linejoin="round">
+    <path stroke="#007975" d="M193 38h52 M72 175.03 102 186.39 132 197.48 162 208.29 192 218.85 222 229.17 252 239.26 282 249.12 312 258.78 342 268.23 372 277.48 402 286.55 432 295.44 462 304.15 492 312.70 522 321.09 552 329.33 582 337.42 612 345.36 642 353.17 672 360.84"/>
+    <path stroke="#b14f15" stroke-dasharray="12 6" d="M440 38h52 M72 105.84 102 117.20 132 128.29 162 139.10 192 149.66 222 159.98 252 170.07 282 179.93 312 189.59 342 199.04 372 208.29 402 217.36 432 226.25 462 234.96 492 243.51 522 251.90 552 260.14 582 268.23 612 276.17 642 283.98 672 291.65"/>
+  </g>
+  <g fill="none" stroke-width="2">
+    <path stroke="#007975" d="M192 219v25l-27 27M312 259v39"/>
+    <path stroke="#b14f15" d="M552 260v-29l26-26"/>
+  </g>
+  <g stroke="#fff" stroke-width="3" fill="#007975">
+    <circle cx="192" cy="218.85" r="8"/>
+    <circle cx="312" cy="258.78" r="8"/>
+    <circle cx="552" cy="260.14" r="8" fill="#b14f15"/>
+  </g>
+  <g font-family="Arial, 'Noto Sans CJK SC', sans-serif" font-size="24" fill="#17364d">
+    <text x="24" y="46">Z₀ (Ω)</text>
+    <text x="258" y="46" fill="#006862">H = 6 mil</text>
+    <text x="505" y="46" fill="#aa490e">H = 7 mil</text>
+    <g text-anchor="end" fill="#486175">
+      <text x="56" y="88">65</text>
+      <text x="56" y="148">60</text>
+      <text x="56" y="208">55</text>
+      <text x="56" y="268" fill="#17364d" font-weight="bold">50</text>
+      <text x="56" y="328">45</text>
+      <text x="56" y="388">40</text>
+    </g>
+    <g text-anchor="middle">
+      <g font-weight="bold" font-size="26" paint-order="stroke" stroke="#fff" stroke-width="6">
+        <text x="140" y="298" fill="#006862">53.4</text>
+        <text x="312" y="325" fill="#006862">50.1</text>
+        <text x="598" y="195" fill="#aa490e">50.0</text>
+      </g>
+      <text x="72" y="412">8</text>
+      <text x="192" y="412">9</text>
+      <text x="312" y="412">10</text>
+      <text x="432" y="412">11</text>
+      <text x="552" y="412">12</text>
+      <text x="672" y="412">13</text>
+      <text x="372" y="441">线宽 W (mil)</text>
+    </g>
+  </g>
+</svg>

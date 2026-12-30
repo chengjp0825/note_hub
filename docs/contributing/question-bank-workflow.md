@@ -7,7 +7,23 @@ description: 维护岗位题库、原始来源与面试准备 Probe 的数据规
 
 岗位题库由三类源数据组成：正式题 `content/question-bank/*.yaml`、原始来源 `content/question-bank-raw/*.yaml`、面试准备破冰卡 `content/interview-probes.yaml`。受控词表统一维护于 `content/question-bank-taxonomy.yaml`。不要直接编辑生成目录中的 JSON。
 
-## 1. 原始来源与分类
+## 1. 选择题目来源
+
+先按题目来历确定 `origin`。岗位、专题和难度独立填写，三类题都能参与练习和复习。
+
+| 来源 | 适用内容 | 来源要求 |
+| --- | --- | --- |
+| `interview` 面经题 | 来自真实面经的通用技术题，含从项目题提炼出的通用问题 | 至少一条原始面经指向此题。`companies` 与原始记录中的公司集合完全一致，省略 `basis` |
+| `foundation` 岗位基础题 | 针对一个知识点编写的练习 | `companies: []`，用 `basis` 写明考点、适用范围与编写依据，不关联原始面经 |
+| `scenario` 工程场景题 | 围绕给定现象和约束设计的分析题 | `companies: []`，用 `basis` 说明场景的由来、假设和边界，不关联原始面经 |
+
+旧题省略 `origin` 时按面经题校验。缺少原始记录时先补证据，不要通过改来源绕过校验。编题依据用非空纯文本填写，支持答案的技术资料写在对应岗位的回答中。只有面经题进入公司筛选及公司页统计。
+
+### 记录原始面经
+
+新增面经要能回到当事人的原帖，找到具体问题和面试过程。只看到题单、搜索摘要或转述时先暂缓。培训机构题集、课程推广和无法确认归属的汇编不收录，也不要改写成自编题。原厂文档能支持解法，不能证明某家公司问过这道题。
+
+在 `content/question-bank-raw/review.json` 记录核查日期、判断依据、条数和原档指纹。复核通过后，把新增的正式题号逐行加入 `tests/question-bank/approved-ids.txt`，不要从生成索引覆盖清单。合并题目时一并检查旧别名和所有原问的去向。详见仓库的 `content/question-bank-raw/README.md`。
 
 先保存原始题干，之后再形成规范题。`raw_question` 是原始证据，禁止改写或复制记录以表示拆题。每个 raw 题目对象包含 `raw_question`、`classification`、`question_bank_ids`，可选 `probe_ids`；来源文件还包含公司、岗位、轮次、平台、链接、作者、来源类型等字段。
 
@@ -15,13 +31,15 @@ description: 维护岗位题库、原始来源与面试准备 Probe 的数据规
 
 ## 2. 正式题结构与答案要求
 
-每题一个小写 kebab-case YAML 文件。所有必填字段、可选字段及类型由 `scripts/build-question-bank.mjs` 严格校验，未知字段会报错。结构示例：
+每题一个小写 kebab-case YAML 文件。`scripts/question-bank-input.mjs` 校验字段和类型，未知字段会报错。下面用岗位基础题说明文件结构。
 
 ```yaml
 id: sample-question-001
+origin: foundation
+basis: 练习比较板级电源拓扑，假设输入和负载范围已知，具体参数以目标器件手册为准。
 question: 如何根据负载范围和器件约束选择电源拓扑？
 roles: [hardware]
-companies: [示例公司]
+companies: []
 topic: 电源与硬件设计
 tagSlugs: [power-design, component-selection]
 answers:
@@ -35,7 +53,6 @@ design_stages: [selection, schematic]
 interview_role: tradeoff
 depth: L2
 cluster: null
-aliases: []
 ```
 
 - `roles` 与 `answers` 键集合必须完全一致。岗位枚举为 `hardware`、`embedded-linux`、`embedded-mcu`、`fpga`。
@@ -55,9 +72,42 @@ aliases: []
 
 ## 4. 标签与元数据
 
-标签必须使用 `content/question-bank-taxonomy.yaml` 中注册的 `{ slug, label }`。不得按主题重复定义同一 slug，也不得临时添加自由标签。新增或变更标签时，更新 taxonomy 与引用它的题目，并运行构建门禁。
+标签必须使用 `content/question-bank-taxonomy.yaml` 中注册的 `{ slug, label }`。同一标签只注册一次，可分配给多个主题，至少要分配给一个主题。每题选用所属专题允许的 1–3 个标签。全库已有题目使用的专题和标签才会出现在筛选中。
+
+按考点选专题。例如，接口选型可用“高速接口与 FPGA”，RTL 和跨时钟域练习可用“FPGA 逻辑设计”。“嵌入式 Linux”覆盖驱动、设备树、内核机制和系统编程。中断和 DMA 标签可在 MCU 与 Linux 专题共用。电磁兼容和电路保护归入“电源与硬件设计”。
+
+修改分类清单时，保留结构版本 `version: 2`，同步检查题目、经历卡和旧链接。新增追问簇至少要有两道正式题。运行 `npm run build:question-bank`，通过结构校验后，若分类指纹变化，构建会停止并显示候选 SHA-256。先审查分类差异及展示顺序，确认变更符合预期后，将候选值单独一行写入 `content/question-bank-taxonomy.sha256`，再运行 `npm run check`。将分类和指纹一起提交供复核。仅修改 YAML 注释或缩进无需更新指纹。
 
 `hardware_modules` 表示板级硬件模块；研发环节写入 `design_stages`，考官提问阶段写入 `interview_role`，考察深度写入 `depth`，递进追问链写入 `cluster`。不要把阶段、测试方式或抽象方法论误作硬件模块。
+
+### 在文章中关联正式题
+
+目前支持 `docs/protocols/hardware/` 和 `docs/should-know/si-pi/` 直属的文章，目录首页除外。选择能用文章内容帮助分析的正式题，在 frontmatter 中声明关联。[SPI 总线](../protocols/hardware/spi.md) 使用以下字段。
+
+```yaml
+knowledge:
+  id: bus-spi
+  questions:
+    - xinkailai-mcu-round2-spi-multi-slave-004
+    - xinkailai-mcu-round2-dual-mcu-spi-protocol-008
+    - fpga-spi-sampling-edges
+```
+
+文章 ID 由小写字母、数字和短横线组成，在两个目录中全局唯一。改标题或改文件名时保留文章 ID。按练习顺序填写正式题 ID，每篇文章中同一题只列一次。合并题目时同步更新引用，历史别名仅供旧链接使用。
+
+在文章的 `<script setup>` 中引入组件，在正文中放置一次 `<RelatedQuestions />`。已有脚本块时，将导入语句加入该块。
+
+```vue
+<script setup>
+import RelatedQuestions from '../../.vitepress/components/RelatedQuestions.vue'
+</script>
+
+<RelatedQuestions />
+```
+
+多篇文章可以引用同一道题。例如 [AC 耦合](../should-know/si-pi/ac-coupling.md) 和 [差分信号](../should-know/si-pi/differential-signaling-lvds.md) 都引用 PCIe 链路排障题。题库会自动列出两篇“关联阅读”，无需在题目中维护文章地址。
+
+把审阅过的文章路径、ID 和题序同步到 `tests/question-bank/practice-articles.mjs`。运行 `npm run check` 检查目录、题号、渲染后的链接和题干。再运行 `npm run test:question-navigation`，逐题检查前后切换与返回原文。
 
 ## 5. 校验与构建
 
@@ -70,8 +120,8 @@ npm run check
 
 ## 6. 维护检查清单
 
-- [ ] 原始题干未改写，来源信息足以追溯。
-- [ ] 已完成分类；关联正式题的来源仅为 `GENERAL` / `GENERALIZABLE`。
+- [ ] 面经题原始题干未改写，关联记录仅为 `GENERAL` / `GENERALIZABLE`，没有多列或漏列公司。
+- [ ] 岗位基础题和工程场景题的依据可核对，公司列表为空，未关联面经。
 - [ ] 先查重；题干边界清晰、单一考点且不依赖个人上下文。
 - [ ] `roles`、`answers` 完全对应，答案符合统一格式并有实质内容。
 - [ ] 标签及所有元数据均使用 taxonomy 受控值。

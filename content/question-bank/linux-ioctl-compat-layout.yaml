@@ -1,0 +1,21 @@
+id: linux-ioctl-compat-layout
+origin: foundation
+basis: 按 Linux ioctl 接口设计指南，为 32 位和 64 位用户程序设计同一份定长参数，命令参数是指向该结构体的指针。
+question: 设计一个同时支持 32 位应用和 64 位内核的 ioctl 结构体时，如何避免布局不一致？
+roles: [embedded-linux]
+companies: []
+topic: 嵌入式 Linux
+tagSlugs: [linux-driver, linux-userspace]
+answers:
+  embedded-linux: |-
+    ## 作答要点
+    - 用户与内核共用一份 UAPI 定义。字段用 `__u32`、`__u64` 等固定位宽类型，避开 `long`、原生指针、位域和宽度不固定的枚举。
+    - 按自然边界排列字段。例如依次放 `__u32 flags`、`__u32 reserved`、`__u64 offset`，使 `offset` 距结构起点偏移 8 字节，结构总长为 16 字节。要求输入的保留字段为零，返回前初始化所有输出字节。
+    - 若确需传用户地址，可在结构内用 `__u64` 表示，内核用 `u64_to_user_ptr()` 转换后按用户内存访问规则处理。命令外层的参数指针和结构内的地址字段要分别处理。
+    - 所有命令都传指向兼容布局的指针时，才考虑用 `compat_ptr_ioctl` 转发。若旧布局不同，需在兼容处理函数中转换。用两种 ABI 分别核对 `sizeof`、`offsetof`、命令号和实际调用结果。
+    - 参考资料：[Linux ioctl 兼容模式和结构布局](https://docs.kernel.org/driver-api/ioctl.html)。
+hardware_modules: []
+design_stages: [rtl-fw]
+interview_role: tradeoff
+depth: L2
+cluster: null

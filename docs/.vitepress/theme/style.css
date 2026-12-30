@@ -7,12 +7,13 @@
   --vp-c-brand-3: #93c5fd;
 
   /* 题库界面语义 token：基于 VitePress 变量，亮色与暗色分别适配 */
-  --qb-page-bg: var(--vp-c-bg-alt);
   --qb-surface: var(--vp-c-bg);
   --qb-surface-2: var(--vp-c-bg-soft);
   --qb-border: var(--vp-c-divider);
   --qb-border-strong: color-mix(in srgb, var(--vp-c-divider) 55%, var(--vp-c-text-3));
   --qb-accent-strong: color-mix(in srgb, var(--vp-c-brand-1) 72%, #000);
+  --qb-primary: color-mix(in srgb, var(--vp-c-brand-1) 76%, #000);
+  --qb-primary-hover: color-mix(in srgb, var(--vp-c-brand-1) 66%, #000);
   --qb-accent-soft: color-mix(in srgb, var(--vp-c-brand-1) 13%, transparent);
   --qb-accent-tint: color-mix(in srgb, var(--vp-c-brand-1) 6%, transparent);
   --qb-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -36,18 +37,9 @@ body.question-bank-sidebar-ready .VPSidebarItem.question-bank-current > .item > 
   background-color: var(--vp-c-brand-1) !important;
 }
 
-/* 题库页：页面浅底 + 实体卡片表面；常驻滚动条槽位，
-   打开抽屉锁定时仅切换 body overflow，不产生横向像素偏移。 */
+/* 打开题库抽屉时保留页面滚动条槽位，避免背景内容横向跳动。 */
 html:has(.bank) {
   scrollbar-gutter: stable;
-}
-
-body:has(.bank) {
-  background: var(--qb-page-bg);
-}
-
-body:has(.bank) .VPContent {
-  background: var(--qb-page-bg);
 }
 
 /* VitePress 顶部导航在平板宽度会保留一条超出内容；题库页不让它扩大页面滚动宽度。 */
@@ -65,7 +57,6 @@ body:has(.bank) .VPNav {
   --vp-sidebar-bg-color: #0a0a0a;
   --vp-nav-bg-color: #0a0a0a;
 
-  --qb-page-bg: var(--vp-c-bg);
   --qb-surface: var(--vp-c-bg-alt);
   --qb-surface-2: var(--vp-c-bg-elv);
   --qb-border: var(--vp-c-divider);
@@ -96,6 +87,133 @@ body:has(.bank) .VPNav {
 .custom-block.warning details summary {
   font-weight: bold;
   color: var(--vp-c-brand-1);
+}
+
+/* 文章问答只嵌一层回答框，追问在框内用分隔线衔接。 */
+.vp-doc [data-qa] {
+  --qa-inset: 14px;
+  --qa-surface: var(--vp-c-bg);
+  --qa-link: #235ebe;
+  --qa-follow-up: #895006;
+  padding: 16px;
+}
+
+.dark .vp-doc [data-qa] {
+  --qa-surface: #17191d;
+  --qa-link: #93bbff;
+  --qa-follow-up: #f0c07a;
+}
+
+.vp-doc [data-qa] > details {
+  margin: 14px 0 0;
+  padding: 0 var(--qa-inset);
+  border: 0;
+  border-left: 3px solid var(--vp-c-brand-1);
+  border-radius: 5px;
+  background: var(--qa-surface);
+  box-shadow: 0 1px 2px #181b2110;
+}
+
+.vp-doc [data-qa] > details[open] {
+  padding-bottom: var(--qa-inset);
+}
+
+.vp-doc [data-qa] > details > summary {
+  position: relative;
+  display: block;
+  /* 点击范围包含回答框的左右内边距。 */
+  margin: 0 calc(-1 * var(--qa-inset));
+  padding: 10px 40px 11px 12px;
+  color: var(--qa-link);
+  font-weight: 600;
+  -webkit-tap-highlight-color: #3b82f620;
+}
+
+.vp-doc [data-qa] > details > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.vp-doc [data-qa] > details[open] > summary .qa-hint {
+  display: none;
+}
+
+.vp-doc [data-qa] > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.vp-doc [data-qa] > details > summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 17px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-75%) rotate(45deg);
+}
+
+.vp-doc [data-qa] > details[open] > summary::after {
+  transform: translateY(-25%) rotate(225deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vp-doc [data-qa] > details > summary::after {
+    transition: transform 160ms ease;
+  }
+}
+
+.vp-doc [data-qa] > details > summary:focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+.vp-doc [data-qa] > details > summary + p {
+  margin-top: 0;
+}
+
+.vp-doc [data-qa] > details > ol {
+  margin: 12px 0 0;
+}
+
+.vp-doc [data-qa] > details > p:last-child {
+  margin-bottom: 0;
+}
+
+.vp-doc [data-qa] > details > .warning {
+  margin: 15px 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--vp-c-divider);
+  border-radius: 0;
+  background: transparent;
+}
+
+.vp-doc [data-qa] > details > .warning > .custom-block-title {
+  color: var(--qa-follow-up);
+}
+
+.vp-doc [data-qa] > details > .warning > p + p {
+  margin: 6px 0 0;
+}
+
+/* 窄屏回答框里保留数值和单位同排所需的空间。 */
+@media (max-width: 540px) {
+  .vp-doc [data-qa] table {
+    margin: 12px 0 !important;
+  }
+
+  .vp-doc [data-qa] :is(th, td) {
+    padding: 8px 4px !important;
+  }
+}
+
+@media (max-width: 408px) {
+  .vp-doc [data-qa] {
+    --qa-inset: 12px;
+    padding: 13px;
+  }
 }
 
 /* 模拟电路占位页专用动画样式 */

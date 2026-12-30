@@ -1,0 +1,21 @@
+id: chip-ate-site-pin-map
+origin: scenario
+basis: 根据 NI 的引脚映射模型设计双工位自检。假设两路独立的测试机接收通道、工装标识和预期接线表均可单独核对。
+question: 双工位 ATE 同测相同码型时全部通过，怎样查出两颗芯片的同名输出脚是否接到了对方的通道？
+roles: [hardware]
+companies: []
+topic: 芯片测试与验证
+tagSlugs: [ate-test, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 相同码型在交换后仍能匹配。按工位号和引脚名展开映射表，逐项核对插座脚位、负载板网络、仪器名与物理通道号，另查结果写回的工位号。
+    - 假设工位 0、1 的 D0 应分别接同一仪器的 CH2、CH6。用已核实的独立工装在两插座端分别给出 0、1，再反转成 1、0，直接记录原始通道值。
+    - 若两轮 CH2、CH6 都与预期相反，先沿实物路径核对接线和通道标识。若物理读数正确而按工位读取时互换，检查引脚映射。若读回也正确，再查报表分配。
+    - 修正后分别单开各工位再并测，确认停用工位不会收到另一颗的结果。共用资源须按实际拓扑另验，不能套用独立通道的判据。
+    - 参考资料：[NI《Creating and Using Pin Maps》引脚、工位与仪器通道的关系](https://www.ni.com/docs/en-US/bundle/measurementplugins/page/using-pin-maps.html)。
+hardware_modules: []
+design_stages: [bringup-debug]
+interview_role: debug
+depth: L2
+cluster: null

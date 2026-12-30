@@ -1,0 +1,31 @@
+# 纳芯微TE一面 10.8 base杭州
+company: 纳芯微
+role: TE
+year: null
+round: 一面
+platform: 牛客
+url: https://www.nowcoder.com/feed/main/detail/a60798ef4f0441a18f7b1cc55baf2fb4?sourceSSR=dynamic
+author: 我想要20个
+source_type: 个人面经
+transcription: 原文节选（依次为第二节第 6、8 题，第四节第 6 题，第二节第 10 题和第五节第 1 题。后两题另问测试前的电平设置和测试相关性。发帖页仅显示 10-08，未注明年份）
+questions:
+  - raw_question: "ADC的INL、DNL听过吗？分别是什么意思？你们会测DNL、INL吗？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-adc-linearity
+  - raw_question: "PMU的精度你知道多少？给50毫安输出，实际输出大概多少？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-ate-pmu-accuracy
+  - raw_question: "漏电流正常是怎么测试？加的低电平电压是多低？为什么加电压测电流？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-ate-pin-leakage
+  - raw_question: "DIO测试知道归0码、归1码吗？"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-ate-drive-formats
+  - raw_question: "芯片出厂量产全部Pass，但客户实际使用失效"
+    classification: GENERAL
+    question_bank_ids:
+      - chip-ate-test-correlation

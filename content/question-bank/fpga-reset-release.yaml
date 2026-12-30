@@ -1,0 +1,20 @@
+id: fpga-reset-release
+origin: foundation
+basis: 以 AMD UltraScale 的 XPM_CDC_ASYNC_RST 为例，假设一条异步复位送往多个频率或相位不同的时钟域。
+question: 异步复位信号同时送往多个时钟域时，为什么要在各域分别同步释放？
+roles: [fpga]
+companies: []
+topic: FPGA 逻辑设计
+tagSlugs: [cdc]
+answers:
+  fpga: |-
+    ## 作答要点
+    - 外部复位的撤销时刻与各时钟无固定关系。若撤销靠近采样沿，可能违反恢复或移除时间，同一状态机的不同寄存器也可能在不同拍退出复位。
+    - 对每个目的时钟域分别使用异步复位、同步释放的复位同步器。即使已在 A 域同步释放，送到 B 域仍然可能是异步的。域内需要同拍启动的逻辑应使用同一个受控的释放信号。
+    - 检查输入复位最小脉宽、时钟是否稳定以及各域的释放顺序。停钟域在时钟恢复前无法完成同步释放，跨域通信要等双方就绪再启动。
+    - 参考资料：[UG974 XPM_CDC_ASYNC_RST](https://docs.amd.com/r/2025.1-English/ug974-vivado-ultrascale-libraries/XPM_CDC_ASYNC_RST)、[UG949 复位释放时序](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Synchronous-Reset-vs.-Asynchronous-Reset?contentId=6i5eyzaTWF8I0_fGz0giBw)。
+hardware_modules: [fpga-platform]
+design_stages: [rtl-fw]
+interview_role: principle
+depth: L2
+cluster: null

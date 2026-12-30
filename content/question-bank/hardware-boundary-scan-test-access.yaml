@@ -1,0 +1,21 @@
+id: hardware-boundary-scan-test-access
+origin: scenario
+basis: 取 TI SCTA028 的板级测试点分类方法，假设只能做静态数字互连测试，器件扫描单元能力已核实，无额外功能回读。考查每条支路的开路覆盖。
+question: 一条数字线由可边界扫描的 A 驱动，分支接到可扫描的 B 和不可扫描的 C，另有一路模拟参考电压。A 到 B 的 EXTEST 高低电平均通过，哪些测试点还要留？
+roles: [hardware]
+companies: []
+topic: 电源与硬件设计
+tagSlugs: [board-design, test-measurement]
+answers:
+  hardware: |-
+    ## 作答要点
+    - 先沿网表标出每个驱动点和观测点。确认 A 能驱动两种电平，B 能捕获，其他驱动已安全禁用。扫描链本身能移位只说明测试通道可用。
+    - 设分叉到 C 的走线断开，B 仍能正确读回两种电平。这个反例说明 A 到 B 的通过结果不能覆盖 C 支路，主干上再测一次也无法发现该开路。
+    - 把物理测点布在 C 端靠近焊盘处，可检查分叉到测点的走线。若断点在测点与芯片内部之间，仍需引脚接触测试或能体现 C 响应的功能测试。
+    - 模拟参考电压另留测点及就近回流点，按规定负载测幅值。静态数字捕获既不能给出模拟精度，也不能证明高速工作时的时序裕量。
+    - 参考资料：[TI SCTA028 第 10～11 页，Access analysis 与板级测试点取舍](https://www.ti.com/lit/an/scta028/scta028.pdf#page=10)。
+hardware_modules: [board-bus]
+design_stages: [pcb-si-pi, bringup-debug]
+interview_role: flow
+depth: L2
+cluster: null
